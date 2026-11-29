@@ -54,3 +54,31 @@
 - Shift-left security: what scans run in your pipeline?
 - How did you reduce AWS cost? (right-size, autoscale, spot/reserved, lifecycle)
 - Shared Responsibility Model.
+
+---
+
+## ✍️ Elaborated model answers
+
+**Encryption at rest vs in transit**
+- *At rest* protects stored data: EBS, S3 and RDS encrypted with KMS keys. Turn it on by default (EBS default encryption, S3 SSE-KMS).
+- *In transit* protects data moving over the network: TLS 1.2+ using an ACM certificate on the ALB, and `rds.force_ssl=1` for Postgres.
+- *Example:* An S3 bucket policy that denies requests where `aws:SecureTransport` is `false` forces HTTPS.
+
+**Securing an S3 bucket (checklist)**
+Turn on Block Public Access at the account level, enforce SSE-KMS, use a bucket policy that allows only specific roles, turn on versioning + MFA delete for critical data, use access logs or CloudTrail data events, set Object Ownership to "bucket owner enforced" (which disables ACLs), and use a VPC endpoint policy so the data stays private.
+
+**Shift-left scans in the pipeline**
+- Secrets: gitleaks
+- SAST: CodeQL / SonarQube
+- Dependency (SCA): Dependabot / `npm audit`
+- IaC: Checkov / tfsec on Terraform
+- Container: Trivy on the image
+- DAST: OWASP ZAP in staging
+
+Fail the build on HIGH/CRITICAL findings.
+
+**Reducing AWS cost (with numbers)**
+Right-size with Compute Optimizer (e.g. m5.xlarge → m5.large, saving 50%). Use Savings Plans for a steady baseline (up to about 72% off). Use Spot for CI runners and batch jobs (up to 90% off). Stop dev environments at night with an EventBridge schedule. Migrate gp2 to gp3. Add S3 lifecycle rules to move objects to IA after 30 days and Glacier after 90. Add VPC gateway endpoints for S3 and DynamoDB to cut NAT data charges. Tag everything and set AWS Budgets alerts.
+
+**Shared Responsibility**
+AWS secures the physical datacenters, hardware, hypervisor and managed-service internals. You secure IAM, data, the OS patching on EC2, security groups and app code. The split shifts with the service: for RDS, AWS patches the DB engine. For Lambda, AWS manages the OS too.

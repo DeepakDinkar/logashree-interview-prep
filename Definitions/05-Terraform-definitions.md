@@ -83,3 +83,34 @@ Root module calls child modules. Version them (registry/git tags).
 - How do you handle secrets in Terraform?
 - What is drift and how do you detect it?
 - Your CI/CD flow for Terraform (plan on PR, apply on merge).
+
+---
+
+## ✍️ Elaborated model answers
+
+**Reusable module structure**
+```
+modules/vpc/
+  main.tf  variables.tf  outputs.tf  versions.tf  README.md
+envs/dev/main.tf   -> module "vpc" { source = "../../modules/vpc" cidr = "10.10.0.0/16" }
+envs/prod/main.tf  -> module "vpc" { source = "git::https://github.com/org/tf-modules.git//vpc?ref=v1.3.0" }
+```
+Principles: one purpose per module, typed variables with `validation`, sensible defaults, no hard-coded providers or regions, outputs for anything consumers need, semantic version tags, and pinned versions in prod.
+
+**Secrets in Terraform**
+Don't put secrets in `.tf` or `.tfvars` in Git. Options:
+- Let AWS generate and manage the secret: `manage_master_user_password = true` on RDS (stored in Secrets Manager).
+- Read an existing secret with `data "aws_secretsmanager_secret_version"`.
+- Pass secrets through `TF_VAR_db_password` from CI secrets.
+- Mark the variables `sensitive = true`.
+Remember that state can contain secrets, so encrypt the S3 backend (SSE-KMS), restrict access to it, and turn on versioning.
+
+**Drift: what it is and how to detect it**
+Drift is when the real infrastructure differs from code and state (someone edited it in the console). Detect it with a scheduled CI job running `terraform plan -detailed-exitcode` (exit 2 means changes) and alert Slack; AWS Config can also flag changes. Resolve it by either re-applying (code wins) or updating the code to match and running `apply -refresh-only`.
+
+**CI/CD flow for Terraform**
+1. PR opened → `fmt -check`, `validate`, `tflint`, `checkov` → `terraform plan -out=tfplan` → post the plan as a PR comment.
+2. Review the plan (look for destroys!) → approve.
+3. Merge to main → `terraform apply tfplan` for dev automatically → for prod, a GitHub environment approval, then apply.
+4. Auth through OIDC roles per environment. Locking through the S3 backend (DynamoDB or `use_lockfile`).
+Tools: GitHub Actions, Atlantis, Terraform Cloud/HCP, Spacelift.

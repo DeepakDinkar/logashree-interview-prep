@@ -101,3 +101,36 @@
 - Multi-AZ vs Read Replica for RDS.
 - Design a 3-tier HA architecture (draw VPC, AZs, ALB, ASG, RDS Multi-AZ).
 - How do you secure an S3 bucket? (Block Public Access, OAC, SSE)
+
+---
+
+## ✍️ Elaborated model answers
+
+**Give an app access to S3 securely**
+Create an IAM role with a least-privilege policy (only the actions and bucket prefix it needs). Attach it as an *instance profile* (EC2), a *task role* (ECS) or via IRSA/Pod Identity (EKS). The SDK picks up temporary credentials automatically and rotates them. Never put access keys in code or env vars.
+```json
+{"Effect":"Allow","Action":["s3:GetObject","s3:PutObject"],
+ "Resource":"arn:aws:s3:::orders-bucket/uploads/*"}
+```
+Bonus: add an S3 gateway VPC endpoint, and a bucket policy condition `aws:SourceVpce` so access only comes from your VPC.
+
+**RDS Multi-AZ vs Read Replica**
+| | Multi-AZ | Read Replica |
+|---|---|---|
+| Purpose | High availability | Read scaling |
+| Replication | Synchronous | Asynchronous (some lag) |
+| Readable? | Standby isn't readable (classic) | Yes |
+| Failover | Automatic, about 60–120s, same DNS endpoint | Manual promotion |
+| Cross-region | No | Yes (also used for DR) |
+*Example:* Prod uses Multi-AZ for failover plus 2 read replicas for reporting queries.
+
+**3-tier HA architecture**
+- VPC `10.0.0.0/16` across **2–3 AZs**. Each AZ has a public subnet (ALB, NAT GW), a private app subnet (ASG/ECS tasks) and a private DB subnet.
+- **Web tier:** Route 53 → CloudFront (optional) → ALB in the public subnets with an ACM cert and WAF.
+- **App tier:** ASG or ECS service in private subnets, scaling on CPU or request count; SG allows traffic only from the ALB SG.
+- **DB tier:** RDS Multi-AZ in DB subnets; SG allows traffic only from the app SG. Secrets in Secrets Manager.
+- Ops: CloudWatch alarms, logs, backups, and everything defined in Terraform.
+If an AZ fails, the ALB stops routing to it, the ASG replaces capacity in the healthy AZs, and RDS fails over to the standby.
+
+**Securing an S3 bucket**
+Block Public Access (account plus bucket), SSE-KMS default encryption, a bucket policy enforcing TLS and least-privilege principals, ACLs disabled, versioning plus Object Lock for critical data, CloudFront **OAC** for public content (instead of making the bucket public), access logging, and Macie for sensitive-data discovery.

@@ -64,3 +64,44 @@ GitHub issues a short-lived OIDC token; `aws-actions/configure-aws-credentials` 
 - How do you gate a production deploy? (environment + approval)
 - Where do secrets live? How do you scan in CI?
 - `needs:` and matrix builds — what are they?
+
+---
+
+## ✍️ Elaborated model answers
+
+**GitHub Actions → AWS via OIDC**
+GitHub issues a short-lived OIDC token. AWS STS checks it against an IAM OIDC provider and returns temporary credentials for a role. The role's trust policy is restricted to your repo and branch, so no long-lived access keys are stored anywhere.
+```yaml
+permissions: { id-token: write, contents: read }
+steps:
+  - uses: aws-actions/configure-aws-credentials@v4
+    with:
+      role-to-assume: arn:aws:iam::123456789012:role/gha-deploy
+      aws-region: us-east-1
+```
+Trust condition: `"token.actions.githubusercontent.com:sub": "repo:org/app:ref:refs/heads/main"`.
+
+**Deployment strategies + rollback**
+- Rolling: ECS `minimumHealthyPercent=100, maximumPercent=200`.
+- Blue/green: CodeDeploy switches the ALB listener, and rollback switches it back.
+- Canary: `Canary10Percent5Minutes`.
+
+Rollback options: ECS deployment circuit breaker (`rollback: true`), redeploying the previous image digest, or an automatic CodeDeploy rollback on a CloudWatch alarm.
+
+**Gating production**
+Use a GitHub `environment: production` with required reviewers, a wait timer and branch restrictions. Environment-scoped secrets are only available after approval.
+
+**Secrets in CI**
+Use GitHub encrypted secrets (environment-scoped) or fetch them at runtime from Secrets Manager. Never `echo` them; logs mask them, but avoid it anyway. Scan with gitleaks on every PR.
+
+**`needs:` and matrix**
+`needs:` creates job dependencies (a DAG); by default jobs run in parallel. A matrix runs one job across combinations:
+```yaml
+jobs:
+  test:
+    strategy: { matrix: { node: [18, 20, 22], os: [ubuntu-latest] } }
+    runs-on: ${{ matrix.os }}
+    steps: [ { uses: actions/setup-node@v4, with: { node-version: "${{ matrix.node }}" } } ]
+  deploy:
+    needs: test   # runs only if all matrix legs pass
+```

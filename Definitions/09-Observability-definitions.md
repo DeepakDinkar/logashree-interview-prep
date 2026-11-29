@@ -54,3 +54,35 @@ fields @timestamp, @message | filter @message like /ERROR/ | sort @timestamp des
 - How did you reduce MTTR / detection time?
 - Which metrics matter for an API? (latency p99, error rate, throughput, saturation)
 - How do you avoid alert fatigue?
+
+---
+
+## ✍️ Elaborated model answers
+
+**CloudWatch vs CloudTrail**
+CloudWatch shows *how* your system is performing: metrics, logs, alarms and dashboards (CPU 90%, 5xx count). CloudTrail shows *who did what*: an audit log of API calls.
+*Example:* An EC2 instance was terminated unexpectedly. CloudWatch shows that it went away. CloudTrail shows `TerminateInstances` called by `user/john` from IP x at 14:02.
+
+**SLI / SLO / SLA / Error budget**
+- **SLI** is the measured number, e.g. the % of requests under 300ms with a non-5xx response.
+- **SLO** is the internal target for that number, e.g. 99.9% over 30 days.
+- **SLA** is the contract with customers, with penalties. It's looser than the SLO, e.g. 99.5%.
+- **Error budget** = 100% − SLO. At 99.9% that's about 43 minutes of downtime per month. If the budget is spent, freeze feature releases and focus on reliability.
+
+**Reducing MTTR**
+Add alarms on symptoms (error rate, latency) rather than causes, attach runbooks to alerts, use structured JSON logs with a `request_id`, run Logs Insights queries, use X-Ray traces to find the slow hop, and enable automatic rollback in deployments.
+*Example:* "We cut MTTR from 45 to 10 minutes by adding a CloudWatch alarm on ALB 5xx > 1% that pages on-call through SNS, with a dashboard link and a rollback runbook."
+
+**Key API metrics (Golden Signals)**
+Latency (p50/p95/p99), Traffic (RPS), Errors (5xx %), Saturation (CPU, memory, DB connections, queue depth). Use p99 rather than the average, because the average hides tail pain.
+
+**Avoid alert fatigue**
+Only page for things that hurt users *and* need a human action. Use burn-rate alerts instead of static thresholds, add `datapoints-to-alarm` (e.g. 3 of 5) so short blips don't page, group related alerts with composite alarms, send non-urgent alerts to a Slack channel or ticket, and review noisy alerts every week.
+
+**Logs Insights example**
+```
+fields @timestamp, @message
+| filter @message like /ERROR/
+| stats count(*) by bin(5m)
+| sort @timestamp desc
+```

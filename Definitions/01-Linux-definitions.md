@@ -67,3 +67,41 @@ du -sh /var/log/* | sort -h # app.log = 4G
 - Hard link vs soft link.
 - How do you troubleshoot a server with high CPU / full disk?
 - How to see what's listening on a port.
+
+---
+
+## ✍️ Elaborated model answers
+
+**`kill` vs `kill -9`, and zombies**
+`kill <pid>` sends SIGTERM (15). The process can catch it, close connections, flush data and exit cleanly. `kill -9` sends SIGKILL, which the kernel enforces immediately with no cleanup; that can corrupt files or leave locks behind. Always try SIGTERM first, wait, then use -9.
+A **zombie** has already exited, but its parent hasn't called `wait()` to collect its exit status. It uses no CPU, only a PID slot. You can't kill a zombie. Fix or restart the parent; the zombie is then adopted by systemd and reaped.
+```bash
+ps -eo pid,ppid,stat,cmd | awk '$3 ~ /Z/'   # find zombies, PPID = culprit parent
+```
+
+**Hard link vs soft link**
+- A hard link is a second name pointing to the *same inode*. If you delete the original, the data survives. It can't cross filesystems or link to directories.
+- A soft (symbolic) link is a pointer to a *path*. It breaks if the target is deleted, and it can cross filesystems.
+```bash
+ln file.txt hard.txt      # same inode (ls -li shows identical number)
+ln -s /opt/app/v2 /opt/app/current   # common for zero-downtime release switching
+```
+
+**Troubleshooting high CPU**
+1. `uptime` → load average vs core count (`nproc`).
+2. `top` (press `P`) → find the process; `%wa` high means the problem is I/O, not CPU.
+3. `ps -eo pid,cmd,%cpu --sort=-%cpu | head`
+4. Drill down: `top -H -p <pid>` (threads), `strace -p <pid>` (syscalls), `jstack` for Java.
+5. Act: restart or scale, then root-cause it (bad deploy, infinite loop, traffic spike). On AWS, check burstable credits.
+
+**Troubleshooting a full disk**
+```bash
+df -h                 # which mount
+df -i                 # inode exhaustion?
+du -xh / --max-depth=1 | sort -rh | head
+lsof +L1              # deleted-but-open files holding space
+```
+Fix: rotate or compress logs, clean the package cache (`dnf clean all`), remove old Docker images (`docker system prune`), and grow the EBS volume online (`growpart` + `xfs_growfs`).
+
+**What's listening on a port**
+`sudo ss -tulnp` shows the protocol, port, state and PID/program. `sudo lsof -i :443` shows a single port. *Example:* nginx fails to start with "address already in use", and `ss -lntp | grep :80` reveals Apache is still running.

@@ -75,3 +75,28 @@ Resolve by editing, then `git add` + commit.
 - How do you resolve a merge conflict?
 - Your branching strategy and why.
 - How does GitHub Actions authenticate to AWS without keys? (OIDC)
+
+---
+
+## ✍️ Elaborated model answers
+
+**fetch vs pull**
+`git fetch` downloads the remote commits into `origin/main` without touching your working branch, so it's safe and lets you inspect first (`git log main..origin/main`). `git pull` = fetch + merge (or rebase with `--rebase`) into your current branch.
+
+**Resolving a merge conflict (step by step)**
+```bash
+git merge feature        # CONFLICT in app.py
+git status               # lists conflicted files
+# edit file: keep correct code between <<<<<<< ======= >>>>>>>
+git add app.py
+git commit               # (or git rebase --continue during rebase)
+```
+Tips: talk to the other author, run the tests after resolving, and use `git mergetool` or the VS Code merge editor. Avoid conflicts with small PRs and frequent rebases on main.
+
+**Branching strategy**
+*Trunk-based* (preferred for CI/CD): short-lived feature branches (< 2 days) → PR with required reviews and CI checks → squash-merge to `main` → main is always deployable, and releases are tags. Unfinished work hides behind feature flags.
+*GitFlow*: `develop`, `release/*`, `hotfix/*` branches; suits scheduled releases (e.g. mobile apps or regulated environments).
+*Example answer:* "We used trunk-based development with branch protection on main (2 approvals, required status checks). Every merge deployed to dev, and tags promoted to prod."
+
+**GitHub Actions → AWS without keys (OIDC)**
+The workflow requests a signed JWT from GitHub (`permissions: id-token: write`). AWS IAM has GitHub registered as an OIDC identity provider. The role's trust policy accepts tokens only where `sub` matches `repo:org/repo:ref:refs/heads/main`. STS returns credentials that expire in about 1 hour. Benefits: nothing to rotate or leak, and access is restricted per repo and branch. See `08-CICD-definitions.md` for the YAML.

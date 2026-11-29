@@ -70,3 +70,40 @@ docker push <acct>.dkr.ecr.us-east-1.amazonaws.com/app:$GIT_SHA
 - How do you persist data? (volumes)
 - Debug a container that exits immediately. (`docker logs`, check ENTRYPOINT/CMD)
 - Push an image to ECR.
+
+---
+
+## ✍️ Elaborated model answers
+
+**Reduce image size**
+1. Multi-stage build: compile in a `builder` stage, copy only the artifact into the final stage.
+2. Small base: `alpine`, `-slim`, or `distroless` (Node: about 1GB → about 150MB).
+3. A `.dockerignore` for `node_modules`, `.git`, tests and docs.
+4. Combine RUN commands and clean in the same layer:
+   `RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/*`
+5. Production dependencies only: `npm ci --omit=dev`, `pip install --no-cache-dir`.
+Check with `docker images` and `docker history img` (or the `dive` tool).
+
+**Persisting data**
+A container's writable layer is lost when the container is removed. Use:
+- **Named volume**: `docker run -v pgdata:/var/lib/postgresql/data postgres`, managed by Docker and survives removal.
+- **Bind mount**: `-v $(pwd)/conf:/etc/nginx/conf.d`, good for dev and config.
+- In ECS/EKS: EFS volumes or EBS-backed PVCs. For real DBs, prefer a managed service (RDS).
+
+**Debug a container that exits immediately**
+```bash
+docker ps -a                       # status Exited (1) / (137) / (0)
+docker logs <id>                   # app error?
+docker inspect <id> --format '{{.State.ExitCode}} {{.Config.Cmd}}'
+docker run -it --entrypoint sh img # poke around inside
+```
+Typical causes: CMD runs a command that finishes (e.g. `service nginx start` instead of `nginx -g 'daemon off;'`), a missing env var or config, a wrong ENTRYPOINT path or missing exec permission, or OOM (exit code 137).
+
+**Push to ECR**
+```bash
+aws ecr create-repository --repository-name myapp
+aws ecr get-login-password --region us-east-1 | docker login --username AWS --password-stdin 123456789012.dkr.ecr.us-east-1.amazonaws.com
+docker tag myapp:1.0 123456789012.dkr.ecr.us-east-1.amazonaws.com/myapp:1.0
+docker push 123456789012.dkr.ecr.us-east-1.amazonaws.com/myapp:1.0
+```
+Enable scan-on-push, tag immutability and a lifecycle policy (keep the last 20 images).

@@ -88,3 +88,45 @@ tar -czf "backup-$(date +%F).tar.gz" /app/data
 - awk vs sed vs grep.
 - Write a script to: count errors / rotate logs / check disk / backup a dir.
 - How do you schedule a script? (cron)
+
+---
+
+## ✍️ Elaborated model answers
+
+**`>` vs `>>` and `2>&1`**
+`>` overwrites the file. `>>` appends. File descriptors: 0 = stdin, 1 = stdout, 2 = stderr. `cmd > out.log 2>&1` sends both stdout and stderr to `out.log`. The order matters: `2>&1 > file` sends stderr to the terminal. Shortcut in bash: `&> out.log`.
+
+**grep vs sed vs awk**
+- **grep** *finds* lines: `grep -i "error" app.log`, `grep -c`, `grep -v`, `grep -r`.
+- **sed** *edits* streams: `sed -i 's/8080/9090/g' app.conf`, `sed -n '10,20p' file`.
+- **awk** *processes columns*: `awk -F, '$3 > 100 {sum+=$3} END {print sum}' data.csv`.
+Rule of thumb: search → grep, substitute → sed, compute or report on fields → awk.
+
+**Script: count errors per type**
+```bash
+#!/bin/bash
+LOG=${1:-/var/log/app.log}
+grep -oE 'ERROR [A-Za-z]+' "$LOG" | sort | uniq -c | sort -rn
+```
+
+**Script: rotate logs older than 7 days**
+```bash
+find /var/log/app -name "*.log" -mtime +7 -exec gzip {} \;
+find /var/log/app -name "*.gz"  -mtime +30 -delete
+```
+
+**Script: backup a directory with a timestamp and error handling**
+```bash
+#!/bin/bash
+set -euo pipefail
+SRC=/opt/app; DEST=/backup
+FILE="$DEST/app-$(date +%Y%m%d-%H%M).tar.gz"
+tar -czf "$FILE" "$SRC" || { echo "backup failed"; exit 1; }
+echo "Backup OK: $FILE ($(du -h "$FILE" | cut -f1))"
+```
+
+**Scheduling with cron**
+`crontab -e` → `MIN HOUR DOM MON DOW command`.
+`30 2 * * * /opt/scripts/backup.sh >> /var/log/backup.log 2>&1` runs daily at 02:30.
+`*/5 * * * *` runs every 5 minutes. `0 9 * * 1-5` runs at 9 AM on weekdays.
+Alternatives: systemd timers (better logging), and on AWS, EventBridge Scheduler → Lambda/SSM Run Command.

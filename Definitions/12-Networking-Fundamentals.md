@@ -70,3 +70,28 @@
 - What is TLS / how does HTTPS work?
 - How does a CDN reduce latency?
 - Which OSI layer does an ALB vs NLB operate at?
+
+---
+
+## ✍️ Elaborated model answers
+
+**CIDR and /24**
+CIDR notation `IP/prefix` means the first *prefix* bits are the network part, and the rest are hosts. Number of addresses = 2^(32 − prefix).
+- /24 → 2^8 = **256** addresses (254 usable in classic networking; **251 in AWS**, which reserves 5: network, VPC router, DNS, future use, broadcast).
+- /16 → 65,536. /28 → 16 (11 usable in AWS).
+*Example:* VPC `10.0.0.0/16` split into subnets `10.0.1.0/24` (public-a), `10.0.2.0/24` (public-b), `10.0.11.0/24` (private-a). Plan for non-overlapping CIDRs if you'll peer VPCs or connect on-prem.
+
+**TLS / HTTPS**
+1. The client connects over TCP 443 and sends ClientHello (supported ciphers, TLS version, SNI hostname).
+2. The server sends its certificate (signed by a CA). The client checks the chain, expiry and hostname.
+3. Key exchange (ECDHE) → both sides derive a shared *symmetric* session key.
+4. All HTTP traffic is then encrypted with that key (AES-GCM).
+Asymmetric crypto is used only to agree the key; symmetric crypto is used for speed. TLS 1.3 does it in one round trip. On AWS, ACM issues free certificates and the ALB/CloudFront terminate TLS.
+
+**How a CDN reduces latency**
+It caches content at edge locations close to users, so requests travel a short distance instead of crossing the world to the origin. TLS is also terminated at the edge, connections to the origin are reused, and compression is applied. *Example:* A user in Chennai fetching from a `us-east-1` origin takes about 250ms. From the CloudFront Chennai edge it takes about 20ms. Cache hits also reduce origin load and data-transfer cost.
+
+**ALB vs NLB layers**
+- **ALB = Layer 7** (HTTP/HTTPS): routes by path, host or header, does WAF, auth (Cognito/OIDC), redirects, gRPC and WebSockets.
+- **NLB = Layer 4** (TCP/UDP/TLS): very high throughput, low latency, static or Elastic IPs per AZ, preserves the client IP, and used for non-HTTP protocols and PrivateLink.
+*Example:* `/api/*` → API target group and `/` → web target group needs an ALB. A game server on UDP, or a partner who needs to allow-list fixed IPs, needs an NLB.

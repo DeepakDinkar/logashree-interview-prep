@@ -69,3 +69,39 @@
 - How rolling update + rollback work; how HPA/self-healing work.
 - Debug CrashLoopBackOff / ImagePullBackOff / Pending.
 - EKS: how do pods get AWS access? (IRSA)
+
+---
+
+## ✍️ Elaborated model answers
+
+**ConfigMap vs Secret**
+Both inject config as env vars or mounted files. A ConfigMap holds non-sensitive data (feature flags, URLs). A Secret holds sensitive data. It's only base64-*encoded*, not encrypted, so turn on etcd encryption with KMS on EKS, restrict it with RBAC, and ideally sync from AWS Secrets Manager using External Secrets Operator or the Secrets Store CSI driver.
+```yaml
+envFrom:
+  - configMapRef: { name: app-config }
+  - secretRef:    { name: app-secrets }
+```
+
+**Rolling update and rollback**
+A Deployment creates a new ReplicaSet and scales it up while scaling the old one down, following `maxSurge` and `maxUnavailable`. New pods get traffic only after the readiness probe passes. Rollback:
+```bash
+kubectl rollout status deploy/api
+kubectl rollout history deploy/api
+kubectl rollout undo deploy/api --to-revision=3
+```
+**Self-healing:** controllers keep reconciling the desired state. A crashed pod is restarted (by the kubelet) or recreated (by the ReplicaSet), and pods on dead nodes are rescheduled.
+**HPA:** every 15s it compares current metrics to the target (e.g. 70% CPU of requests) and computes `desired = current × (currentMetric / target)`, within min and max replicas. It needs metrics-server and CPU requests set.
+
+**Debugging pod states**
+| State | Typical cause | Command / fix |
+|---|---|---|
+| CrashLoopBackOff | App error, bad config, OOM (137), failing liveness probe | `kubectl logs pod --previous`, `describe` → fix config, raise limits or probe delay |
+| ImagePullBackOff | Wrong tag, private registry auth, no ECR permission or network | `describe` events → fix image, `imagePullSecrets`, node role, NAT/endpoint |
+| Pending | Not enough CPU or memory, taints, nodeSelector, unbound PVC | `describe` → "0/3 nodes available" → scale nodes, fix affinity or StorageClass |
+
+**IRSA on EKS**
+1. The cluster has an IAM OIDC provider.
+2. Create an IAM role whose trust policy allows `system:serviceaccount:<ns>:<sa>`.
+3. Annotate the ServiceAccount: `eks.amazonaws.com/role-arn: arn:aws:iam::123:role/s3-reader`.
+4. The pod uses that SA, so the AWS SDK swaps the projected token for temporary credentials.
+This gives per-pod least privilege instead of every pod sharing the node role. **EKS Pod Identity** is the newer, simpler option (an association created via the API with no OIDC setup).

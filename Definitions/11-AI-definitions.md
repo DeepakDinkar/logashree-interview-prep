@@ -54,3 +54,25 @@ Hallucinated APIs/flags · insecure defaults (open security groups, public bucke
 - What is a hallucination? What is RAG? Why does it help?
 - Have you used Copilot / Amazon Q? What for?
 - What's your company's policy on pasting code into AI tools?
+
+---
+
+## ✍️ Elaborated model answers
+
+**Making AI output secure and correct**
+Treat AI output like a junior engineer's PR:
+- Read and understand every line.
+- Run it in dev first (`terraform plan`, unit tests).
+- Run linters and scanners (tflint, checkov, Trivy, CodeQL) and peer review.
+- Check for hard-coded secrets, over-broad IAM (`"Action": "*"`), deprecated APIs and invented resource arguments.
+*Example:* "Copilot suggested an S3 bucket with `acl = public-read`. Checkov flagged it in CI, and I replaced it with OAC + Block Public Access."
+
+**Hallucination and RAG**
+A hallucination is confident but false output, e.g. a Terraform argument or CLI flag that doesn't exist. **RAG (Retrieval-Augmented Generation)** first retrieves relevant documents (your runbooks, AWS docs) from a vector store and puts them into the prompt, so answers are grounded in real sources and can cite them. That reduces hallucination and gives the model up-to-date, private knowledge without retraining.
+*Example:* An internal ops chatbot backed by Bedrock Knowledge Bases over Confluence runbooks answers "how do I rotate the DB password?" with the actual steps.
+
+**Using Copilot / Amazon Q**
+Give concrete uses: generating boilerplate Terraform modules and GitHub Actions workflows, writing bash/awk one-liners, explaining legacy scripts, drafting unit tests, summarising long logs or error traces, and Amazon Q in the console for troubleshooting IAM or VPC issues. Quantify it if you can ("about 30% faster on boilerplate"), and stress that you always review.
+
+**Policy on pasting code**
+Never paste secrets, customer data, PII/PHI or proprietary code into public AI tools. Use only company-approved, enterprise-licensed tools (Copilot Business/Enterprise, Amazon Q Developer Pro, Bedrock) where data isn't used for training, and follow your data-classification policy. If you're unsure, ask security first.
