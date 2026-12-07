@@ -34,13 +34,24 @@ fields @timestamp, @message | filter @message like /ERROR/ | sort @timestamp des
 
 ## SRE concepts 🔥
 - **SLI** — a measured indicator (e.g. % successful requests).
+    Ans: SLI = Service Level Indicator, SLO = Service Level Objective, SLA = Service Level Agreement. SLI is a metric that indicates the level of service provided, such as the percentage of successful requests or the latency experienced by users. It is used to measure the performance and reliability of a service.
 - **SLO** — your internal target (e.g. 99.9% success).
+    Ans: SLO = Service Level Objective, which is a specific target or goal set for a service based on the SLI. For example, if your SLI is the percentage of successful requests, your SLO might be to maintain 99.9% success over a given time period. It represents the level of service you aim to provide to your users.
 - **SLA** — contractual promise to customers (with penalties); looser than SLO.
 - **Error budget** — allowed failure = `1 − SLO`; spend it on releases, freeze when exhausted.
-- **MTTR** — mean time to recover. **MTBF** — mean time between failures.
-- **RED** (Rate, Errors, Duration) for services; **USE** (Utilization, Saturation, Errors) for resources.
+    Ans: Error budget = the amount of allowable failure or downtime for a service, calculated as `1 - SLO`. It represents the tolerance for errors or failures within a given time period. If the error budget is exhausted, it may trigger actions such as freezing new releases or implementing additional safeguards to maintain service reliability.
+- **MTTR** — mean time to recover.
+    Ans: MTTR = Mean Time to Recovery, which is the average time it takes to restore a service after a failure or incident. It measures the efficiency of the incident response and recovery process, and a lower MTTR indicates a faster recovery time.
+- **MTBF** — mean time between failures.
+    Ans: MTBF = Mean Time Between Failures, which is the average time between successive failures of a service. It measures the reliability of the service, and a higher MTBF indicates a more reliable service.    
+- **RED** (Rate, Errors, Duration) for services; 
+    Ans: RED = a monitoring methodology that focuses on three key metrics for services: Rate (the number of requests per second), Errors (the number of failed requests), and Duration (the latency or response time of requests). It helps in identifying performance issues and ensuring the service meets its SLOs.
+ **USE** (Utilization, Saturation, Errors) for resources.
+    Ans: USE = a monitoring methodology that focuses on three key metrics for resources: Utilization (the percentage of resource capacity being used), Saturation (the degree to which the resource is overloaded or constrained), and Errors (the number of errors or failures related to the resource). It helps in identifying resource bottlenecks and ensuring optimal performance.
 - **p50 vs p99** — median vs tail latency (p99 = what your unhappiest users feel).
+    Ans: p50 = 50th percentile latency, which represents the median response time experienced by users. p99 = 99th percentile latency, which represents the response time experienced by the slowest 1% of users. Monitoring both p50 and p99 helps in understanding the overall performance of a service and identifying potential issues that may affect user experience.
 - **Alert fatigue** — too many noisy alerts; alert on **symptoms/SLO burn**, not every blip.
+    Ans: Alert fatigue = a phenomenon where users become desensitized to alerts due to receiving too many notifications, often leading to missed critical alerts. To mitigate alert fatigue, it is important to focus on alerting based on symptoms or SLO breaches rather than every minor issue, and to prioritize alerts based on their impact on the service and users.
 
 ## Golden signals (Google SRE) — Latency, Traffic, Errors, Saturation.
 
@@ -54,35 +65,3 @@ fields @timestamp, @message | filter @message like /ERROR/ | sort @timestamp des
 - How did you reduce MTTR / detection time?
 - Which metrics matter for an API? (latency p99, error rate, throughput, saturation)
 - How do you avoid alert fatigue?
-
----
-
-## ✍️ Elaborated model answers
-
-**CloudWatch vs CloudTrail**
-CloudWatch shows *how* your system is performing: metrics, logs, alarms and dashboards (CPU 90%, 5xx count). CloudTrail shows *who did what*: an audit log of API calls.
-*Example:* An EC2 instance was terminated unexpectedly. CloudWatch shows that it went away. CloudTrail shows `TerminateInstances` called by `user/john` from IP x at 14:02.
-
-**SLI / SLO / SLA / Error budget**
-- **SLI** is the measured number, e.g. the % of requests under 300ms with a non-5xx response.
-- **SLO** is the internal target for that number, e.g. 99.9% over 30 days.
-- **SLA** is the contract with customers, with penalties. It's looser than the SLO, e.g. 99.5%.
-- **Error budget** = 100% − SLO. At 99.9% that's about 43 minutes of downtime per month. If the budget is spent, freeze feature releases and focus on reliability.
-
-**Reducing MTTR**
-Add alarms on symptoms (error rate, latency) rather than causes, attach runbooks to alerts, use structured JSON logs with a `request_id`, run Logs Insights queries, use X-Ray traces to find the slow hop, and enable automatic rollback in deployments.
-*Example:* "We cut MTTR from 45 to 10 minutes by adding a CloudWatch alarm on ALB 5xx > 1% that pages on-call through SNS, with a dashboard link and a rollback runbook."
-
-**Key API metrics (Golden Signals)**
-Latency (p50/p95/p99), Traffic (RPS), Errors (5xx %), Saturation (CPU, memory, DB connections, queue depth). Use p99 rather than the average, because the average hides tail pain.
-
-**Avoid alert fatigue**
-Only page for things that hurt users *and* need a human action. Use burn-rate alerts instead of static thresholds, add `datapoints-to-alarm` (e.g. 3 of 5) so short blips don't page, group related alerts with composite alarms, send non-urgent alerts to a Slack channel or ticket, and review noisy alerts every week.
-
-**Logs Insights example**
-```
-fields @timestamp, @message
-| filter @message like /ERROR/
-| stats count(*) by bin(5m)
-| sort @timestamp desc
-```

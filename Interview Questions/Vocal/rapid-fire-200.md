@@ -674,7 +674,7 @@
 166. 🔥 Canary? — Gradual % rollout.
 
     Ans: Canary deployment is a release management strategy where a new version of an application is gradually rolled out to a small subset of users or servers before being deployed to the entire user base. This allows for monitoring and testing the new version in production with minimal risk, enabling quick detection of issues and rollback if necessary.
-
+'
 167. Rolling? — Gradual instance replace.
 
     Ans: Rolling deployment is a release management strategy where new versions of an application are deployed incrementally to a set of instances, replacing the old version one at a time. This approach minimizes downtime and allows for continuous availability of the application during the update process.

@@ -1,3 +1,4 @@
+
 # 🔁 CI/CD (GitHub Actions, Jenkins, GitOps): 200 Interview Questions (Basics → Scenarios)
 
 > These follow commonly reported question patterns; they are **typical questions, not verified transcripts**. 🔥 = very frequently asked.

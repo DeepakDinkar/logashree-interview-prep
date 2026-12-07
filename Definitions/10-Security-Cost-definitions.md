@@ -27,19 +27,35 @@
 **S3 security** — Block Public Access + bucket policy + SSE; serve via CloudFront OAC.
 
 **Shift-left / scanning in CI** 🔥 — scan before deploy:
+
 - **SAST** (CodeQL) — static code analysis.
+    Ans: SAST = Static Application Security Testing, which involves analyzing the source code of an application to identify potential security vulnerabilities. It is typically performed during the development phase and helps developers catch security issues early in the software development lifecycle.
 - **SCA / dependency** (Dependabot) — vulnerable libraries.
+    Ans: SCA = Software Composition Analysis, which involves analyzing the dependencies of an application to identify potential security vulnerabilities. It is typically performed during the development phase and helps developers catch security issues early in the software development lifecycle.
 - **Container scan** (Trivy / ECR) — image CVEs.
+    Ans: Container scan = the process of analyzing container images for known security vulnerabilities (CVEs) in the software packages and libraries included in the image. Tools like Trivy or ECR image scanning can be used to perform this analysis, helping to ensure that containerized applications are secure before deployment.
 - **IaC scan** (Checkov / tflint) — Terraform misconfig.
-**GuardDuty** — threat detection. **Config** — compliance rules. **Security Hub** — aggregates findings. **CloudTrail** — audit.
+    Ans: IaC scan = the process of analyzing Infrastructure as Code (IaC) files for potential security vulnerabilities or misconfigurations. Tools like Checkov or tflint can be used to perform this analysis, helping to ensure that the infrastructure is secure before deployment.  
+**GuardDuty** — threat detection. 
+    Ans: GuardDuty = a managed threat detection service provided by AWS that continuously monitors for malicious or unauthorized behavior to help protect AWS accounts and workloads. It analyzes various data sources, such as VPC Flow Logs, CloudTrail event logs, and DNS logs, to identify potential security threats and generate actionable findings for further investigation and remediation.
+**Config** — compliance rules.
+    Ans: AWS Config = a service that enables you to assess, audit, and evaluate the configurations of your AWS resources. It continuously monitors and records resource configurations, allowing you to track changes, assess compliance with best practices and regulatory requirements, and troubleshoot operational issues. AWS Config provides a detailed view of the configuration history and relationships between resources, helping you maintain security and compliance in your AWS environment.
+ **Security Hub** — aggregates findings. 
+    Ans: Security Hub = a centralized security service provided by AWS that aggregates, organizes, and prioritizes security findings from multiple AWS services and third-party security tools. It provides a comprehensive view of the security posture of your AWS environment, allowing you to identify and remediate potential security issues more effectively. Security Hub also offers automated compliance checks against industry standards and best practices, helping you maintain a secure and compliant cloud environment.
+ **CloudTrail** — audit.
 
 ## Cost optimization 🔥
 - **Right-sizing** — match instance size to real usage.
+    Ans: Right-sizing = the process of adjusting the size and capacity of cloud resources (such as EC2 instances, RDS databases, or EBS volumes) to match the actual usage and performance requirements of your applications. This helps to optimize costs by ensuring that you are not over-provisioning resources, which can lead to unnecessary expenses. Right-sizing involves monitoring resource utilization, analyzing performance metrics, and making informed decisions to scale resources up or down as needed.
 - **Auto Scaling** — pay only for needed capacity.
 - **Pricing models** — On-Demand (flexible), **Reserved/Savings Plans** (commit, cheaper), **Spot** (spare capacity, up to 90% off, interruptible).
 - **S3 lifecycle** → Glacier for cold data.
+    Ans: S3 lifecycle = a feature of Amazon S3 that allows you to automatically manage the lifecycle of your objects by defining rules for transitioning them between different storage classes (such as S3 Standard, S3 Standard-IA, S3 One Zone-IA, and S3 Glacier) or for expiring them after a certain period of time. This helps to optimize storage costs by moving infrequently accessed data to lower-cost storage classes or deleting objects that are no longer needed.
 - **Kill waste** — unattached EBS, idle Elastic IPs, old snapshots.
-- **Visibility** — Cost Explorer, **Budgets** + alerts, **Trusted Advisor**, tagging for ownership.
+    Ans: Kill waste = the practice of identifying and eliminating unused or underutilized cloud resources (such as unattached EBS volumes, idle Elastic IPs, or old snapshots) to reduce costs and improve resource efficiency. By regularly auditing your cloud environment and removing unnecessary resources, you can optimize your cloud spending and ensure that you are only paying for the resources that are actively being used.
+- **Visibility** — Cost Explorer,
+    Ans: Cost Explorer = a tool provided by AWS that allows you to visualize, analyze, and manage your AWS costs and usage. It provides detailed insights into your spending patterns, helping you identify cost drivers, track trends, and make informed decisions to optimize your cloud costs. Cost Explorer offers various filtering and grouping options, enabling you to drill down into specific services, accounts, or time periods to gain a better understanding of your AWS expenses.
+ **Budgets** + alerts, **Trusted Advisor**, tagging for ownership.
 (Your resume: cut infra cost 35% via Render→AWS migration + right-sizing.)
 
 ---
@@ -54,31 +70,3 @@
 - Shift-left security: what scans run in your pipeline?
 - How did you reduce AWS cost? (right-size, autoscale, spot/reserved, lifecycle)
 - Shared Responsibility Model.
-
----
-
-## ✍️ Elaborated model answers
-
-**Encryption at rest vs in transit**
-- *At rest* protects stored data: EBS, S3 and RDS encrypted with KMS keys. Turn it on by default (EBS default encryption, S3 SSE-KMS).
-- *In transit* protects data moving over the network: TLS 1.2+ using an ACM certificate on the ALB, and `rds.force_ssl=1` for Postgres.
-- *Example:* An S3 bucket policy that denies requests where `aws:SecureTransport` is `false` forces HTTPS.
-
-**Securing an S3 bucket (checklist)**
-Turn on Block Public Access at the account level, enforce SSE-KMS, use a bucket policy that allows only specific roles, turn on versioning + MFA delete for critical data, use access logs or CloudTrail data events, set Object Ownership to "bucket owner enforced" (which disables ACLs), and use a VPC endpoint policy so the data stays private.
-
-**Shift-left scans in the pipeline**
-- Secrets: gitleaks
-- SAST: CodeQL / SonarQube
-- Dependency (SCA): Dependabot / `npm audit`
-- IaC: Checkov / tfsec on Terraform
-- Container: Trivy on the image
-- DAST: OWASP ZAP in staging
-
-Fail the build on HIGH/CRITICAL findings.
-
-**Reducing AWS cost (with numbers)**
-Right-size with Compute Optimizer (e.g. m5.xlarge → m5.large, saving 50%). Use Savings Plans for a steady baseline (up to about 72% off). Use Spot for CI runners and batch jobs (up to 90% off). Stop dev environments at night with an EventBridge schedule. Migrate gp2 to gp3. Add S3 lifecycle rules to move objects to IA after 30 days and Glacier after 90. Add VPC gateway endpoints for S3 and DynamoDB to cut NAT data charges. Tag everything and set AWS Budgets alerts.
-
-**Shared Responsibility**
-AWS secures the physical datacenters, hardware, hypervisor and managed-service internals. You secure IAM, data, the OS patching on EC2, security groups and app code. The split shifts with the service: for RDS, AWS patches the DB engine. For Lambda, AWS manages the OS too.

@@ -145,6 +145,10 @@ RBAC (Role-Based Access Control) is a mechanism for controlling access to Kubern
 22. 🟡 `[LTIM]` What is Helm? Helm vs Kustomize.
 
     Ans: Helm is a package manager for Kubernetes that allows you to define, install, and manage Kubernetes applications using charts. A Helm chart is a collection of files that describe a related set of Kubernetes resources. Helm simplifies the deployment and management of applications by providing templating, versioning, and dependency management.
+    Kustomize is a Kubernetes configuration management tool used to customize Kubernetes YAML manifests without using templates.
+    It follows a Base and Overlay approach. We maintain common Kubernetes manifests in the Base directory and create separate Overlays for environments like Dev, QA and Production.
+    Each overlay can modify configurations such as replica count, image version, labels and resource limits without duplicating the entire YAML configuration.
+    Kustomize is also integrated into kubectl, so we can deploy using kubectl apply -k.
 
 ---
 ### ⭐ Your resume line
