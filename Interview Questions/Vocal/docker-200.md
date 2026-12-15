@@ -129,6 +129,8 @@ Ans:  Port mapping in Docker allows you to expose container ports to the host ma
 100. **What is Podman?** A daemonless, rootless, Docker-compatible CLI.
 101. **ENTRYPOINT script pattern?** `docker-entrypoint.sh` does the setup, then `exec "$@"` so the app becomes PID 1.
 102. **Override the entrypoint?** `docker run --entrypoint sh img`.
+ans: The ENTRYPOINT script pattern is a common practice in Docker to allow for flexible container behavior. A typical `docker-entrypoint.sh` script performs necessary setup tasks (like configuring environment variables, preparing directories, or initializing services) before executing the main application. The use of `exec "$@"` at the end of the script ensures that the command passed to the container (via CMD or command line) replaces the shell process, making it PID 1. This is important for proper signal handling and process management within the container.
+but entrypoint cannot be overridden by CMD. To override the entrypoint, you can use the `--entrypoint` flag when running the container, like so: `docker run --entrypoint sh img`. This allows you to specify a different command to run instead of the default entrypoint defined in the Dockerfile.
 103. **Image labels?** `LABEL org.opencontainers.image.source=...` adds metadata.
 104. **ONBUILD?** A trigger that runs when the image is used as a base for another build. It's rarely used.
 105. **Squashing layers?** Rarely needed with multi-stage builds. `--squash` is experimental.
