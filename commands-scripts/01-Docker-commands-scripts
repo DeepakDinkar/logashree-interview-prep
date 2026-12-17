@@ -105,11 +105,11 @@ Command	                        Purpose
 docker logs web	              View container logs
 docker logs -f web	          Follow live logs
 docker logs --tail 100 web	  View last 100 lines
-docker exec -it web sh	      Enter running container
+docker exec -it web sh	      Enter running container out - exit/ctrl+d
 docker exec -it web bash	    Enter using Bash
 docker inspect web	          Inspect container configuration
-docker top web	              View container processes
-docker stats	                Monitor resource usage
+docker top web	              View container processes 
+docker stats	                Monitor resource usage stop ctrl+c
 docker stats web	            Monitor specific container
 docker port web	              Display port mappings
 docker diff web	              Show filesystem changes
