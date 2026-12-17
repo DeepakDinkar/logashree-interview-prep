@@ -1,0 +1,175 @@
+1. Basic dockerfile:
+
+FROM python:3.12
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install -r requirements.txt
+COPY . .
+CMD ["python", "app.py"]
+
+docker build -t python-app:v1 .
+docker run python-app:v1
+
+2. Lightweight python docker file
+
+FROM python:3.12-slim
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+COPY . .
+RUN useradd -m appuser
+USER appuser
+CMD ["python", "app.py"]
+
+3. Lightweight node.js docker file
+
+FROM node:22-alpine
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci --omit=dev
+COPY . .
+USER node
+CMD ["node", "server.js"]
+
+4. Node.js docker file with multi-stage build
+
+# Stage 1: Build
+FROM node:22-alpine AS builder
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci
+COPY . .
+RUN npm run build
+
+# Stage 2: Production
+FROM node:22-alpine AS production
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci --omit=dev
+COPY --from=builder /app/dist ./dist
+USER node
+EXPOSE 3000
+CMD ["node", "dist/server.js"]
+
+1. Docker basic commands
+
+Command	                  Purpose
+docker--version	    Check Docker version
+docker info	        Display Docker system information
+docker help        	Display Docker commands
+docker images	      List local images
+docker ps	          List running containers
+docker ps -a	      List all containers
+docker container ls	List running containers
+docker system df	  Check Docker disk usage
+
+2. Docker image commands
+
+Command	                      Purpose
+docker pull nginx	        Download an image
+docker build -t app:v1 .	Build an image
+docker images	            List images
+docker rmi nginx	        Remove an image
+docker tag app:v1 app:v2	Tag an image
+docker push app:v1	      Push image to registry
+docker history app:v1	    View image layers
+docker inspect app:v1	    Inspect image details
+docker image prune	      Remove dangling images
+docker save -o app.tar app:v1	Save image to TAR
+docker load -i app.tar	  Load image from TAR
+
+3. Docker container commands
+
+Very important for interviews
+Command	                        Purpose
+docker run nginx	            Create and start container
+docker run -d nginx	          Run in background
+docker run -it ubuntu bash	  Interactive container
+docker run --name web nginx	  Assign container name
+docker run -p 8080:80 nginx	  Map host and container ports
+docker run -e ENV=prod nginx	Pass environment variable
+docker start web	            Start stopped container
+docker stop web	              Stop container
+docker restart web	          Restart container
+docker kill web	              Forcefully terminate container
+docker rm web	                Remove container
+docker rm -f web	            Force remove container
+docker pause web	            Pause container processes
+docker unpause web	          Resume container processes
+docker rename web new-web	    Rename container
+
+4. Docker troubleshooting commands
+
+These are commonly used when an application fails in production.
+Command	                        Purpose
+docker logs web	              View container logs
+docker logs -f web	          Follow live logs
+docker logs --tail 100 web	  View last 100 lines
+docker exec -it web sh	      Enter running container
+docker exec -it web bash	    Enter using Bash
+docker inspect web	          Inspect container configuration
+docker top web	              View container processes
+docker stats	                Monitor resource usage
+docker stats web	            Monitor specific container
+docker port web	              Display port mappings
+docker diff web	              Show filesystem changes
+docker events	                Monitor Docker events
+docker wait web	              Wait for container to stop and return exit code
+
+Production scenario
+Interviewer: Your application container is running, but the application is not responding.
+ What commands will you execute?
+docker ps
+docker logs -f <container_name>
+docker inspect <container_name>
+docker exec -it <container_name> sh
+docker stats <container_name>
+docker port <container_name>
+Explain what each command helps you investigate.
+
+5. Docker networking commands
+Command             	                  Purpose
+docker network ls	                    List networks
+docker network create app-net	        Create network
+docker network inspect app-net	      Inspect network
+docker network connect app-net web	  Connect container
+docker network disconnect app-net web	Disconnect container
+docker network rm app-net	            Remove network
+docker network prune	                Remove unused networks
+
+6. Docker volume commands
+Command             	          Purpose
+docker volume ls	              List volumes
+docker volume create data	      Create volume
+docker volume inspect data	    Inspect volume
+docker volume rm data	          Remove volume
+docker volume prune	            Remove unused volumes
+
+7. Docker Compose commands
+Command	                        Purpose
+docker compose up	              Start services
+docker compose up -d	          Start in background
+docker compose down	            Stop and remove services
+docker compose ps	              List services
+docker compose logs	            View logs
+docker compose logs -f	        Follow logs
+docker compose build	          Build images
+docker compose up --build	      Build and start
+docker compose restart	        Restart services
+docker compose stop	            Stop services
+docker compose start	          Start stopped services
+docker compose exec backend sh	Enter service container
+docker compose config	          Validate and render configuration
+
+8. Docker system cleanup commands
+
+These are important for production servers where disk space is limited.
+Command	                        Purpose
+docker system df	            Check Docker disk usage
+docker system prune	          Remove unused Docker data
+docker system prune -a	      Remove unused images and other unused data
+docker image prune -a	        Remove unused images
+docker container prune	      Remove stopped containers
+docker volume prune	          Remove unused volumes
+docker builder prune	        Clean build cache
+
