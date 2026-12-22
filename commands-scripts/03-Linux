@@ -1,0 +1,395 @@
+1. Basic Linux Commands
+These are the commands you should know before moving to advanced Linux administration.
+Command	    Purpose	                    Example
+pwd	        Print current directory	    pwd
+whoami	    Current logged-in user	    whoami
+who	        Show logged-in users	    who
+id	        User and group IDs	        id
+uname	    Kernel/system information	uname -a
+hostname	Display hostname	        hostname
+date	    Display date and time	    date
+cal	        Display calendar	        cal
+clear	    Clear terminal	            clear
+history	    Show command history	    history
+man	        Command manual	            man ls
+which	    Locate executable	        which python3
+whereis	    Locate binary/manual/source	whereis nginx
+type	    Identify command type	    type cd
+alias	    Create command shortcut	alias ll='ls -la'
+unalias	    Remove alias	            unalias ll
+echo	    Print text	                "echo ""Hello"""
+printf	    Formatted output	        "printf ""Linux\n"""
+help	    Help for shell built-ins	 help cd
+uptime	    System running duration	    uptime
+
+2. File and Directory Commands
+Used to create, modify, inspect, copy, move, and delete files.
+Command	        Purpose	                Example
+ls	        List files	            ls
+ls -l	    Detailed listing	    ls -l
+ls -a	    Show hidden files	    ls -a
+cd	        Change directory	    cd /var/log
+mkdir	    Create directory	    mkdir devops
+mkdir -p	Create nested directories	mkdir -p app/logs
+touch	    Create empty file/update timestamp	touch app.log
+cp	        Copy file	            cp a.txt b.txt
+cp -r	    Copy directory	        cp -r app backup
+mv	        Move or rename	        mv old.txt new.txt
+rm	        Delete file	            rm file.txt
+rmdir	    Delete empty directory	rmdir test
+rm -r	    Delete directory recursively	rm -r test
+file	    Identify file type	    file app.log
+stat	    File metadata	        stat app.log
+basename	Extract filename	    basename /var/log/syslog
+dirname	    Extract directory path	dirname /var/log/syslog
+ln	        Create hard link	    ln file1 file2
+ln -s	    Create symbolic link	ln -s file1 link1
+readlink	Display link target	    readlink link1
+
+3. File Content and Text Processing Commands
+These are especially important for examining application logs and troubleshooting production issues.
+Command	    Purpose	                        Example
+cat	        Display file content	        cat app.log
+less	    Read large files page by page	less app.log
+more	    Read file page by page	        more app.log
+head	    First 10 lines	                head app.log
+head -n	    Specific first lines	        head -n 20 app.log
+tail	    Last 10 lines	                tail app.log
+tail -f	    Follow live logs	            tail -f app.log
+tail -F	    Follow logs across rotation	tail -F app.log
+wc	        Count lines, words, bytes	     wc app.log
+wc -l	    Count lines	                    wc -l app.log
+sort	    Sort content	                sort names.txt
+uniq	    Remove adjacent duplicates	    sort names.txt \| uniq
+cut	        Extract columns/fields	        cut -d',' -f1 data.csv
+paste	    Merge lines from files	        paste a.txt b.txt
+tr	        Translate/delete characters	    tr 'a-z' 'A-Z'
+diff	    Compare files	                diff old.conf new.conf
+cmp	        Compare files byte by byte	    cmp a.txt b.txt
+tee	        Write output to file and terminal	ls \| tee output.txt
+sed	        Stream editing	                sed 's/old/new/g' file.txt
+awk	        Pattern scanning and processing	awk '{print $1}' file.txt
+grep	    Search matching text	        "grep ""ERROR"" app.log"
+xargs	    Build commands from input	     cat files.txt \| xargs rm
+
+4. Search and Find Commands
+Used to locate files, directories, and particular text.
+Command	       Purpose	                Example
+find	    Search files/directories	"find /var/log -name ""*.log"""
+locate	    Search indexed filenames	locate nginx.conf
+grep	    Search text	                "grep ""ERROR"" app.log"
+grep -i	    Case-insensitive search	    "grep -i ""error"" app.log"
+grep -r	    Recursive search	        "grep -r ""password"" /etc"
+grep -n	    Show line numbers	        "grep -n ""ERROR"" app.log"
+grep -v	    Exclude matching lines	    "grep -v ""INFO"" app.log"
+grep -c	    Count matching lines	    "grep -c ""ERROR"" app.log"
+which	    Find executable location	 which docker
+whereis	    Find binary and manual	     whereis ssh
+
+5. Memory Management Commands
+Used to investigate RAM consumption, swap usage, and memory pressure.
+Command	Purpose	Example
+free	Display memory usage	free
+free -h	Human-readable memory	free -h
+free -m	Memory in MB	free -m
+vmstat	Memory and system statistics	vmstat 1
+vmstat -s	Memory statistics summary	vmstat -s
+top	Live system resource usage	top
+htop	Interactive resource monitoring	htop
+sar -r	Historical memory usage	sar -r
+swapon --show	Display swap devices	swapon --show
+cat /proc/meminfo	Detailed memory information	cat /proc/meminfo
+pmap	Process memory map	pmap 1234
+smem	Process memory breakdown	smem -r
+slabtop	Kernel slab cache usage	slabtop
+DevOps scenario: An application is becoming slow because RAM usage is increasing. Use free -h, top, ps, and /proc/meminfo to investigate.
+6. CPU Management Commands
+Used to monitor CPU usage, load averages, and CPU-intensive processes.
+Command	Purpose	Example
+lscpu	CPU architecture/details	lscpu
+top	Live CPU usage	top
+htop	Interactive CPU monitoring	htop
+mpstat	CPU statistics	mpstat -P ALL 1
+sar	Historical CPU statistics	sar -u
+vmstat	CPU and system statistics	vmstat 1
+uptime	Load average	uptime
+nproc	Number of processing units	nproc
+ps	Process CPU information	ps aux
+pidstat	Per-process CPU usage	pidstat 1
+taskset	CPU affinity	taskset -p 1234
+nice	Start process with priority	nice -n 10 command
+renice	Change process priority	renice 5 -p 1234
+Important distinction:
+- CPU utilization = how busy the CPU is.
+- Load average = average system load over time; it includes runnable tasks and certain tasks waiting in uninterruptible sleep.
+7. Storage and Disk Management Commands
+Used to investigate disk capacity, partitions, filesystems, and mounts.
+Command	Purpose	Example
+df	Filesystem disk usage	df -h
+du	Directory/file size	du -sh /var/log
+du -h	Human-readable sizes	du -h
+du -sh *	Size of each item	du -sh *
+lsblk	List block devices	lsblk
+blkid	Display filesystem UUID/type	blkid
+fdisk	Partition management	fdisk -l
+parted	Partition management	parted -l
+mount	Mount filesystem	mount /dev/sdb1 /mnt
+umount	Unmount filesystem	umount /mnt
+findmnt	Display mount information	findmnt
+ls -i	Display inode numbers	ls -i
+df -i	Check inode usage	df -i
+tune2fs	Manage ext filesystem parameters	tune2fs -l /dev/sda1
+fsck	Filesystem check/repair	fsck /dev/sdb1
+mkswap	Create swap area	mkswap /dev/sdb2
+swapon	Enable swap	swapon /dev/sdb2
+swapoff	Disable swap	swapoff /dev/sdb2
+sync	Flush filesystem buffers	sync
+dd	Copy/convert raw data	dd if=/dev/zero of=test.img bs=1M count=100
+DevOps scenario: An EC2 instance reports No space left on device. Start with df -h, df -i, du -sh, and find.
+
+Disk partitioning and filesystem repair commands can destroy data if used on the wrong device. Practise them on disposable virtual disks.
+8. File Ownership and Permission Commands
+Controls who can read, write, and execute files.
+Command	Purpose	Example
+chmod	Change permissions	chmod 755 script.sh
+chown	Change owner	chown user file.txt
+chgrp	Change group	chgrp developers file.txt
+umask	Set default permission mask	umask 022
+getfacl	View ACL permissions	getfacl file.txt
+setfacl	Modify ACL permissions	setfacl -m u:user:rwx file.txt
+ls -l	View ownership and permissions	ls -l
+sudo	Execute command with elevated privileges	sudo systemctl restart nginx
+su	Switch user	su - user
+visudo	Safely edit sudoers	sudo visudo
+chattr	Change file attributes	chattr +i file.txt
+lsattr	View file attributes	lsattr file.txt
+Important permission examples
+chmod 777 file.txt
+chmod 755 script.sh
+chmod 644 config.txt
+chmod u+x script.sh
+chmod -R 755 directory/
+
+
+Permission	Numeric value	Meaning
+Read (r)	4	Read file
+Write (w)	2	Modify file
+Execute (x)	1	Execute file / access directory
+Example:
+
+755 = rwxr-xr-x
+9. User and Group Management Commands
+Used by Linux administrators to manage accounts and access.
+Command	Purpose	Example
+useradd	Create user	sudo useradd deepak
+adduser	Create user (interactive on Debian/Ubuntu)	sudo adduser deepak
+usermod	Modify user	sudo usermod -aG docker deepak
+userdel	Delete user	sudo userdel deepak
+groupadd	Create group	sudo groupadd developers
+groupmod	Modify group	sudo groupmod developers
+groupdel	Delete group	sudo groupdel developers
+passwd	Change password	sudo passwd deepak
+id	Display user/group IDs	id deepak
+groups	Display group membership	groups deepak
+whoami	Current user	whoami
+who	Logged-in users	who
+last	Login history	last
+lastlog	Last login information	lastlog
+chage	Password expiry management	sudo chage -l deepak
+gpasswd	Manage group membership	sudo gpasswd -a deepak developers
+Important Linux configuration files
+File	Purpose
+/etc/passwd	User account information
+/etc/shadow	Password hashes and password aging
+/etc/group	Group information
+/etc/gshadow	Secure group information
+/etc/sudoers	Sudo permissions
+/etc/login.defs	Login and account defaults
+10. Process Management Commands
+Very important for production troubleshooting.
+Command	Purpose	Example
+ps	Display processes	ps
+ps aux	Display all processes	ps aux
+ps -ef	Full process listing	ps -ef
+top	Live process monitoring	top
+htop	Interactive process monitoring	htop
+pstree	Process hierarchy	pstree
+pgrep	Find process by name	pgrep nginx
+pidof	Find process ID	pidof nginx
+kill	Send signal to PID	kill 1234
+kill -9	Forcefully terminate process	kill -9 1234
+killall	Signal processes by name	killall nginx
+pkill	Signal processes by pattern	pkill nginx
+jobs	List shell jobs	jobs
+bg	Resume job in background	bg %1
+fg	Bring job to foreground	fg %1
+nohup	Keep command running after logout	nohup ./app.sh &
+nice	Start process with priority	nice -n 10 ./app.sh
+renice	Change process priority	renice 10 -p 1234
+timeout	Limit execution duration	timeout 30s command
+wait	Wait for background job	wait
+time	Measure execution time	time ./script.sh
+Important process signals
+Signal	Number	Meaning
+SIGHUP	1	Hangup
+SIGINT	2	Interrupt
+SIGKILL	9	Force termination
+SIGTERM	15	Request graceful termination
+SIGSTOP	19	Stop process
+Example:
+kill -15 1234
+
+
+Sends a termination request, allowing the process to clean up.
+11. Networking Commands
+Used to investigate connectivity, DNS, IP addresses, ports, and network interfaces.
+Command	Purpose	Example
+ip addr	Display IP addresses	ip addr
+ip link	Network interfaces	ip link
+ip route	Routing table	ip route
+ping	Test connectivity	ping google.com
+curl	Send HTTP requests	curl https://example.com
+wget	Download files	wget https://example.com/file.zip
+ss	Display sockets	ss -tulnp
+netstat	Network statistics (legacy)	netstat -tulnp
+nslookup	DNS lookup	nslookup google.com
+dig	Detailed DNS lookup	dig google.com
+host	DNS lookup	host google.com
+traceroute	Trace network path	traceroute google.com
+tracepath	Trace network path	tracepath google.com
+mtr	Continuous network diagnostics	mtr google.com
+hostname -I	Display IP addresses	hostname -I
+nc	Test TCP/UDP connectivity	nc -zv localhost 8080
+telnet	Test TCP connection	telnet localhost 8080
+tcpdump	Capture network packets	sudo tcpdump -i any
+ethtool	Ethernet interface information	ethtool eth0
+ip neigh	Neighbor/ARP table	ip neigh
+arp	Display ARP table (legacy)	arp -a
+nmap	Network/port scanning	nmap localhost
+resolvectl	DNS resolver information	resolvectl status
+Important ss options
+ss -tuln
+ss -tulnp
+ss -tan
+ss -s
+
+
+Option	Meaning
+-t	TCP
+-u	UDP
+-l	Listening sockets
+-n	Numeric addresses and ports
+-p	Process information
+-a	All sockets
+Production scenario: Your application is running but users cannot access port 8080.
+ss -tulnp
+curl -v http://localhost:8080
+ping <server-ip>
+nc -zv <server-ip> 8080
+
+
+12. Log Management Commands
+Used for application troubleshooting, service failures, and production incident investigation.
+Command	Purpose	Example
+tail	View recent logs	tail app.log
+tail -f	Follow live logs	tail -f app.log
+less	Read large logs	less app.log
+grep	Search log entries	"grep ""ERROR"" app.log"
+zcat	Read compressed logs	zcat app.log.gz
+zgrep	Search compressed logs	"zgrep ""ERROR"" app.log.gz"
+journalctl	Read systemd journal	journalctl
+journalctl -u	Service-specific logs	journalctl -u nginx
+journalctl -f	Follow live system logs	journalctl -f
+journalctl -xe	Recent detailed journal messages	journalctl -xe
+dmesg	Kernel messages	dmesg
+logger	Write message to system log	"logger ""Test message"""
+logrotate	Rotate logs	logrotate -d /etc/logrotate.conf
+last	Login history	last
+lastb	Failed login history	sudo lastb
+Important log directories
+Location	Purpose
+/var/log/	Main system logs
+/var/log/syslog	General system logs (Debian/Ubuntu)
+/var/log/messages	General system logs (RHEL-based systems)
+/var/log/auth.log	Authentication logs (Debian/Ubuntu)
+/var/log/secure	Authentication logs (RHEL-based systems)
+/var/log/kern.log	Kernel logs (where configured)
+/var/log/nginx/	Nginx logs (common location)
+13. Cron and Job Scheduling Commands
+Used to automate repetitive administrative and DevOps tasks.
+Command	Purpose	Example
+crontab -l	List scheduled jobs	crontab -l
+crontab -e	Edit cron jobs	crontab -e
+crontab -r	Remove current user's cron jobs	crontab -r
+crontab -u	Manage another user's crontab	sudo crontab -u root -l
+at	Schedule one-time job	at 10:00
+atq	List pending jobs	atq
+atrm	Remove scheduled job	atrm 2
+batch	Run job when system load permits	batch
+systemctl	Manage systemd timers	systemctl list-timers
+journalctl	Inspect cron/service logs	journalctl -u cron
+Cron syntax
+* * * * * command
+│ │ │ │ │
+│ │ │ │ └── Day of week
+│ │ │ └──── Month
+│ │ └────── Day of month
+│ └──────── Hour
+└────────── Minute
+
+
+Examples:
+Schedule	Cron expression
+Every minute	* * * * *
+Every 5 minutes	*/5 * * * *
+Every hour	0 * * * *
+Every day at midnight	0 0 * * *
+Every Sunday at midnight	0 0 * * 0
+Every day at 9 AM	0 9 * * *
+Example real-time DevOps task:
+0 2 * * * /home/deepak/backup.sh
+
+
+Runs a backup script daily at 2 AM.
+14. Service and System Management Commands
+Used to manage services such as Nginx, Docker, SSH, and application services.
+Command	Purpose	Example
+systemctl	Manage system services	systemctl status nginx
+systemctl start	Start service	sudo systemctl start nginx
+systemctl stop	Stop service	sudo systemctl stop nginx
+systemctl restart	Restart service	sudo systemctl restart nginx
+systemctl reload	Reload service configuration	sudo systemctl reload nginx
+systemctl enable	Enable service at boot	sudo systemctl enable nginx
+systemctl disable	Disable service at boot	sudo systemctl disable nginx
+systemctl is-active	Check active status	systemctl is-active nginx
+systemctl is-enabled	Check boot enablement	systemctl is-enabled nginx
+systemctl list-units	List loaded units	systemctl list-units
+systemctl list-timers	List systemd timers	systemctl list-timers
+systemctl daemon-reload	Reload systemd unit definitions	sudo systemctl daemon-reload
+service	Legacy service management	sudo service nginx status
+reboot	Restart system	sudo reboot
+shutdown	Shut down system	sudo shutdown -h now
+poweroff	Power off system	sudo poweroff
+init	Change system runlevel/target (legacy usage)	init 3
+runlevel	Display previous/current runlevel	runlevel
+Important distinction:
+- start: Starts service now.
+- enable: Configures service to start automatically during boot.
+- restart: Stops and starts the service.
+- reload: Requests configuration reload without a full restart, if supported.
+15. Package Management Commands
+Used to install, update, upgrade, and remove Linux software.
+
+Different Linux distributions use different package managers.
+Ubuntu / Debian — APT
+Command	Purpose	Example
+apt update	Refresh package lists	sudo apt update
+apt upgrade	Upgrade installed packages	sudo apt upgrade
+apt install	Install package	sudo apt install nginx
+apt remove	Remove package	sudo apt remove nginx
+apt purge	Remove package and system configuration	sudo apt purge nginx
+apt autoremove	Remove unused dependencies	sudo apt autoremove
+apt search	Search packages	apt search nginx
+apt show	Display package details	apt show nginx
+dpkg -l	List installed packages	dpkg -l
+dpkg -i	Install local .deb package	sudo dpkg -i package.deb
