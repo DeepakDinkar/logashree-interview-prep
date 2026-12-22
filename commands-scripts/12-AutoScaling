@@ -1,0 +1,1010 @@
+1. What is AWS Auto Scaling?
+AWS Auto Scaling automatically increases or decreases the number of EC2 instances based on application demand.
+
+2.How AWS Auto Scaling works
+1. Users send requests to the application.
+2. Application Load Balancer distributes incoming traffic.
+3. CloudWatch monitors EC2 metrics such as CPU utilization.
+4. When a configured threshold is reached, a scaling policy is triggered.
+5. Auto Scaling Group launches additional EC2 instances.
+6. New instances register with the target group.
+7. When traffic decreases, Auto Scaling removes unnecessary instances.
+
+3. What happens if CPU utilization increases to 90%?
+Answer: If a scaling policy and its associated alarm are configured to respond to that CPU utilization, Auto Scaling can increase the desired capacity and launch additional instances, subject to the maximum capacity.
+
+4.EC2 Auto Scaling Components
+There are three important components you must understand before implementing AWS Auto Scaling.
+1. Launch Template
+2. Launch Configuration
+3. Auto Scaling Group (ASG)
+
+5. Launch Template
+A Launch Template defines the configuration required to launch an EC2 instance.
+Whenever Auto Scaling needs a new EC2 instance, it uses the Launch Template to create that instance.
+What does a Launch Template contain?
+Configuration	Purpose
+AMI ID	Operating system image
+Instance type	EC2 size (t2.micro, t3.medium etc.)
+Key pair	SSH access
+Security Group	Network access rules
+IAM Instance Profile	Permissions for EC2
+User Data	Bootstrap scripts
+EBS Volume	Storage configuration
+Network settings	Subnet and network interfaces
+Monitoring	Detailed CloudWatch monitoring
+Tags	Resource identification
+
+6. Launch Configuration
+Launch Configuration is an older method used to define EC2 instance launch settings.
+It contains similar settings to Launch Templates, such as:
+- AMI
+- Instance type
+- Key pair
+- Security groups
+- IAM instance profile
+- User data
+However, Launch Configuration has important limitations.
+Launch Configuration	Launch Template
+Legacy feature	Recommended approach
+Immutable after creation	Supports versions
+No multiple instance types in one configuration	Supports advanced instance selection
+No Spot and On-Demand mixed instance policy support	Supports mixed instances
+Fewer advanced features	Supports advanced EC2 launch features
+
+7. Question: Can we modify an existing Launch Configuration?
+No. Launch Configurations are immutable. You must create a new Launch Configuration to change its settings.
+Question: Which one do you use in production?
+Launch Templates because they support versioning, newer EC2 features and flexible instance configurations.
+
+8. Auto Scaling Group (ASG)
+An Auto Scaling Group manages the EC2 instances launched using a Launch Template or Launch Configuration.
+It controls:
+- Minimum capacity
+- Desired capacity
+- Maximum capacity
+- Availability Zones
+- Subnets
+- Scaling policies
+- Health checks
+- Load Balancer integration
+Example
+Suppose you configure:
+- Minimum: 2
+- Desired: 3
+- Maximum: 6
+ASG tries to maintain three EC2 instances under normal conditions.
+When traffic increases, it can scale up to six instances.
+When traffic decreases, it can scale down to two instances.
+
+9. nterviewer: Your company has an application running on three EC2 instances. Suddenly, traffic increases. How does AWS Auto Scaling handle this?
+Answer:
+1. CloudWatch monitors EC2 CPU utilization.
+2. CPU utilization crosses the configured threshold.
+3. CloudWatch alarm triggers the scaling policy.
+4. Auto Scaling Group increases desired capacity.
+5. Launch Template provides the configuration for new EC2 instances.
+6. New instances launch in configured Availability Zones.
+7. Instances register with the Application Load Balancer target group.
+8. Traffic gets distributed across healthy instances.
+
+10. Availability Zone configuration
+In production, we generally configure ASG across multiple Availability Zones.
+Example:
+- AZ-1: 2 EC2 instances
+- AZ-2: 2 EC2 instances
+- AZ-3: 1 EC2 instance
+Benefits:
+- High availability
+- Fault tolerance
+- Better traffic distribution
+- Reduced dependency on one Availability Zone
+
+11. ASG health checks
+Two important health-check types:
+EC2 health check
+Checks whether the EC2 instance is healthy according to EC2 status checks.
+ELB health check
+Checks whether the instance is healthy according to the associated load balancer's target group health checks.
+Example:
+An EC2 instance is running, but the application is not responding to HTTP requests.
+- EC2 health check might report healthy.
+- ELB health check might report unhealthy.
+- If ASG uses ELB health checks, it can replace the unhealthy instance.
+
+12. Health Check Grace Period
+When a new EC2 instance launches, the application may need time to install dependencies and start.
+Health Check Grace Period prevents ASG from immediately acting on health-check failures during the configured initialization period.
+Example:
+- Grace period: 300 seconds.
+- Instance launches.
+- Application takes 180 seconds to start.
+- ASG allows the configured grace period before acting on health-check failures.
+Note: This does not make an unhealthy instance healthy; it delays ASG's response to health-check failures.
+
+13. ASG with Application Load Balancer
+Working flow:
+1. User sends a request.
+2. ALB receives the request.
+3. ALB forwards traffic to healthy EC2 instances.
+4. ASG launches additional EC2 instances when scaling is required.
+5. New instances register automatically with the target group.
+6. When ASG terminates instances, they are deregistered from the target group.
+
+14. Interviewer: Your application runs on an ASG with three EC2 instances behind an ALB. One instance is running, but the application is not responding. What happens?
+Answer:
+1. ALB target group health check detects application failure.
+2. Target becomes unhealthy.
+3. ASG receives the ELB health-check status.
+4. ASG marks the instance unhealthy.
+5. ASG terminates and replaces the unhealthy instance.
+6. New instance launches using the configured Launch Template.
+7. Application starts through the User Data bootstrap script.
+8. New instance registers with ALB after launch and becomes healthy.
+Important: This replacement behaviour depends on the ASG ELB health-check configuration.
+
+15. AWS Auto Scaling Policies
+Scaling policies define when and how AWS Auto Scaling should increase or decrease EC2 instance capacity based on application demand.
+There are five important scaling approaches to understand.
+1. Target Tracking Scaling
+2. Step Scaling
+3. Simple Scaling
+4. Scheduled Scaling
+5. Predictive Scaling
+
+16. Target Tracking Scaling
+Target Tracking automatically adjusts EC2 capacity to maintain a specific metric value.
+Example:
+Your company wants to maintain average EC2 CPU utilization at 50%.
+Configuration:
+- Minimum instances: 2
+- Desired instances: 2
+- Maximum instances: 10
+- Target CPU utilization: 50%
+CPU utilization	Auto Scaling behaviour
+30%	May scale in
+50%	Maintains capacity
+75%	Scales out
+90%	Scales out further, subject to capacity limits
+How it works:
+1. CloudWatch monitors CPU utilization.
+2. Auto Scaling evaluates the metric.
+3. If utilization increases above the target, it scales out.
+4. If utilization decreases, it can scale in.
+5. It continuously adjusts capacity to maintain the target.
+Other supported metrics include:
+- Average CPU utilization.
+- Average network in/out.
+- ALB request count per target.
+Interview question: Why do you use Target Tracking?
+Answer: It automatically maintains a predefined metric target without requiring us to manually configure multiple scaling thresholds.
+
+17. Step Scaling
+Step Scaling increases or decreases EC2 capacity based on the severity of a CloudWatch alarm.
+Unlike Target Tracking, you define different scaling adjustments for different metric ranges.
+Example:
+Your application has a CPU-based scaling policy.
+CPU utilization	Scaling action
+60–70%	Add 1 instance
+70–80%	Add 2 instances
+Above 80%	Add 3 instances
+How it works:
+1. CloudWatch monitors CPU.
+2. CPU crosses a configured threshold.
+3. CloudWatch alarm enters ALARM state.
+4. Step Scaling policy evaluates the alarm breach size.
+5. It adds or removes instances according to the configured adjustment.
+Interview question: Difference between Target Tracking and Step Scaling?
+- Target Tracking maintains a specific metric target automatically.
+- Step Scaling uses predefined scaling adjustments for different alarm breach ranges.
+3. Simple Scaling
+Simple Scaling performs a single scaling adjustment when a CloudWatch alarm triggers.
+Example:
+- CPU greater than 70%.
+- Add 2 EC2 instances.
+- Wait for the configured cooldown period before another scaling action.
+How it works:
+1. CloudWatch detects CPU above 70%.
+2. Alarm triggers.
+3. ASG adds two EC2 instances.
+4. Cooldown period helps prevent another scaling action during the cooldown.
+Interview question: Is Simple Scaling recommended for new implementations?
+Generally, Target Tracking or Step Scaling is preferred because they provide more flexible scaling behaviour. Simple Scaling is a legacy-style option.
+
+18. Scheduled Scaling
+Scheduled Scaling changes ASG capacity based on a predefined schedule.
+It is useful when application traffic is predictable.
+Real-time example: E-commerce application
+Your company receives more traffic every day between 9 AM and 10 PM.
+Time	Desired capacity
+6 AM	2
+9 AM	5
+1 PM	8
+10 PM	3
+12 AM	2
+How it works:
+1. DevOps engineer configures scheduled actions.
+2. AWS evaluates the configured time.
+3. ASG changes minimum, maximum or desired capacity as specified.
+4. EC2 instances launch or terminate according to the new capacity.
+Interview question: When do you use Scheduled Scaling?
+When application traffic follows predictable patterns, such as business hours, daily batch processing or scheduled events.
+
+19. Predictive Scaling
+Advanced topic
+Predictive Scaling uses machine learning to analyse historical traffic patterns and forecast future capacity requirements.
+It can scale infrastructure before traffic actually increases.
+Example:
+Your e-commerce application experiences increased traffic every Friday evening.
+Predictive Scaling analyses historical metrics and forecasts that more EC2 capacity will be needed.
+It can schedule capacity changes in advance.
+How it works:
+1. AWS analyses historical CloudWatch metrics.
+2. It identifies recurring traffic patterns.
+3. It forecasts future capacity requirements.
+4. It schedules scaling actions ahead of predicted demand.
+5. Actual demand can still be handled with dynamic scaling policies.
+Interview question: Difference between Scheduled Scaling and Predictive Scaling?
+- Scheduled Scaling: DevOps engineer defines the scaling schedule manually.
+- Predictive Scaling: AWS forecasts demand using historical metrics and schedules capacity automatically.
+
+20. Real-time production scenario
+Interviewer: Your e-commerce application experiences sudden traffic increases during festival sales. Which scaling policy would you implement?
+Answer:
+I would use a combination of scaling policies.
+1. Scheduled Scaling: Increase baseline capacity before the festival sale.
+2. Target Tracking: Maintain average CPU utilization around 50%.
+3. Step Scaling: Handle significant traffic spikes using additional scaling adjustments if required.
+4. ALB: Distribute incoming requests across healthy EC2 instances.
+5. CloudWatch: Monitor CPU, network and application metrics.
+This approach helps maintain application availability and performance during unpredictable traffic increases.
+Note: Predictive Scaling can also help if historical traffic patterns are sufficiently established.
+
+21. What is CloudWatch's role in Auto Scaling?
+Amazon CloudWatch monitors AWS resources and collects metrics.
+Auto Scaling uses these metrics through scaling policies to determine whether EC2 capacity should increase or decrease.
+Example:
+Your application runs on two EC2 instances.
+- Normal CPU utilization: 30%.
+- CPU increases to 80%.
+- CloudWatch detects the increase.
+- Scaling policy triggers.
+- ASG launches additional EC2 instances.
+
+22. Detailed Monitoring vs Basic Monitoring
+EC2 provides two monitoring intervals.
+Feature	Basic	Detailed
+Metric interval	5 minutes	1 minute
+Additional cost	Generally included	Additional charges may apply
+Monitoring frequency	Lower	Higher
+Usage	General monitoring	More responsive monitoring
+For production applications requiring faster metric visibility, detailed monitoring can be useful.
+
+23. Custom CloudWatch Metrics
+Sometimes default EC2 metrics are insufficient.
+For example, your application may need to scale based on:
+- Memory utilization.
+- Application queue length.
+- Number of active connections.
+- Application response time.
+- Number of pending jobs.
+In these situations, DevOps engineers can publish custom metrics using:
+- CloudWatch Agent.
+- AWS SDK.
+- CloudWatch PutMetricData API.
+- Application monitoring integrations.
+Real-time example:
+Your application processes messages from an SQS queue.
+If the number of pending messages increases significantly, you can publish queue-related metrics and configure scaling based on workload.
+
+24. CloudWatch Alarm configuration example
+Suppose you want to scale out when average CPU utilization exceeds 70%.
+Example configuration:
+Setting	Value
+Metric	CPUUtilization
+Statistic	Average
+Threshold	Greater than 70%
+Period	1 minute
+Evaluation periods	3
+Datapoints to alarm	3
+Action	Trigger Step Scaling policy
+The alarm requires three consecutive one-minute datapoints breaching the threshold before entering ALARM state.
+This helps avoid reacting to a brief CPU spike.
+
+25. Scale-in and Scale-out monitoring: Scale Out 2 → 5 Increase EC2 instances when demand increases.
+Scale In 5 → 2 - Reduce EC2 instances when demand decreases.
+
+26. Real-time production scenario
+Interviewer: Your application is running on an Auto Scaling Group with four EC2 instances. Suddenly, CPU utilization reaches 90%. How do you troubleshoot and resolve this? Answer:
+1. Open CloudWatch and check CPU utilization metrics.
+2. Check whether the CloudWatch alarm entered ALARM state.
+3. Verify the scaling policy configuration.
+4. Check ASG activity history to identify scaling actions.
+5. Verify minimum, desired and maximum capacity.
+6. Check whether additional EC2 instances launched successfully.
+7. Verify ALB target group health.
+8. Check application logs and resource utilization.
+9. If scaling is not happening, investigate IAM permissions, EC2 capacity availability and scaling policy configuration.
+Important: Increasing EC2 capacity does not automatically resolve every performance issue. The application architecture, database bottlenecks and downstream services must also be investigated.
+
+27. Why integrate Load Balancer with Auto Scaling?
+Imagine your company hosts an application on three EC2 instances.
+Without a Load Balancer:
+- Users need to access individual EC2 instances.
+- Traffic distribution becomes difficult.
+- Unhealthy instances can affect application availability.
+With a Load Balancer:
+- Incoming traffic is distributed across EC2 instances.
+- Unhealthy targets stop receiving normal traffic.
+- New EC2 instances can automatically register.
+- Terminating instances can be deregistered.
+
+28. Application Load Balancer (ALB)
+ALB operates at Layer 7 (Application Layer) of the OSI model.
+It supports HTTP and HTTPS traffic.
+Important features:
+Feature	Purpose
+Listener	Accepts incoming connections
+Listener Rules	Routes requests based on conditions
+Target Group	Contains application targets
+Health Checks	Checks target availability
+Path-based routing	Routes based on URL paths
+Host-based routing	Routes based on hostname
+SSL/TLS termination	Handles HTTPS encryption
+Real-time example
+Your company hosts:
+- Frontend: React application
+- Backend: Spring Boot application
+You can configure ALB routing:
+URL	Destination
+example.com/	Frontend target group
+example.com/api	Backend target group
+admin.example.com	Admin target group
+
+29. Network Load Balancer (NLB)
+NLB operates primarily at Layer 4 (Transport Layer).
+It handles TCP, UDP and TLS traffic.
+ALB	NLB
+Layer 7	Layer 4
+HTTP/HTTPS routing	TCP/UDP/TLS traffic handling
+Path-based routing	No HTTP path routing
+Host-based routing	No HTTP host-based routing
+Advanced HTTP routing	High-performance network traffic handling
+Supports WebSocket	Supports TCP connections
+Interview question: When do you use ALB instead of NLB?
+Answer: I use ALB for web applications requiring HTTP/HTTPS routing, path-based routing and host-based routing.
+I use NLB when the application needs Layer 4 load balancing, high-performance network handling, static IP addresses or TCP/UDP traffic.
+
+30. What is a Target Group?
+A Target Group is a collection of targets that receive traffic from a Load Balancer.
+Targets can include:
+- EC2 instances
+- IP addresses
+- Lambda functions (ALB)
+Example: Your ALB forwards requests to a target group containing three EC2 instances. The ALB forwards requests to healthy registered targets.
+
+31. How ASG automatically registers EC2 instances
+This is a common interview question. Suppose your ASG has:
+- Desired capacity: 2
+- Minimum capacity: 2
+- Maximum capacity: 5
+You integrate ASG with an ALB target group.
+Working process:
+1. ASG launches two EC2 instances.
+2. Instances are automatically registered with the associated target group.
+3. ALB performs health checks.
+4. Healthy instances receive traffic.
+5. Traffic increases.
+6. ASG launches another EC2 instance.
+7. The new instance automatically registers with the target group.
+8. Once healthy, it starts receiving traffic.
+You do not need to manually register every newly launched instance.
+
+32. Load Balancer Health Checks
+Health checks determine whether an instance can serve application traffic.
+Example: Your Spring Boot application runs on port 8080.
+You configure:
+Setting	Value
+Protocol	HTTP
+Port	8080
+Path	/health
+Success code	200
+ALB periodically sends requests to:
+http://EC2-IP:8080/health
+If the application returns a successful response matching the configured matcher, the target can be considered healthy.
+If the application fails its health checks, ALB marks the target unhealthy and stops routing normal requests to it.
+Important interview question
+What happens when an EC2 instance is unhealthy in ALB?
+1. ALB detects the failed health check.
+2. Target becomes unhealthy.
+3. ALB stops routing normal requests to that target.
+4. ASG can detect the unhealthy instance if ELB health checks are enabled.
+5. ASG replaces the instance according to its health-check behaviour.
+Remember: ALB health checks alone do not automatically mean ASG will replace an instance. ELB health checks must be enabled in the ASG.
+
+33. Deregistration Delay / Connection Draining
+This is another important production concept.
+Suppose ASG wants to terminate an EC2 instance.
+But the instance is currently processing user requests.
+If AWS immediately terminates the instance, users may experience interrupted requests.
+Deregistration delay allows existing in-flight requests to complete before the target is fully deregistered.
+Example:
+- Deregistration delay: 300 seconds.
+- Instance starts termination.
+- Target is deregistered.
+- Existing requests are given time to complete.
+- Instance is terminated.
+This helps reduce request failures during scale-in.
+
+34. 1. What are Auto Scaling Health Checks?
+Health checks help AWS identify whether an EC2 instance is healthy or unhealthy.
+If an instance becomes unhealthy, the Auto Scaling Group can terminate it and launch a replacement to maintain the desired capacity.
+There are two important health-check types.
+A. EC2 Health Check
+EC2 health checks monitor the underlying instance status.
+AWS checks two main categories:
+- System status check: Checks the underlying AWS infrastructure.
+- Instance status check: Checks the operating system and instance-level issues.
+Example:
+Your EC2 instance becomes unhealthy because of an underlying hardware or infrastructure issue.
+EC2 status checks identify the failure, and ASG can replace the instance.
+B. ELB Health Check
+ELB health checks monitor whether an application target is responding correctly.
+Example:
+Your EC2 instance is running, but the Spring Boot application has crashed.
+- EC2 status check: Healthy.
+- ALB health check: Unhealthy.
+- ASG with ELB health checks enabled: Can replace the unhealthy instance.
+
+34. Real-time production scenario
+Interviewer: Your ASG has four EC2 instances. One instance is running, but the application has stopped responding. How will AWS handle it?
+Answer:
+1. ALB performs health checks against the application endpoint.
+2. The target becomes unhealthy.
+3. ASG receives the ELB health status if ELB health checks are enabled.
+4. ASG marks the instance unhealthy.
+5. ASG starts replacing the unhealthy instance.
+6. A new EC2 instance launches using the Launch Template.
+7. Application initialization completes.
+8. New instance becomes healthy and receives traffic.
+
+35. What are Lifecycle Hooks?
+Normally, when ASG launches an EC2 instance, it moves through its lifecycle and eventually enters the InService state.
+With Lifecycle Hooks, we can pause the instance at a particular stage and perform additional operations.
+There are two types:
+1. Launch Lifecycle Hook
+2. Termination Lifecycle Hook
+
+36. Launch Lifecycle Hook
+Launch Lifecycle Hook is triggered when a new EC2 instance is launched.
+It pauses the instance in the Pending:Wait state.
+During this waiting period, DevOps engineers can perform custom operations.
+Real-time example
+Your company deploys a Java Spring Boot application.
+Whenever ASG launches a new EC2 instance, you want to:
+1. Install Java.
+2. Install application dependencies.
+3. Download application artifacts from S3.
+4. Configure environment variables.
+5. Start the application.
+6. Verify application readiness.
+Only after the required initialization is completed should the instance continue through its lifecycle.
+
+37. Termination Lifecycle Hook
+Termination Lifecycle Hook is triggered when an EC2 instance is being terminated by ASG.
+It pauses the instance in the Terminating:Wait state.
+This gives you time to perform cleanup operations.
+Real-time example
+Your application processes customer orders.
+Before terminating an EC2 instance, you want to:
+1. Stop accepting new jobs.
+2. Complete ongoing jobs.
+3. Save application logs.
+4. Upload important files to S3.
+5. Deregister from application services.
+6. Complete cleanup operations.
+After the operations are complete, the instance proceeds towards termination.
+
+38. Lifecycle Hooks with SNS and SQS
+Lifecycle Hooks can integrate with other AWS services to perform custom operations.
+Two common integrations are SNS and SQS.
+A. SNS integration
+SNS stands for Simple Notification Service.
+When a lifecycle event occurs, AWS can send a notification to an SNS topic.
+Example:
+- ASG launches a new instance.
+- Launch Lifecycle Hook triggers.
+- SNS sends a notification.
+- A subscribed Lambda function receives the event.
+- Lambda performs an initialization task.
+B. SQS integration
+SQS stands for Simple Queue Service.
+Lifecycle notifications can be delivered to an SQS queue.
+Example:
+- ASG triggers a termination lifecycle hook.
+- Notification is delivered to SQS.
+- A worker application receives the message.
+- It performs cleanup operations.
+- Worker completes the lifecycle action
+
+39. Real-time DevOps interview scenario
+Interviewer: Your company uses ASG to manage EC2 instances. Whenever an instance is terminated, you must upload application logs to S3 before termination. How would you implement this?
+Answer:
+1. Configure a Termination Lifecycle Hook in ASG.
+2. Configure EventBridge or SNS/SQS notification integration.
+3. Trigger a Lambda function or worker.
+4. Execute the log collection and upload process.
+5. Confirm the lifecycle action completion using CompleteLifecycleAction.
+6. ASG proceeds with instance termination.
+This helps preserve important application logs before an instance is terminated.
+
+40. Why do we need Termination Policies?
+Imagine your Auto Scaling Group has five EC2 instances.
+Due to reduced traffic, ASG needs to terminate two instances.
+Which two instances should AWS terminate?
+- Oldest instances?
+- Newest instances?
+- Instances launched using an older Launch Template?
+- Instances closest to the next billing hour?
+Termination Policies help determine the selection.
+
+41. Types of Termination Policies
+Important built-in policies include:
+1. Default
+2. OldestInstance
+3. NewestInstance
+4. OldestLaunchTemplate
+5. ClosestToNextInstanceHour
+6. AllocationStrategy
+7. Default with multiple Availability Zones considerations
+Let's understand each
+
+42. What is Cooldown Period?
+Cooldown Period is a waiting period after a scaling activity during which Simple Scaling generally waits before initiating another scaling activity.
+Its purpose is to prevent unnecessary repeated scaling actions.
+Real-time example
+Your ASG configuration:
+- Minimum: 2
+- Desired: 2
+- Maximum: 10
+- Scaling policy: Simple Scaling
+- CPU threshold: 70%
+- Cooldown: 300 seconds
+Working:
+1. CPU increases to 80%.
+2. CloudWatch alarm triggers.
+3. ASG launches two additional EC2 instances.
+4. Cooldown period starts.
+5. ASG waits for 300 seconds before another Simple Scaling action.
+6. After cooldown, another scaling action can happen if the alarm condition still requires it.
+
+43. What is Instance Warm-up?
+Instance Warm-up is the time required for a newly launched EC2 instance to initialize and become ready to handle application traffic.
+During warm-up, the instance may still be installing dependencies, starting applications or loading data.
+Real-time example
+Your company runs a Java Spring Boot application.
+When ASG launches a new instance:
+1. EC2 starts.
+2. User Data installs Java.
+3. Application artifact downloads.
+4. Spring Boot starts.
+5. Application becomes ready.
+6. Instance completes warm-up.
+Suppose the configured warm-up is 180 seconds.
+ASG uses this period to avoid treating the new instance's early metrics as representative of its fully operational capacity when evaluating further scaling.
+
+- Cooldown = Wait after scaling - default 300 seconds
+- Warm-up = Allow new instance to initialize
+
+44. Auto Scaling is not increasing EC2 instances
+
+Scenario: CPU utilization reaches 90%, but ASG does not launch additional instances.
+Possible reasons
+- Scaling policy is not configured.
+- CloudWatch alarm is not triggering.
+- Scaling threshold is incorrect.
+- Desired capacity has already reached maximum capacity.
+- Alarm metric has insufficient data.
+- Scaling process is suspended.
+- New instances are still in warm-up.
+Troubleshooting steps
+1. Open CloudWatch.
+2. Check CPU utilization metrics.
+3. Verify CloudWatch alarm state.
+4. Check scaling policy configuration.
+5. Verify ASG minimum, desired and maximum capacity.
+6. Check suspended processes.
+7. Review ASG Activity History.
+Interview answer: I would first verify whether CloudWatch is detecting the metric breach, then check whether the scaling policy is triggered and whether ASG has sufficient capacity limits to launch new instances.
+
+3. EC2 instances are continuously terminating and launching
+Common production issue
+Scenario: Your ASG continuously launches new EC2 instances, but they get terminated after a few minutes.
+This is sometimes called an instance replacement loop.
+Possible reasons
+1. Application startup failure.
+2. ELB health-check failure.
+3. Incorrect health-check path.
+4. Security Group blocking traffic.
+5. User Data script failure.
+6. Insufficient health-check grace period.
+7. Application port mismatch.
+Example Your Spring Boot application runs on port 8080.
+But the ALB health check is configured on port 80.
+The target becomes unhealthy because the health-check configuration is incorrect.
+ASG may replace the instance repeatedly if ELB health checks are enabled.
+Solution
+- Verify application logs.
+- Verify the application port.
+- Check target group health-check path.
+- Check Security Group rules.
+- Verify User Data execution.
+- Review health-check grace period.
+
+4. EC2 instance is running but ALB target is unhealthy
+Scenario: EC2 status is healthy, but the target group reports unhealthy.
+Possible reasons:
+- Application is not running.
+- Wrong health-check path.
+- Wrong port.
+- Application returns HTTP 500.
+- Security Group blocks ALB traffic.
+- Application startup is incomplete.
+Troubleshooting commands
+Check application service:
+sudo systemctl status myapp
+Check application port:
+sudo ss -tulnp
+Test local application endpoint:
+curl -I http://localhost:8080/health
+Check application logs:
+sudo journalctl -u myapp -f
+Check whether the application is listening on the expected port and whether the health endpoint returns the expected response.
+
+5. Auto Scaling Group is not scaling down
+Scenario: Traffic has decreased, CPU utilization is 20%, but ASG still has ten instances.
+Possible reasons
+1. Scale-in is disabled.
+2. Target Tracking policy is not configured for scale-in.
+3. CloudWatch alarm is not triggering.
+4. Minimum capacity is already reached.
+5. Instances are protected from scale-in.
+6. Another scaling policy is maintaining higher capacity.
+7. Scaling activity is suspended.
+Solution
+Check:
+- Scale-in protection.
+- Minimum capacity.
+- Scaling policy.
+- CloudWatch metrics.
+- Suspended processes.
+- ASG Activity History.
+Interview point: Scale-in protection prevents selected instances from being terminated by ASG during scale-in. It does not prevent all possible termination mechanisms.
+
+6. New EC2 instance is not receiving traffic
+Scenario: ASG launches an additional EC2 instance, but users are not receiving traffic from it.
+Possible reasons
+- Instance not registered with target group.
+- Target group health check failing.
+- Incorrect listener rules.
+- Security Group restrictions.
+- Application not running.
+- Target registration delay.
+Troubleshooting
+1. Open EC2 Target Groups.
+2. Select the associated target group.
+3. Check registered targets.
+4. Verify target health status.
+5. Check health-check configuration.
+6. Verify ALB and EC2 Security Groups.
+7. Check application logs.
+
+7. Auto Scaling is launching too many instances
+Scenario: CPU utilization fluctuates between 60% and 90%, and ASG repeatedly launches additional EC2 instances.
+Possible reasons
+- Scaling threshold is too sensitive.
+- Incorrect scaling adjustments.
+- Warm-up period is too short.
+- Poorly configured scaling policies.
+- Multiple policies are interacting.
+Solution
+- Review scaling policy configuration.
+- Use Target Tracking where appropriate.
+- Configure suitable instance warm-up.
+- Review metric periods and thresholds.
+- Avoid conflicting scaling policies.
+
+8. Important AWS CLI troubleshooting commands
+These are useful for real-time DevOps work and interviews.
+1. Describe Auto Scaling Groups
+aws autoscaling describe-auto-scaling-groups \
+  --auto-scaling-group-names my-asg
+2. Check scaling activity history
+aws autoscaling describe-scaling-activities \
+  --auto-scaling-group-name my-asg
+3. Check scaling policies
+aws autoscaling describe-policies \
+  --auto-scaling-group-name my-asg
+4. Check CloudWatch alarms
+aws cloudwatch describe-alarms
+5. Check EC2 instance status
+aws ec2 describe-instance-status \
+  --instance-ids i-1234567890abcdef0
+6. Check target health
+aws elbv2 describe-target-health \
+  --target-group-arn <target-group-arn>
+7. Check suspended processes
+aws autoscaling describe-auto-scaling-groups \
+  --auto-scaling-group-names my-asg \
+  --query 'AutoScalingGroups[0].SuspendedProcesses'
+
+9. Production troubleshooting reference
+Problem	First place to check
+EC2 not launching	                         ASG Activity History
+CPU high but no scaling	                    CloudWatch Alarm
+Instances repeatedly replaced	            Target Group Health
+Instance not receiving traffic	            ALB Target Group
+ASG not scaling down	                    Scaling Policy and Protection
+Insufficient capacity	                    EC2 quotas and AZ availability
+User Data failure	                        EC2 system logs and cloud-init logs
+Unexpected termination	                    ASG Activity History and CloudTrail
+
+
+
+
+
+4. Interview Questions 
+Q1. What is AWS Auto Scaling?
+
+AWS Auto Scaling automatically adjusts compute capacity based on application demand to maintain performance, availability and cost efficiency.
+
+Q2. What is an Auto Scaling Group?
+
+An Auto Scaling Group is a collection of EC2 instances managed as a group. It maintains the desired capacity and replaces unhealthy instances.
+
+Q3. Difference between Launch Template and Auto Scaling Group?
+- Launch Template defines the EC2 instance configuration.
+- Auto Scaling Group manages the number, placement and lifecycle of EC2 instances.
+Q4. What are minimum, desired and maximum capacities?
+- Minimum: Minimum number of instances to maintain.
+- Desired: Target number of instances.
+- Maximum: Maximum number of instances permitted.
+Q5. What happens when an EC2 instance becomes unhealthy?
+
+Auto Scaling detects the unhealthy instance through configured health checks, terminates or replaces it, and attempts to maintain the desired capacity.
+
+Q1. What happens if an EC2 instance inside ASG is manually terminated?
+
+ASG detects that the number of instances is below desired capacity and launches a replacement.
+
+Q2. Can ASG work without a Load Balancer?
+
+Yes. A Load Balancer is optional. ASG can manage EC2 instances independently.
+
+Q3. What is the difference between minimum and desired capacity?
+
+Minimum is the lower capacity limit. Desired is the target number of instances ASG attempts to maintain.
+
+Q4. What happens when desired capacity is greater than maximum capacity?
+
+AWS validates capacity settings; desired capacity cannot exceed maximum capacity.
+
+Q5. Why do we use multiple Availability Zones?
+
+To improve availability and reduce the impact of an Availability Zone failure.
+
+Q6. What happens when an instance fails an ELB health check?
+
+When ELB health checks are enabled for ASG, the unhealthy instance can be replaced.
+
+Q1. Does CloudWatch automatically scale EC2 instances?
+
+No. CloudWatch collects metrics and evaluates alarms. Auto Scaling policies control the scaling actions.
+
+Q2. What is the difference between CloudWatch Metrics and CloudWatch Alarms?
+- Metrics collect performance data.
+- Alarms evaluate metrics against configured conditions and can trigger actions.
+Q3. Does EC2 provide memory utilization metrics by default?
+
+No. We generally install CloudWatch Agent to collect memory metrics.
+
+Q4. Can we scale EC2 instances based on memory utilization?
+
+Yes. Publish memory metrics to CloudWatch and use an appropriate scaling policy, such as Step Scaling with an alarm based on that custom metric.
+
+Q5. What happens if CloudWatch does not receive sufficient metric data?
+
+The alarm may enter INSUFFICIENT_DATA state. Investigate metric availability, dimensions, publishing frequency and alarm configuration.
+
+Q6. What is the difference between EC2 basic and detailed monitoring?
+
+Basic monitoring provides five-minute metric intervals, while detailed monitoring provides one-minute intervals.
+
+Q7. Can CloudWatch monitor application-level metrics?
+
+Yes. Custom metrics can be published by applications or monitoring agents.
+
+Q8. What is an evaluation period?
+
+It is the number of consecutive metric periods CloudWatch evaluates when determining an alarm state.
+
+Q1. Your ASG launches a new EC2 instance, but it does not receive traffic. What do you check?
+
+Answer:
+- Target Group registration.
+- Target health status.
+- Application process status.
+- Security Group inbound rules.
+- Application port.
+- Health-check path.
+- Health-check success codes.
+- Application logs.
+Q2. Can one ALB have multiple target groups?
+
+Yes. An ALB can have multiple target groups and route traffic using listener rules.
+
+Q3. Can one ASG be associated with multiple target groups?
+
+Yes. An ASG can be associated with multiple target groups, provided they are compatible with its configuration.
+
+Q4. What happens to existing requests during scale-in?
+
+Deregistration delay allows in-flight requests to complete before the target is fully deregistered, subject to the configured timeout and application behaviour.
+
+Q5. What is the difference between ALB health check and EC2 health check?
+- EC2 health check monitors EC2 instance status.
+- ALB health check monitors application target health through configured network requests.
+Q6. Does ALB automatically launch new EC2 instances?
+
+No. ASG launches EC2 instances. ALB distributes traffic across registered targets.
+
+Q7. What happens if all targets become unhealthy?
+
+ALB can fail open and route traffic to unhealthy targets when all registered targets are unhealthy. This does not guarantee application success.
+
+Q1. What is the difference between EC2 and ELB health checks?
+
+EC2 health checks monitor infrastructure and instance status, whereas ELB health checks monitor application target availability.
+
+Q2. Does ASG automatically replace an unhealthy instance?
+
+Yes, when the configured health-check mechanism reports it unhealthy, ASG can terminate and replace it.
+
+Q3. What is the default health check type for an ASG?
+
+EC2.
+
+Q4. What is the default health check grace period?
+
+For a newly created ASG through the AWS console, the default is 300 seconds. API and IaC-created groups can have different configured values.
+
+Q5. Can we configure both EC2 and ELB health checks?
+
+Yes. An ASG can use EC2 health checks and additional ELB health checks.
+
+Q6. What happens if the EC2 instance is healthy but the application is unhealthy?
+
+The EC2 status check may pass, but an ALB target health check can fail. ASG can replace the instance when ELB health checks are enabled.
+
+Q1. What is a Lifecycle Hook?
+
+It allows custom actions during EC2 instance launch or termination by pausing the ASG lifecycle transition.
+
+Q2. What are the two types of Lifecycle Hooks?
+
+Launch Lifecycle Hook and Termination Lifecycle Hook.
+
+Q3. What is Pending:Wait?
+
+The instance is paused during its launch lifecycle hook.
+
+Q4. What is Terminating:Wait?
+
+The instance is paused during its termination lifecycle hook.
+
+Q5. Can Lifecycle Hooks be integrated with Lambda?
+
+Yes. They can be integrated using EventBridge, SNS/SQS and automation workflows.
+
+Q6. What happens if a Lifecycle Hook times out?
+
+AWS applies the configured default result, CONTINUE or ABANDON.
+
+Q7. What is the difference between User Data and Lifecycle Hooks?
+
+User Data bootstraps the EC2 instance, while Lifecycle Hooks control ASG lifecycle transitions.
+
+Q8. Can Lifecycle Hooks prevent instance termination permanently?
+
+No. They provide a limited waiting period, subject to lifecycle timeout limits.
+
+Q1. What is the default ASG cooldown period?
+
+300 seconds.
+
+Q2. What is instance warm-up?
+
+The period during which a newly launched instance initializes before being treated as fully contributing to scaling metrics.
+
+Q3. Which scaling policy primarily uses cooldown?
+
+Simple Scaling.
+
+Q4. Do Target Tracking and Step Scaling use cooldown?
+
+They use instance warm-up rather than the Simple Scaling cooldown mechanism.
+
+Q5. What happens if warm-up is too high?
+
+Scaling decisions may be delayed unnecessarily.
+
+Q6. What happens if warm-up is too low?
+
+ASG may make additional scaling decisions before new instances become fully operational.
+
+Q7. Can we configure cooldown and warm-up separately?
+
+Yes. They are separate configuration settings serving different purposes.
+
+Q1. What is Instance Refresh?
+
+It is an ASG feature that automatically replaces existing instances with instances using an updated configuration.
+
+Q2. When do you use Instance Refresh?
+
+When updating AMIs, Launch Template versions, operating systems or instance configurations.
+
+Q3. Does Instance Refresh terminate all instances simultaneously?
+
+No. It follows configured replacement preferences and healthy-capacity constraints.
+
+Q4. What is SkipMatching?
+
+It skips replacing instances that already match the desired configuration.
+
+Q5. What is AutoRollback?
+
+It allows ASG to revert to the previous configuration when an eligible refresh failure occurs, provided rollback is configured and supported.
+
+Q6. Can Instance Refresh help achieve zero downtime?
+
+It can support rolling updates with healthy capacity maintained, but zero downtime is not guaranteed. Application readiness, load balancing, capacity and health checks must also be configured correctly.
+
+Q7. What happens if a new instance fails its health check?
+
+The refresh can fail or pause according to its configuration and progress. Auto rollback can help restore the previous configuration when enabled.
+
+Q1. Your ASG has desired capacity five, but only three instances are running. What do you do?
+
+Check ASG Activity History, EC2 launch failures, quotas, subnet capacity and Launch Template configuration.
+
+Q2. Your EC2 instance is healthy, but ALB reports unhealthy. What do you investigate?
+
+Application process, health-check path, port, Security Groups and application response codes.
+
+Q3. Your ASG keeps replacing instances. How do you resolve it?
+
+Investigate ELB health checks, User Data, application startup, instance initialization and health-check grace period.
+
+Q4. CPU utilization is 95%, but scaling is not happening. What do you check?
+
+CloudWatch alarms, scaling policies, maximum capacity, suspended processes and ASG activity history.
+
+Q5. ASG is not scaling down even when CPU is low. What could be the reason?
+
+Scale-in protection, minimum capacity, scaling policy configuration, suspended processes or conflicting scaling policies.
+
+Q6. How do you identify why an EC2 instance was terminated?
+
+Check ASG Activity History, EC2 instance state-change events and CloudTrail for relevant API activity.
+
+11. Quick interview revision
+Question	Answer
+Who monitors CPU?	CloudWatch
+Who launches additional EC2?	Auto Scaling Group
+Who defines scaling behaviour?	Scaling Policy
+Who evaluates thresholds?	CloudWatch Alarm
+Memory monitoring?	CloudWatch Agent
+CPU scaling metric?	CPUUtilization
+Request-based scaling?	ALB RequestCountPerTarget
+Alarm states?	OK, ALARM, INSUFFICIENT_DATA
