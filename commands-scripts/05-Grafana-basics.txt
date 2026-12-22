@@ -1,0 +1,506 @@
+1.What is Grafana, and why do we use it?
+"Grafana is an open-source monitoring and visualization platform. 
+We use Grafana to create centralized dashboards for monitoring infrastructure, applications, databases and Kubernetes environments. 
+It supports multiple data sources such as Prometheus, AWS CloudWatch, Loki and Elasticsearch. 
+We can visualize metrics, create alerts and monitor application health in real time."
+
+2.Is Grafana a monitoring tool or a visualization tool?
+"Grafana is primarily a visualization and observability platform. 
+It queries data from external sources such as Prometheus and CloudWatch and presents that data through dashboards, graphs and alerts. 
+It does not generally collect or store the underlying metrics itself."
+
+3. Grafana architecture consists of these major components:
+1. Grafana frontend
+2. Grafana backend
+3. Data sources
+4. Query engine
+5. Dashboards and panels
+6. Alerting engine
+7. Database
+
+1. A. Grafana frontend
+The frontend is the user interface that you access through your browser.
+
+Example:
+- Creating dashboards.
+- Adding panels.
+- Configuring graphs.
+- Viewing CPU and memory metrics.
+- Configuring alerts.
+Default Grafana URL:
+http://localhost:3000
+
+
+B. Grafana backend
+The backend handles server-side operations.
+
+Responsibilities:
+- Communicates with data sources.
+- Executes queries.
+- Manages users and permissions.
+- Handles authentication.
+- Manages dashboards.
+- Processes alert rules.
+C. Data sources
+A data source is where Grafana retrieves monitoring information.
+
+Common data sources:
+Data source	Purpose
+Prometheus	Metrics
+AWS CloudWatch	AWS metrics and logs
+Loki	Log aggregation
+Elasticsearch	Search and analyze logs
+InfluxDB	Time-series data
+MySQL	Relational database data
+For your DevOps interviews, focus on Prometheus and CloudWatch first.
+D. Query engine
+Grafana sends queries to the connected data source and retrieves the results.
+
+Example:
+
+You want to display CPU utilization.
+
+Grafana sends a PromQL query to Prometheus:
+100 - (avg by (instance)
+(rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100)
+Prometheus returns the result, and Grafana displays it as a graph.
+
+E. Dashboards and panels
+Dashboard: A collection of multiple panels.
+
+Panel: An individual visualization displaying particular information.
+Example:
+github.com
+
+A single dashboard can contain:
+- CPU utilization – Graph
+- Memory utilization – Gauge
+- Disk utilization – Bar gauge
+- Network traffic – Time series graph
+- Server availability – Stat panel
+F. Alerting engine
+Grafana can evaluate alert rules and send notifications when defined conditions are met.
+
+Example:
+
+You configure an alert:
+Condition: CPU utilization > 80%
+Evaluation: Every 1 minute
+Duration: 5 minutes
+Action: Send notification
+When CPU remains above 80% for five minutes, Grafana fires an alert.
+Notifications can be sent through:
+- Email
+- Slack
+- Microsoft Teams
+- PagerDuty
+- Webhooks
+G. Grafana database
+Grafana uses an internal database to store its configuration and metadata.
+It stores:
+- Dashboard definitions
+- User information
+- Data source configurations
+- Alert configurations
+- Organization settings
+Common databases:
+- SQLite (default for many installations)
+- PostgreSQL
+- MySQL
+Important: Grafana's internal database is not where Prometheus time-series metrics are stored.
+
+4. Important interview questions
+Q1. Does Grafana store metrics?
+No. Grafana generally queries external data sources. Prometheus stores its own time-series metrics.
+
+Q2. What is a Grafana data source?
+A data source is an external system from which Grafana retrieves information, such as Prometheus or AWS CloudWatch.
+
+Q3. What is the difference between a dashboard and a panel?
+A dashboard contains multiple panels. Each panel represents an individual visualization, such as CPU utilization or memory usage.
+
+Q4. What is Grafana's default port?
+Port 3000.
+
+Q5. Where does Grafana store dashboard configurations?
+In its internal database, such as SQLite, PostgreSQL or MySQL.
+
+Q6. Can Grafana connect to multiple data sources?
+Yes. A single Grafana instance can connect to multiple data sources, such as Prometheus, CloudWatch and Loki.
+
+5. Grafana datasources:
+1. What is a data source in Grafana?
+A data source is an external system from which Grafana retrieves data for visualization and monitoring.
+Grafana itself does not generally collect or store the underlying metrics. 
+It connects to external systems and queries their data.
+
+2. AWS CloudWatch as a Grafana data source
+You already know CloudWatch, so this integration will be easier.
+Grafana can retrieve AWS metrics and logs directly from CloudWatch.
+https://chatgpt.com/s/i_6b2a599c81d48191a198f6238b56d4f3
+
+Example real-time scenario
+Your organization runs 20 EC2 instances in AWS.
+
+You want to monitor:
+- EC2 CPU utilization.
+- Network in and out.
+- EBS volume metrics.
+- RDS database metrics.
+- Application logs.
+You can configure CloudWatch as a Grafana data source.
+1. Open Grafana.
+2. Navigate to Connections → Data sources.
+3. Click Add data source.
+4. Select AWS CloudWatch.
+5. Configure AWS authentication.
+6. Select the AWS region.
+7. Save and test.
+AWS authentication methods
+Common approaches include:
+- IAM role attached to the EC2 instance.
+- IAM role assumed through an appropriate trust relationship.
+- AWS access keys (less preferred for production workloads).
+Real-time best practice: When Grafana runs on EC2, use an IAM role with least-privilege permissions rather than hardcoding access keys.
+
+Typical permissions include the relevant CloudWatch read operations, such as:
+- cloudwatch:ListMetrics
+- cloudwatch:GetMetricData
+- cloudwatch:GetMetricStatistics
+For CloudWatch Logs, additional Logs read permissions are required.
+
+6. Grafana dashboards and pannels
+
+1. What is a Grafana Dashboard?
+A dashboard is a collection of panels used to monitor and visualize metrics from one or more data sources.
+
+For example, in a DevOps project, you might create an EC2 monitoring dashboard containing:
+- CPU utilization
+- Memory utilization
+- Disk utilization
+- Network traffic
+- Server uptime
+- Application response time
+https://chatgpt.com/s/i_6b2a5ad2202881919fa69e43bda8897b
+
+2. What is a Panel?
+A panel is an individual visualization inside a dashboard.
+https://chatgpt.com/s/i_6b2a5aeb154881918bcd14a5cdec0929
+
+3. Important Grafana visualizations
+Understand these visualization types for interviews.
+Visualization	Usage	Example
+Time series	Changes over time	CPU utilization
+Gauge	Current value	Memory usage
+Stat	Single important value	Server uptime
+Bar gauge	Compare values	Disk usage
+Table	Display records	Server details
+Pie chart	Show proportions	Resource distribution
+Logs	Display log entries	Application logs
+Heatmap	Show distributions	Request latency
+
+4. How to create a dashboard
+Follow these practical steps.
+Step 1: Login to Grafana.
+Step 2: Navigate to Dashboards.
+Step 3: Click New → New dashboard.
+Step 4: Click Add visualization.
+Step 5: Select your data source (Prometheus).
+Step 6: Enter a PromQL query.
+Step 7: Select a visualization.
+Step 8: Click Save dashboard.
+
+5. Important dashboard settings
+When creating a dashboard, you will encounter these settings:
+Setting	                Purpose
+Time range	            Select last 5 minutes, 1 hour, 24 hours, etc.
+Refresh interval	    Automatically refresh dashboard
+Panel title	            Identify the metric
+Unit	                Display %, bytes, seconds, etc.
+Thresholds	            Define warning and critical values
+Legend	                Identify individual metric series
+Transformations	        Modify query results for display
+Example: CPU threshold configuration
+Suppose your CPU panel uses these thresholds:
+CPU usage	Status
+0–60%	    Normal
+60–80%	    Warning
+Above 80%	Critical
+You can configure these thresholds in the panel's visualization settings.
+
+Note: Thresholds change the visualization. 
+They do not automatically send alerts.
+
+7. Grafana variable and dashboard templating
+
+1.What are Grafana variables?
+Grafana variables are dynamic values used to filter dashboard data without manually modifying every panel query.
+Instead of creating 10 separate dashboards, you create one dashboard with dropdown filters.
+https://chatgpt.com/s/i_6b2a5cd514c08191a339fe888e0b8bc5
+
+2.What is dashboard templating?
+Dashboard templating means using variables to create reusable, dynamic dashboards.
+
+Example:
+EC2 infrastructure monitoring dashboard
+Environment         Production
+EC2 Instance        i-0abc123
+CPU utilization     45%
+Memory utilization  68%
+Illustrative dashboard layout, not live metrics.
+The same dashboard can monitor different environments and instances using dropdown selections.
+
+8. Grafana alerting and notifications
+1. What is Grafana Alerting?
+Grafana Alerting is a feature used to monitor metric conditions and notify engineers when something goes wrong.
+Real-time example:
+Your company runs an application on AWS EC2.
+You want to receive an alert whenever CPU utilization stays above 80% for five minutes.
+Grafana evaluates the configured condition and sends a notification when the condition is met.
+
+2.Alert states
+Understand these three important states.
+State	Meaning
+Normal	Alert condition is not met
+Pending	Condition is met but pending period has not elapsed
+Firing	Condition has remained true for the required pending period
+Some Grafana configurations also use states such as No Data and Error.
+If CPU remains above 80% continuously for five minutes, the alert moves to Firing.
+If CPU drops below the threshold during the pending period, the alert returns to Normal.
+
+3. Creating a CPU alert rule
+Step 1: Open Grafana.
+Step 2: Navigate to Alerting → Alert rules.
+Step 3: Click New alert rule.
+Step 4: Enter alert name:High-CPU-Utilization
+Step 5: Select Prometheus as the data source.
+Step 6: Enter this PromQL query:
+100 * (
+  1 -
+  avg by(instance) (
+    rate(node_cpu_seconds_total{mode="idle"}[5m])
+  )
+)
+Step 7: Configure the condition:
+WHEN: Above
+VALUE: 80
+Step 8: Configure evaluation:
+Evaluate every: 1m
+Pending period: 5m
+Step 9: Configure notification routing.
+Step 10: Save the alert rule.
+Now Grafana evaluates CPU utilization and triggers an alert if the condition remains true.
+
+4. What are Contact Points?
+A contact point defines where Grafana sends notifications.
+Common contact points:
+Mail, Teams, Slack, PagerDuty
+
+5. What are Notification Policies?
+Notification policies determine how alerts are routed to contact points.
+Alert	Destination
+Production CPU critical	DevOps team
+Production server down	On-call team
+Development CPU high	Development team
+QA application error	QA team
+
+6. What is Silence in Grafana?
+Silence temporarily stops notifications for matching alert rules.
+Real-time example:
+Your team is performing scheduled maintenance on a production server.
+You expect CPU usage to increase during the maintenance.
+Instead of receiving unnecessary notifications, you configure a silence for the maintenance period.
+
+7. User management, authentication and permission
+1. What is user management in Grafana?
+User management controls:
+- Who can access Grafana.
+- Who can view dashboards.
+- Who can create dashboards.
+- Who can modify dashboards.
+- Who can manage data sources.
+- Who can configure alert rules.
+2. 2. Grafana user roles
+Grafana has three traditional built-in organization roles.
+Role	Permissions
+Viewer	View dashboards
+Editor	Create and modify dashboards
+Admin	Manage organization resources and settings
+
+3. How to create users in Grafana
+medium.com
+Steps:
+1. Login to Grafana using an administrator account.
+2. Navigate to Administration.
+3. Open Users and access.
+4. Select Users.
+5. Click Invite or New user, depending on the version.
+6. Enter the user's details.
+7. Assign the appropriate role.
+8. Save the user.
+Example:
+User	Team	Role
+User 1	DevOps	Admin
+User 2	Developer	Viewer
+User 3	QA	Viewer
+User 4	Monitoring	Editor
+
+4. What is RBAC?
+RBAC stands for Role-Based Access Control.
+It is a security mechanism that assigns permissions based on roles.
+Example:
+A production monitoring dashboard should be accessible to all relevant engineers, but only authorized DevOps engineers should be able to modify it.
+RBAC allows you to control access to different Grafana resources.
+Common permissions include:
+- View dashboards.
+- Edit dashboards.
+- Manage alert rules.
+- Manage data sources.
+- Manage users.
+
+5. Dashboard-level permissions
+Grafana also supports permissions at the dashboard and folder level.
+Example:
+Your company has three teams:
+- Development
+- QA
+- Production support
+You can organize dashboards into folders.
+Grafana dashboards
+Development
+Dev team
+QA
+QA team
+Production
+DevOps team
+You can configure folder permissions to control which teams can view or edit the dashboards inside them.
+
+6. Authentication methods
+Authentication verifies the identity of a user accessing Grafana.
+Common methods:
+Method	Purpose
+Username/password	Local Grafana login
+LDAP	Centralized directory authentication
+OAuth	Third-party identity authentication
+SAML	Enterprise single sign-on
+Auth proxy	Authentication handled by an external proxy
+Real-time company example
+A company uses Microsoft Entra ID for employee authentication.
+Employees log in to Grafana using their corporate identity through an appropriate SSO integration.
+This avoids maintaining separate passwords for every Grafana user.
+
+7. What is LDAP?
+LDAP stands for Lightweight Directory Access Protocol.
+Companies use LDAP to centrally manage employee identities and authentication.
+For example:
+An organization has 500 employees.
+Instead of creating 500 separate Grafana credentials, Grafana can integrate with the company's LDAP directory.
+Users authenticate using their corporate credentials, with group mappings used to assign appropriate Grafana roles.
+
+8. What is OAuth?
+OAuth is commonly used as part of delegated authorization and SSO integrations.
+Grafana supports OAuth-based authentication through supported identity providers.
+Examples include:
+- Google
+- GitHub
+- Generic OAuth identity providers
+In an enterprise environment, authentication and role mapping can be managed through the organization's identity provider.
+
+9.Grafana Logs Monitoring Using AWS CloudWatch
+
+1. Architecture: Grafana + CloudWatch Logs
+Imagine your company runs a Spring Boot application on an EC2 instance.
+Your application generates logs, and CloudWatch collects and stores them. Grafana connects to CloudWatch to search and visualize those logs.
+
+EC2 / Lambda / RDS / Application
+Generates logs
+Amazon CloudWatch Logs
+Collects and stores log events in log groups and streams
+Grafana CloudWatch data source
+Queries CloudWatch Logs using AWS APIs
+Grafana dashboard / Explore
+Displays and searches application logs
+
+2. Important CloudWatch log concepts
+Component	Meaning
+Log event	Individual log entry
+Log stream	Sequence of log events from a source
+Log group	Collection of log streams
+Log Insights	Tool for querying and analyzing logs
+Retention	How long logs are stored
+
+3. How to connect AWS CloudWatch to Grafana
+
+Follow these steps:
+1. Login to Grafana.
+2. Navigate to Connections → Data sources.
+3. Click Add new data source.
+4. Search for AWS CloudWatch.
+5. Select CloudWatch.
+6. Configure AWS authentication.
+7. Select your AWS region, for example ap-south-1.
+8. Click Save & test.
+
+AWS authentication
+For production environments, the recommended approach is an IAM role.
+
+If Grafana runs on EC2:
+1. Create an IAM role.
+2. Attach the required CloudWatch read permissions.
+3. Attach the role to the EC2 instance.
+4. Configure Grafana to use the EC2 instance role.
+5. Select the AWS region.
+
+4. How to view CloudWatch logs in Grafana
+Steps:
+1. Open Grafana.
+2. Navigate to Explore.
+3. Select AWS CloudWatch as the data source.
+4. Select the Logs query mode.
+5. Select your AWS region.
+6. Select the log group.
+7. Choose CloudWatch Logs Insights as the query mode.
+8. Enter your query.
+9. Click Run query.
+https://chatgpt.com/s/i_6b2a68c695548191aace5351d80175a3
+
+5. CloudWatch Logs Insights queries in Grafana
+Query 1: Display all application logs
+fields @timestamp, @message
+| filter @message like /ERROR/
+| sort @timestamp desc
+| limit 100
+Query 2: Find ERROR logs
+fields @timestamp, @message
+| filter @message like /ERROR/
+| sort @timestamp desc
+| limit 100
+Query 3: Find WARN logs
+fields @timestamp, @message
+| filter @message like /WARN/
+| sort @timestamp desc
+| limit 100
+Query 4: Find database connection failures
+fields @timestamp, @message
+| filter @message like /database connection/
+| sort @timestamp desc
+Query 5: Count errors
+fields @message
+| filter @message like /ERROR/
+| stats count() as error_count
+Query 6: Group errors by time
+fields @timestamp, @message
+| filter @message like /ERROR/
+| stats count() as error_count
+  by bin(5m)
+
+7. Creating a Grafana CloudWatch logs dashboard
+Panel	                Query purpose	        Visualization
+Total errors	        Count ERROR events	        Stat
+Error trend	            Errors per 5 minutes	    Time series
+Warning logs	        Search WARN events	        Logs
+Database failures	    Search connection errors    Table
+Recent application  logs	Latest log events	    Logs
+
+This gives your DevOps team one place to investigate application problems.
+
