@@ -1,0 +1,981 @@
+1. vpc - logically isolated virtual network in aws where you can deploy aws resources.
+It is associated with one aws region.
+A default VPC is preconfigured by AWS for convenience, whereas a custom VPC allows us to design networking according to application and organizational requirements.
+
+2. Availability zone - a special infrastructure location within a region
+
+3. CIDR - classless inter domain routing difines an ip range.
+/16 represents prefix length contains 32 bits - 65,536 address.
+/24 - 256 bits - 5 bits aws reserved, 251 - unusable.
+10.0.1.0   → Network address
+10.0.1.1   → VPC router
+10.0.1.2   → DNS
+10.0.1.3   → Future AWS use
+10.0.1.255 → Network broadcast address
+
+4. subnet - is a ip address range inside the vpc belongs to one availability zone.
+public subnet - route table route to internet Gateway
+private subnet - route table route to nat gateway.
+Is a subnet public because EC2 has a public IP? - no
+
+5. route table - contains rules that determines where network traffic is sent.
+   main route table - A subnet that isn't explicitly associated with another route table uses the VPC's main route table.
+   Explicit subnet associations override the default/main association.
+   Local route - when you create a vpc aws automatically create a local route.
+
+6. Internet gateway - provides a path between vpc and internet.
+subnet private - A private subnet doesn't have a direct route to an Internet Gateway for internet access.
+
+7. nat gateway - A NAT Gateway allows resources in private subnets to initiate connections to external networks, including the internet, without making those resources directly reachable from the internet.
+it is generally deployed in public subnet
+
+8. Internet gateway vs nat gateway
+      Internet Gateway	                                NAT Gateway
+Connects VPC to internet	                   Provides outbound connectivity for private resources
+Used by public resources	                   Used by private resources
+Supports inbound and outbound internet 
+traffic subject to routing/security	           Doesn't provide unsolicited inbound connectivity
+Attached to VPC	Deployed into a subnet
+No hourly NAT processing charge because 
+it isn't a metered NAT appliance	           Has hourly and data processing charges
+
+9. NACL = Network Access Control List.
+It acts as a firewall at the subnet level.
+NACLs control:
+Inbound traffic and Outbound traffic
+Unlike Security Groups, NACLs are stateless, That means return traffic must be explicitly allowed.
+
+10. Security Group vs NACL
+Security Group	                                      NACL
+Instance/ENI level	                               Subnet level
+Stateful	                                       Stateless
+Allow rules only	                               Allow and deny rules
+Return traffic automatically allowed	           Return traffic must be explicitly allowed
+Rules evaluated as a stateful set	               Rules evaluated in numbered order
+
+11. ephemeral ports - temporary client side ports used for outgoing connections.
+
+12. vpc peering - creates a private network connection between 2 vpcs.It is  not transitive
+Resources can communicate using private IP addresses if:
+Peering is established
+Routes are configured on both sides
+Security controls allow traffic
+CIDR ranges don't overlap
+
+13. Transit gateway:
+AWS Transit Gateway acts as a centralized network hub for connecting multiple VPCs and on-premises networks.
+Instead of creating many individual VPC peering connections, you can use a hub-and-spoke architecture.
+Useful for:
+Multi-account environments
+Many VPCs
+Hybrid networking
+Centralized routing
+
+14. VPC Peering vs Transit Gateway
+     VPC Peering	                           Transit Gateway
+Direct connection	                   Central hub
+Good for simpler connectivity	       Good for many networks
+Not transitive	                       Supports centralized/transitive routing through the TGW architecture
+Mesh can become complex	               Easier to manage at scale
+
+15. VPC endpoints
+A VPC endpoint allows private connectivity from a VPC to supported AWS services without requiring traffic to traverse the public internet.
+This is particularly useful for private subnets.
+There are different endpoint types, including:
+Gateway endpoints
+Interface endpoints
+
+16. Gateway Endpoint vs Interface Endpoint
+Gateway Endpoint
+In cloud networking (specifically Amazon VPC), a Gateway Endpoint is a virtual target added directly to a VPC route table to allow 
+private access to AWS services without exposing instances to the public internet or requiring a NAT Gateway.
+Used for: S3, DynamoDB
+Traffic is routed using route tables.
+Private EC2
+     ↓
+Route Table
+     ↓
+Gateway Endpoint
+     ↓
+S3
+
+Interface Endpoint
+Uses an ENI with private IP addresses in your subnet.
+Private EC2
+     ↓
+Private IP
+     ↓
+Interface Endpoint ENI
+     ↓
+AWS Service
+Interface endpoints use AWS PrivateLink.
+
+17. vpc flow logs
+VPC Flow Logs capture information about network traffic going to and from network interfaces and can be created at the VPC, subnet, or network-interface level.
+They're useful for troubleshooting:
+EC2 can't connect
+      ↓
+Flow Logs
+      ↓
+Was traffic accepted or rejected?
+They can help identify:
+Source IP
+Destination IP
+Source port
+Destination port
+Protocol
+Accept/reject status
+Flow Logs are extremely useful when troubleshooting Security Group/NACL/network connectivity issues.
+
+18. One distinction you must never confuse
+VPC
+ │
+ ├── CIDR
+ │
+ ├── Subnets
+ │      ├── Public
+ │      └── Private
+ │
+ ├── Route Tables
+ │
+ ├── Internet Gateway
+ │
+ ├── NAT Gateway
+ │
+ ├── Security Groups
+ │
+ ├── NACLs
+ │
+ ├── VPC Endpoints
+ │
+ ├── Flow Logs
+ │
+ └── Connectivity
+        ├── Peering
+        ├── Transit Gateway
+        ├── VPN
+        └── Direct Connect
+
+CIDR decides the address space → subnet divides it → route table decides where traffic goes
+→ IGW/NAT/endpoint provides the appropriate connectivity path 
+→ Security Group/NACL controls traffic → Flow Logs help determine what actually happened.
+
+19. AWS PrivateLink 
+provides private connectivity to supported services through interface VPC endpoints
+
+20. Private EC2 cannot access the internet. Troubleshoot it
+I would check the complete traffic path:
+EC2
+ ↓
+ENI
+ ↓
+Private Subnet
+ ↓
+Route Table
+ ↓
+NAT Gateway
+ ↓
+Public Subnet
+ ↓
+Internet Gateway
+ ↓
+Internet
+
+Check:
+Does the private subnet have:
+0.0.0.0/0 → NAT Gateway
+Is the NAT Gateway available?
+Is the NAT Gateway in a public subnet?
+Does the NAT Gateway's subnet have:
+0.0.0.0/0 → Internet Gateway
+Is the Internet Gateway attached to the VPC?
+Do Security Groups allow outbound traffic?
+Do NACLs allow both directions?
+Is DNS resolution working?
+Is the application trying to reach an IP or hostname?
+Check VPC Flow Logs if necessary.
+
+A common error is:
+
+Private EC2
+    ↓
+Internet Gateway directly
+A private subnet does not use an IGW as its NAT mechanism.
+
+21. Public EC2 cannot be reached from the internet. Troubleshoot it.
+Check:
+Internet
+   ↓
+Internet Gateway
+   ↓
+Route Table
+   ↓
+Subnet
+   ↓
+NACL
+   ↓
+Security Group
+   ↓
+EC2
+   ↓
+Application
+Specifically check:
+EC2 is running.
+EC2 status checks are healthy.
+Instance has appropriate public IPv4/EIP.
+Subnet route table has:
+0.0.0.0/0 → IGW
+Security Group allows the required port.
+
+For HTTPS:
+TCP 443 → source allowed
+NACL allows inbound traffic.
+NACL allows return traffic.
+OS firewall allows the port.
+Application is listening on the expected interface/port.
+Check Flow Logs.
+
+22. EC2-A cannot communicate with EC2-B. Troubleshoot it.
+Check the complete path.
+EC2-A
+ ↓
+ENI
+ ↓
+Subnet
+ ↓
+Route Table
+ ↓
+EC2-B
+Check:
+Both instances are running.
+Their private IPs are correct.
+Route tables contain the required routes.
+Security Group on EC2-B allows traffic from EC2-A.
+Security Group on EC2-A allows required outbound traffic.
+NACL allows both directions.
+OS firewall isn't blocking traffic.
+Application is listening on the expected port.
+CIDRs don't overlap if they are in different VPCs.
+If cross-VPC, verify peering/TGW routes.
+Use VPC Flow Logs for evidence.
+
+23. ALB cannot reach EC2. Troubleshoot it.
+Client
+ ↓
+ALB
+ ↓
+Target Group
+ ↓
+EC2
+First check target health.Then verify:
+ALB Security Group
+Allows client traffic.
+EC2 Security Group
+Allows application traffic from the ALB Security Group.
+Example:
+ALB-SG
+   ↓ TCP 8080
+EC2-SG
+Also check:
+Target port
+Health-check path
+Health-check protocol
+Application process
+Application listening address
+NACL
+Route tables
+OS firewall
+Application logs
+Don't unnecessarily open:
+0.0.0.0/0 → EC2:8080
+when the ALB is the intended source.
+
+24. EC2 cannot access S3. Troubleshoot it.
+
+There are multiple possible architectures.
+
+Through NAT Gateway
+EC2
+ ↓
+NAT
+ ↓
+IGW
+ ↓
+S3
+Through Gateway Endpoint
+EC2
+ ↓
+Route Table
+ ↓
+S3 Gateway Endpoint
+ ↓
+S3
+
+Check:
+
+Does the EC2 have an IAM role?
+Does the role allow the required S3 action?
+Is the bucket policy blocking access?
+Is there an explicit Deny?
+Is the S3 bucket ARN correct?
+If using a VPC endpoint, is the route configured?
+Is the endpoint policy restrictive?
+Are SCPs or permissions boundaries blocking access?
+
+25. EC2 can access S3 but cannot access an external website. Explain.
+
+This tells us that S3 connectivity and general internet connectivity are not necessarily the same path.
+
+For example:
+
+EC2
+ ↓
+S3 Gateway Endpoint
+ ↓
+S3
+
+can work without NAT.
+
+But:
+
+EC2
+ ↓
+External Website
+
+typically requires an outbound internet path such as:
+
+Private EC2
+ ↓
+NAT Gateway
+ ↓
+IGW
+ ↓
+Internet
+
+Therefore, S3 working does not prove that the private subnet has general internet access.
+
+26. How would you design a secure three-tier VPC?
+
+Use separate public, application, and database tiers.
+
+                         Internet
+                            │
+                            ▼
+                    Public Subnets
+                     ┌───────────┐
+                     │    ALB    │
+                     └─────┬─────┘
+                           │
+                    Application traffic
+                           │
+                ┌──────────┴──────────┐
+                ▼                     ▼
+          Private App AZ-A      Private App AZ-B
+                │                     │
+               EC2                   EC2
+                │                     │
+                └──────────┬──────────┘
+                           ▼
+                    Private DB Subnets
+                         RDS
+
+Security:
+
+Internet → ALB SG
+ALB SG → EC2 SG
+EC2 SG → RDS SG
+
+Not:
+
+Internet → EC2
+Internet → RDS
+
+Additional components:
+
+NAT Gateway for outbound app traffic
+VPC endpoints where appropriate
+NACLs
+VPC Flow Logs
+SSM for administration
+Multi-AZ deployment
+
+27. How would you design a highly available VPC across two AZs?
+
+Example:
+
+                     Internet
+                        │
+                        ▼
+                       ALB
+                    /       \
+                   /         \
+                AZ-A         AZ-B
+                 │             │
+           Public subnet   Public subnet
+                 │             │
+              ALB node       ALB node
+                 │             │
+                 ▼             ▼
+           Private App     Private App
+             subnet          subnet
+                 │             │
+                EC2           EC2
+                 │             │
+                 └──────┬──────┘
+                        ▼
+                      RDS
+
+For outbound internet access:
+
+AZ-A private subnet → NAT Gateway-A → IGW
+AZ-B private subnet → NAT Gateway-B → IGW
+
+This avoids making a single NAT Gateway a cross-AZ dependency.
+
+Use:
+
+Multiple AZs
+ALB
+Auto Scaling Group
+Private application subnets
+Private database subnets
+Multi-AZ database architecture where appropriate
+Separate route tables
+Security Groups
+VPC Flow Logs
+VPC endpoints where appropriate
+
+28. scenaroius
+Scenario 1 — "EC2 has a public IP. Why can't I connect?"
+
+Don't immediately say "Security Group."
+
+Check:
+
+Public IP
+   ↓
+Subnet route table
+   ↓
+IGW
+   ↓
+NACL
+   ↓
+Security Group
+   ↓
+OS firewall
+   ↓
+Application listening port
+
+Every layer can cause failure.
+
+Scenario 2 — "Private EC2 can access S3 but cannot run apt update."
+
+Likely architecture:
+
+Private EC2
+   │
+   ├────────→ S3 Endpoint → S3 ✅
+   │
+   └────────→ NAT Gateway → Internet ❌
+
+The S3 endpoint provides private S3 connectivity but doesn't automatically provide general internet connectivity.
+
+Investigate NAT routing.
+
+Scenario 3 — "ALB is healthy but EC2 target is unhealthy."
+
+Check:
+
+ALB Health Check
+      ↓
+Correct port?
+      ↓
+Correct path?
+      ↓
+EC2 application listening?
+      ↓
+EC2 Security Group allows ALB?
+      ↓
+NACL?
+      ↓
+OS firewall?
+      ↓
+Application response code?
+Scenario 4 — "EC2-A can connect to EC2-B, but B cannot connect to A."
+
+Think about directional rules.
+
+Check:
+
+Security Group outbound/inbound
+NACL inbound/outbound
+Application ports
+OS firewall
+
+Remember:
+
+Security Group → Stateful
+NACL → Stateless
+Scenario 5 — "Why do we need NAT Gateway if we already have an Internet Gateway?"
+
+Because an IGW doesn't turn a private subnet into a private-subnet-with-outbound-NAT architecture.
+
+Public EC2
+    ↓
+IGW
+
+versus:
+
+Private EC2
+    ↓
+NAT Gateway
+    ↓
+IGW
+
+NAT allows private resources to initiate outbound connections while avoiding direct inbound internet connectivity
+
+29.The subnetting pattern Memorize this:
+VPC /16
+Need 2 subnets  → /17
+Need 4          → /18
+Need 8          → /19
+Need 16         → /20
+Need 32         → /21
+Need 64         → /22
+Need 128        → /23
+Need 256        → /24
+
+30. What is route-table association?
+A route table isn't automatically applied to every subnet you create.You associate a route table with a subnet.
+
+31. Main route table
+Every VPC has a main route table.
+If a subnet isn't explicitly associated with another route table, it uses the VPC's main route table.
+
+32. Why does the NAT Gateway need to be in a public subnet?
+Because the NAT Gateway needs a route toward the Internet Gateway. The private EC2 doesn't directly route to the IGW.
+
+33. Can one route table be associated with multiple subnets?
+
+Yes.
+
+34. Can one subnet use multiple route tables?
+No. A subnet has one effective route table association at a time.Multiple subnets can share the same route table.
+
+35. Can one NAT Gateway serve multiple AZs?
+
+Yes, technically.
+
+36. NAT Gateway	                           Egress-only IGW
+IPv4 NAT	IPv6
+Translates private IPv4 addresses	                 No NAT
+Used for IPv4 private subnet internet egress	      Used for IPv6 outbound-only connectivity
+Deployed in subnet	                               Attached to VPC
+
+37. Interview Scenario: Private EC2 cannot access the internet
+
+Interviewer:
+
+The route table already contains 0.0.0.0/0 → NAT Gateway. Why can't the EC2 access the internet?
+
+Don't answer only:
+
+"Check the NAT Gateway."
+
+Walk the path:
+
+EC2
+ ↓
+Private Route Table
+ ↓
+NAT Gateway
+ ↓
+NAT Gateway's subnet
+ ↓
+Public Route Table
+ ↓
+IGW
+ ↓
+Internet
+
+Check:
+
+NAT Gateway state.
+NAT Gateway subnet.
+NAT Gateway has Elastic IP.
+NAT subnet route table has:
+0.0.0.0/0 → IGW
+IGW is attached to the VPC.
+Security Group outbound rules.
+NACL inbound/outbound rules.
+DNS resolution.
+OS firewall.
+VPC Flow Logs.
+
+That is the level of answer expected from a DevOps engineer.
+
+38. Interview Scenario: Public EC2 cannot access the internet
+
+Check:
+
+EC2
+ ↓
+Has public IPv4?
+ ↓
+Public subnet?
+ ↓
+Route table?
+ ↓
+0.0.0.0/0 → IGW?
+ ↓
+IGW attached?
+ ↓
+Security Group?
+ ↓
+NACL?
+ ↓
+OS firewall?
+
+A public subnet route alone is not sufficient.
+
+39. Interview Scenario: Private EC2 can access S3 but not Google
+
+Possible architecture:
+
+EC2
+ │
+ ├──→ S3 Endpoint → S3       ✅
+ │
+ └──→ NAT Gateway → IGW → Internet   ❌
+
+This strongly suggests S3's private endpoint path works while general internet egress is broken.
+
+Investigate:
+
+NAT
+Route Table
+IGW
+NACL
+Security Group
+DNS
+
+40. Interview Scenario: Why use VPC Endpoint instead of NAT Gateway for S3?
+
+A gateway endpoint provides private connectivity to S3.
+
+Potential benefits include:
+
+No need for NAT for that traffic
+Private AWS network path
+Simplified architecture for S3 access
+Potential cost reduction by avoiding NAT processing for that traffic
+
+Architecture:
+
+Private EC2
+     │
+     ▼
+Route Table
+     │
+     ▼
+S3 Gateway Endpoint
+     │
+     ▼
+S3
+
+41. Security Group referencing another Security Group
+Instead of specifying an IP range, you can reference another Security Group.
+
+42. Security Group allows port 443. NACL allows inbound 443. The connection still fails. Why?
+Possible causes include:
+1. Route table problem
+2. NACL outbound rule
+3. Security Group outbound rule
+4. Wrong destination
+5. OS firewall
+6. Application isn't listening on 443
+7. Load balancer configuration
+8. DNS resolution
+9. Return route problem
+10. Network connectivity issue
+The important answer is:
+Allowing the inbound packet does not guarantee the complete bidirectional connection works.
+
+43. An EC2 instance has two Security Groups. SG-A allows port 22. SG-B doesn't mention port 22. Is SSH allowed?
+Yes, assuming no other control blocks it.
+Security Group rules are effectively combined.
+The absence of an allow in SG-B doesn't override the allow in SG-A.
+
+44. SG-A allows port 443. SG-B has no 443 rule. Can SG-B override SG-A?
+No.
+Security Groups don't have explicit deny rules.
+The applicable allow rules are combined
+
+45. NACL-A allows port 443 and NACL-B denies it. Which applies?
+A subnet has one effective NACL association at a time.
+You don't attach multiple NACLs to a subnet and combine their rules like Security Groups.
+
+46. What is DNS?
+DNS converts names into IP addresses.
+Example:
+app.example.com
+       ↓
+   DNS lookup
+       ↓
+10.0.10.25
+
+47. Two VPC DNS attributes
+Two important VPC-level attributes are:
+enableDnsSupport
+This controls whether DNS resolution is supported in the VPC.
+Conceptually:
+EC2
+ ↓
+VPC DNS resolver
+ ↓
+DNS resolution
+If DNS support is disabled, instances cannot use the VPC's Amazon-provided DNS resolution normally.
+
+enableDnsHostnames
+This controls whether instances launched in the VPC can receive DNS hostnames under the relevant AWS conditions.
+
+For example, an instance can have an AWS-provided hostname associated with its network identity.
+
+48. DHCP Options Set
+DHCP stands for:
+Dynamic Host Configuration Protocol
+AWS VPCs use DHCP options to provide network configuration information to instances.
+A DHCP options set can specify things such as:
+Domain name
+Domain name servers
+NTP servers
+NetBIOS settings
+
+49. DNS troubleshooting Application says: Could not resolve host
+Don't immediately blame the application.
+Check:
+1. DNS configuration
+2. VPC DNS support
+3. DNS hostname settings
+4. DHCP options
+5. Route 53 records
+6. Private hosted-zone association
+7. Resolver configuration
+8. Network connectivity
+9. Security controls
+10. Application configuration
+
+50. Linux DNS troubleshooting commands
+On an EC2 instance:
+cat /etc/resolv.conf
+This shows the configured resolver information.
+Test resolution:
+nslookup example.com or: dig example.com or: getent hosts example.com
+Test connectivity separately:
+ping <ip>
+and:
+curl http://<hostname>
+Remember:
+DNS resolution and network connectivity are separate troubleshooting layers.
+
+51. DNS resolution vs DNS hostname
+DNS resolution Converts: name → IP
+DNS hostname Provides a hostname associated with a resource.
+Example:
+ip-10-0-1-25.ap-south-1.compute.internal
+
+52. DNS failure vs routing failure
+This distinction should become automatic.
+DNS failure
+app.internal
+      ↓
+Can't resolve
+      ↓
+No IP
+Test:
+dig app.internal
+
+Routing failure
+app.internal
+      ↓
+10.0.10.20
+      ↓
+Connection timeout
+DNS works.
+Now investigate:
+Route
+SG
+NACL
+Firewall
+Application
+
+53. DNS
+                     │
+               Name → IP
+                     │
+                     ▼
+                Route Table
+                     │
+              Where to send?
+                     │
+                     ▼
+                  NACL
+                     │
+             Subnet filtering
+                     │
+                     ▼
+              Security Group
+                     │
+             Resource filtering
+                     │
+                     ▼
+                Application
+
+54. VPC-A cannot reach EC2 in VPC-B.
+
+Check in this order:
+
+1. Peering status
+Active?
+2. CIDRs
+Overlap?
+3. VPC-A route table
+10.1.0.0/16 → pcx-xxxx
+4. VPC-B route table
+10.0.0.0/16 → pcx-xxxx
+5. Security Group
+Destination port allowed?
+6. NACL
+Both directions allowed?
+7. DNS
+If using hostname rather than IP, verify DNS separately.
+8. OS/application
+Is the service actually listening?
+55. VPC Peering limitations you should remember
+Key limitations/concepts:
+❌ Overlapping CIDRs
+❌ Automatic transitive routing
+❌ Peering alone doesn't configure routes
+❌ Peering alone doesn't modify Security Groups/NACLs
+Remember:
+Peering = connectivity path
+Route table = tells traffic to use it
+Security = permits traffic
+DNS = resolves names
+
+56. Can private EC2 access S3 without NAT?
+Yes. Use an S3 Gateway Endpoint.
+
+57. Can private EC2 access Secrets Manager without NAT?
+Yes, using an Interface VPC Endpoint for Secrets Manager.
+
+58.  ECR is a common DevOps example
+Suppose you have: Private EC2 and it needs to pull a Docker image from ECR.
+A private architecture may require endpoints for relevant ECR APIs/data paths, plus access to S3 because ECR image layers are backed by S3.
+Conceptually:
+Private EC2
+    │
+    ├── ECR API Endpoint
+    │
+    ├── ECR DKR Endpoint
+    │
+    └── S3 Gateway Endpoint
+
+59. ECR image pull fails
+
+Private EC2:
+docker pull <image>
+fails.
+Don't immediately blame Docker.
+Check:
+EC2
+ ↓
+DNS
+ ↓
+ECR API endpoint
+ ↓
+ECR DKR endpoint
+ ↓
+S3 connectivity
+ ↓
+IAM
+ ↓
+Security Groups
+ ↓
+NACL
+This is a strong DevOps interview scenario.
+
+60. Why use PrivateLink between companies/accounts?
+Suppose Company A provides a private SaaS service to Company B.
+Instead of:
+Company B
+ ↓
+Internet
+ ↓
+Public API
+
+they can use:
+
+Company B VPC
+ ↓
+PrivateLink
+ ↓
+Company A service
+The service can remain private.This is a major enterprise use case
+
+61. Service	Main purpose
+VPC Flow Logs	Network-flow visibility
+CloudTrail	AWS API/activity auditing
+CloudWatch	Monitoring, metrics, logs, alarms
+
+62.Production troubleshooting example Problem
+Application:
+EC2-A → RDS fails.
+Application error:
+Connection timeout
+Your investigation:
+1. DNS
+2. Route table
+3. Security Group
+4. NACL
+5. Flow Logs
+6. RDS status
+7. Application configuration
+Suppose Flow Logs show:
+EC2-A → RDS-IP:5432
+REJECT
+Now focus on network controls.
+
+63. Another production scenario
+Application:
+EC2 → RDS:5432
+Flow Logs:
+ACCEPT
+but the application still fails.
+Do not conclude that the database is healthy.
+Now investigate:
+RDS availability
+DB listener
+Authentication
+Database credentials
+Connection limits
+Application configuration
+TLS
+Flow Logs only tell you about the network flow.
+
+64. Flow Logs and least privilege
+Flow Logs can help security teams identify:
+Unexpected source IPs
+Unexpected destinations
+Unexpected ports
+Unexpected cross-subnet traffic
+Unexpected cross-VPC traffic
+This can support network-security analysis.
+
+65. "Flow Logs tell me exactly which Security Group rule blocked the traffic."
+They generally don't provide that rule-level explanation.
+Instead:
+Flow Logs show the observed flow and its accept/reject result. 
+I use that information together with route tables, Security Groups, NACLs, and other network configuration to identify the cause
+
+ 

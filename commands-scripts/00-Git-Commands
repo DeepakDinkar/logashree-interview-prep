@@ -1,0 +1,145 @@
+git commit --amend -m "Correct commit message"
+git diff --staged / --cached - to see the staged changes
+git restore --staged database.py - accidently staged the changes by git add database.py but u dont want it to be staged
+git show <commitid> - This shows the commit information and its changes.
+git rm old-config.yaml - remove files from the working directory and stages the deletion
+git mv old-name.txt new-name.txt - rename /move File     
+git Add -A - adition, modification and deletion accrosss the repository
+git branch
+git switch
+git switch -c feature-login - create and switch to the new branch 
+git branch -d - safe deletion
+git branch -D - force deletion
+branch naming conventions - feature/user-authentication, feature/payment-api,bugfix/login-error
+hotfix/payment-production,release/v2.1.0
+merge conflict - A conflict occurs when Git cannot automatically determine how to combine changes.
+git merge --abort - Suppose you're in the middle of a complicated merge and decide you don't want to continue.
+origin - when you clone a remote repo git normally givea the remote repo this name origin
+git fetch - downloads the latest objects and references from the remote repository without merging those changes into my current local branch.
+git pull - git fetch + git merge
+gir push --force - This can overwrite remote history.
+git push --force-with-lease - It checks that the remote branch is still at the expected state before replacing its history.
+git brancg -r - lsit remoe branch
+git reset - It checks that the remote branch is still at the expected state before replacing its history.
+git reset --hard moves the current branch to the specified commit and resets both the staging area and working directory to match that commit. Uncommitted changes can be permanently lost.
+git reset --mixed - The changes from D remain in the working directory, but are no longer staged.
+git reset --soft - The commit D is removed from the current branch history, but its changes remain staged.
+git revert - Revert creates a new commit that reverses an earlier commit.
+git reflog -  recovery mechanisms can be used to find deleted comit id and branch id shows movements of references such as head
+git clean - Revert creates a new commit that reverses an earlier commit.
+RESTORE
+"What should this file look like?"
+RESET
+"Move my branch/history pointer backward."
+REVERT
+"Create a new commit that undoes an old commit."
+REFLOG
+"Where did my HEAD/branch point previously?"
+rebase - Rebase moves a series of commits to a new base by replaying those commits. and have new commit ids
+and keeps history linear
+Merge combines two divergent histories and may create a merge commit. 
+Rebase replays commits onto a new base and rewrites their commit IDs, resulting in a linear history.
+pick - Keep this commit unchanged
+squash - Git combines the commits.
+git merge -Preserves history,May create merge commit,Doesn't rewrite existing commits
+git rebase-Rewrites history,Creates new commit IDs,Produces linear history, Must be used carefully on shared branches
+pick	Keep the commit
+reword	Change commit message
+edit	Stop and modify the commit
+squash	Combine with previous commit and edit message
+fixup	Combine with previous commit and keep previous message
+drop	Remove commit
+exec	Execute a shell command
+Rebase moves/replays commits onto another base.
+Rebase creates new commit IDs.
+Merge preserves history; rebase rewrites history.
+Interactive rebase is used to clean up commit history.
+squash combines commits and allows message editing.
+fixup combines commits while keeping the previous commit message.
+rebase --continue continues after conflict resolution.
+rebase --abort cancels the rebase.
+Avoid rebasing shared branches.
+Use git reflog to recover from many accidental rebases/resets.
+git cherry-pick allows you to take a specific commit from another branch and apply it to your current branch.
+rebase conflict    → git rebase --continue
+cherry-pick conflict → git cherry-pick --continue
+merge conflict     → git merge --continue
+git stash -  temporarily store the branch eg. if there is a need of hot fix but our changes is not ready to commit we can use stash and save temporarily and pop the stash after hot fix. 
+Working changes
+      ↓
+git stash
+      ↓
+Temporary storage
+      ↓
+Working tree becomes clean
+      ↓
+git stash pop
+      ↓
+Changes restored
+
+git stash push -m "WIP payment API" -  stash with message
+git stash list -  list the stash
+git stash pop - restores the stash and removaes it from the stash list
+git stash apply - restore the stash and keep its from tshe stash list
+git stash drop - delete one
+git stash clear - delete all
+git tag
+git tag -l
+git tag shoe
+git bisect - binary search commit to find the bad commit which causes error
+git blame - which commit last modified each line of a file
+git log
+git log --oneline
+git log --all
+git log --graph
+git shortlog
+git hooks - automaatically executes when certain events happen
+Developer
+    ↓
+git push
+    ↓
+pre-push hook
+    ↓
+Run tests/security checks
+    ↓
+Pass → push
+Fail → push blocked
+pre-commit
+commit-msg
+pre-push
+post-merge
+post-checkout
+I need a specific commit
+        ↓
+   cherry-pick
+
+I need to temporarily save work
+        ↓
+      stash
+
+I need to mark a release
+        ↓
+       tag
+
+I need to find which commit caused a bug
+        ↓
+      bisect
+
+I need to investigate who changed a line
+        ↓
+      blame
+
+I need to understand repository history
+        ↓
+       log
+
+I need to inspect one commit
+        ↓
+      show
+
+I need automatic local checks
+        ↓
+      hooks
+
+
+

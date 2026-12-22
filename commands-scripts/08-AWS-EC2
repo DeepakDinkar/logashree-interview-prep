@@ -1,0 +1,1069 @@
+1. What is AWS EC2?
+Amazon EC2 is an AWS service that allows us to create and manage virtual servers in the cloud.
+These virtual servers are called EC2 instances.
+We can use EC2 to:
+- Host websites and applications.
+- Run backend services.
+- Install Docker and Kubernetes.
+- Deploy applications using CI/CD pipelines.
+- Run scripts and automation.
+- Host databases and monitoring tools.
+
+2. Important EC2 components
+Component	                Purpose
+AMI	                        Operating system template
+Instance Type	            CPU and RAM configuration
+Key Pair	                Secure SSH authentication
+Security Group	            Instance-level virtual firewall
+EBS	                        Persistent block storage
+VPC	                        Network environment
+Subnet	                    Network subdivision
+Public IP	                Internet accessibility
+Elastic IP	                Static public IPv4 address
+IAM Role	                AWS permissions for EC2
+User Data	                Bootstrap scripts during launch
+
+3. EC2 instance types
+EC2 instance types determine the CPU, memory, storage and networking capacity.
+Family	        Purpose	                Example
+T	      General purpose, burstable	t3.micro
+M	      General purpose	            m7i.large
+C	      Compute optimized	            c7i.large
+R	      Memory optimized	            r7i.large
+I	      Storage optimized	            i4i.large
+P	      GPU computing	                p5
+
+4. EC2 lifecycle
+State	            Explanation
+Pending	            Instance is starting
+Running	            Instance is operational
+Stopping	        Instance is shutting down
+Stopped	            Instance is powered off
+Shutting-down	    Instance is being terminated
+Terminated	        Instance is permanently deleted
+Important interview point:
+- Stop: You can start the instance again. EBS data generally remains.
+- Reboot: Restarts the operating system.
+- Terminate: Deletes the instance. EBS volumes may also be deleted depending on their configuration.
+
+5. What happens behind the scenes?
+When you launch an EC2 instance:
+1. AWS identifies the selected AMI.
+2. Allocates compute resources.
+3. Attaches the configured EBS volume.
+4. Connects the instance to the selected subnet.
+5. Applies security group rules.
+6. Boots the operating system.
+7. Executes configured user data scripts.
+
+6.AWS Systems Manager Session Manager
+Session Manager allows you to connect to EC2 without opening inbound SSH ports.
+Requirements:
+1. SSM Agent installed and running.
+2. EC2 instance has an IAM role with appropriate Systems Manager permissions.
+3. Instance can communicate with Systems Manager endpoints through internet access or VPC endpoints.
+4. User has the necessary IAM permissions.
+Real-time DevOps usage: Companies often use Session Manager to reduce direct SSH exposure and centrally manage server access
+
+7. What is a Security Group?
+A Security Group is a virtual firewall associated with an EC2 instance's network interface.
+It controls:
+- Inbound traffic.
+- Outbound traffic.
+
+8. You have an EC2 instance running a web application.
+You want users to access the application through HTTP and HTTPS.
+Configure these inbound rules:
+Type	Port	Source
+SSH	22	My IP
+HTTP	80	0.0.0.0/0
+HTTPS	443	0.0.0.0/0
+Security Groups are stateful.
+Meaning: If inbound traffic is allowed, the response traffic is automatically allowed, regardless of outbound rules.
+
+9. What is Network ACL?
+Network ACL is a firewall associated with a subnet.
+It controls traffic entering and leaving the subnet.
+Example:
+Suppose your subnet contains three EC2 instances.
+Instead of configuring firewall rules individually for each instance, you can use a Network ACL to control traffic at subnet level.
+NACL rules contain:
+- Rule number.
+- Protocol.
+- Port range.
+- Source or destination CIDR.
+- Allow or Deny action.
+NACLs are stateless.
+Meaning: You must explicitly allow both inbound and outbound traffic.
+
+10. EC2 instance families
+A. General Purpose – T, M families
+Balanced CPU, memory and networking.
+Examples: t3.micro, t3.medium, m7i.large.
+Usage: Web servers, application servers, development environments.
+
+B. Compute Optimized – C family
+High CPU performance.
+Examples: c7i.large, c7i.xlarge.
+Usage: Batch processing, high-performance computing, CPU-intensive workloads.
+
+C. Memory Optimized – R, X families
+High RAM capacity.
+Examples: r7i.large, x2idn.large.
+Usage: In-memory databases, analytics, memory-intensive applications.
+
+D. Accelerated Computing – P, G families
+GPU and specialized hardware acceleration.
+Examples: p5, g6.
+Usage: Machine learning, AI, graphics processing.
+
+E. Storage Optimized – I, D families
+High-performance local storage.
+Examples: i4i, d3.
+Usage: Data-intensive workloads, distributed databases.
+
+11. EC2 Pricing and Purchasing Options
+There are five major options:
+1. On-Demand Instances
+2. Reserved Instances
+3. Savings Plans
+4. Spot Instances
+5. Dedicated Hosts
+On-Demand Instances
+Flexible
+Pay for compute capacity based on usage, without a long-term commitment.
+Example:
+Your company needs an EC2 instance for development testing for 5 days.
+You launch an On-Demand instance, use it for 5 days and terminate it when finished.
+Advantages:
+- No long-term commitment.
+- Flexible.
+- Suitable for unpredictable workloads.
+Disadvantages:
+- Usually more expensive than commitment-based options.
+Real-time usage:
+- Development environments.
+- Testing environments.
+- Temporary workloads.
+3. Reserved Instances (RI)
+Reserved Instances provide discounted pricing in exchange for a commitment, typically for one or three years.
+Two main payment approaches:
+- All Upfront.
+- Partial Upfront.
+- No Upfront.
+Example:
+Your company runs a production EC2 instance 24/7.
+Instead of paying On-Demand rates, the company commits to a one-year Reserved Instance to reduce costs.
+Two types:
+Type	Explanation
+Standard RI	Higher discount, less flexibility
+Convertible RI	More flexibility to exchange configurations
+Real-time usage:
+- Stable production workloads.
+- Long-running application servers.
+Important: Reserved Instances are primarily a billing discount model. They do not automatically reserve an instance in every case; capacity reservation requires the relevant regional or zonal configuration.
+4. Savings Plans
+Savings Plans provide discounted compute pricing in exchange for committing to a consistent hourly spend for one or three years.
+Two types:
+Type	Explanation
+Compute Savings Plans	More flexibility across instance families, regions and compute services
+EC2 Instance Savings Plans	More specific commitment to an instance family in a region
+Example:
+Your company commits to $10 per hour of eligible compute usage.
+AWS applies Savings Plan discounts to eligible usage according to the plan terms.
+Real-time usage:
+- Companies operating multiple EC2 instances.
+- Organizations with predictable baseline compute spending.
+5. Spot Instances
+Can be interrupted
+Spot Instances use unused AWS EC2 capacity at discounted prices.
+AWS can reclaim the capacity when needed, typically providing a two-minute interruption notice.
+Advantages:
+- Significant cost savings.
+- Useful for large-scale batch processing.
+- Good for fault-tolerant workloads.
+Disadvantages:
+- Can be interrupted.
+- Not suitable for workloads that cannot tolerate interruptions without additional architecture.
+Real-time DevOps scenario:
+Your company runs 100 automated test jobs.
+Instead of using 100 On-Demand instances, you use Spot Instances for the test workers.
+If AWS interrupts an instance, the job is retried on another available instance.
+Common use cases:
+- CI/CD build workers.
+- Batch processing.
+- Data processing.
+- Stateless container workloads.
+6. Dedicated Hosts
+Dedicated Hosts provide physical EC2 servers dedicated to your organization.
+
+12. What is EC2 User Data?
+EC2 User Data allows us to execute scripts automatically when an EC2 instance is launched.
+For example, when a new EC2 instance starts, we want to automatically:
+- Update Linux packages.
+- Install Java.
+- Install Docker.
+- Install Nginx.
+- Start required services.
+- Deploy an application.
+Instead of manually connecting to EC2 and executing commands, we provide a startup script.
+This process is called Bootstrapping.
+Where does User Data execute?
+On Amazon Linux, you can inspect User Data execution logs.
+
+13.What is EBS?
+EBS stands for Elastic Block Store.
+Amazon EBS provides persistent block-level storage volumes that can be attached to EC2 instances.
+You create an EC2 instance with:
+- 2 vCPUs
+- 4 GB RAM
+- 20 GB EBS volume
+The operating system and application files are stored on the EBS volume.
+Important: EBS storage persists independently of the EC2 instance's running state. It generally remains available even when the instance is stopped.
+
+14. EBS volume types
+AWS provides different EBS volume types depending on performance and workload requirements.
+Volume type	         Description	             Usage
+gp3	            General-purpose SSD	            Most application servers
+gp2	            Previous generation             general-purpose SSD	Older workloads
+io2	            High-performance SSD	        Critical databases
+io1	            Previous generation provisioned IOPS SSD	I/O-intensive workloads
+st1	            Throughput-optimized HDD	    Big data, sequential workloads
+sc1	            Cold HDD	                    Infrequently accessed data
+
+15. Feature               EBS	                            Instance Store
+Storage	     Network-attached block storage	             Physically attached host storage
+Persistence  Persists independently of instance lifecycle Ephemeral
+Stop/start	 Data persists	                      Data does not persist through stop/start
+Performance	 Depends on volume type and configuration	  Depends on instance type
+Usage	     Application and OS storage	                  Temporary cache and scratch data
+Interview point: Instance Store data can be lost when an instance is stopped, terminated or experiences certain underlying host failures. Never use it as the only copy of important data.
+
+16. EBS snapshots
+An EBS snapshot is a point-in-time backup of an EBS volume.
+Your production EC2 instance has a 100 GB EBS volume.
+Before performing an OS upgrade, you create an EBS snapshot.
+If something goes wrong, you can create a new EBS volume from that snapshot and restore the data.
+Important points:
+- Snapshots are stored in AWS-managed S3 infrastructure.
+- Snapshots are incremental after the initial snapshot.
+- You can create new EBS volumes from snapshots.
+- Snapshots can be copied across AWS Regions.
+- Snapshots can be shared subject to permissions and encryption restrictions.
+
+17. EBS vs EFS vs S3
+Another frequently asked interview question.
+Feature	           EBS	               EFS	                 S3
+Storage type	 Block	               File	Object
+Access	         Attached to EC2	   Shared filesystem	API/HTTP
+Typical usage	 OS and database disks Shared application files	Backups, images, objects
+Multi-instance access-Generally one instance at a time for standard volumes-Multiple instances	Multiple clients
+Note: EBS Multi-Attach supports certain Provisioned IOPS volumes with compatible EC2 instances, but it has specific restrictions.
+
+18.EC2 Placement Groups
+Placement Groups control how EC2 instances are physically placed on AWS infrastructure.
+They help optimize application performance, network communication and availability.
+AWS provides three types of Placement Groups.
+
+1. Cluster Placement Group
+A Cluster Placement Group places instances close together within a single Availability Zone.
+Main objective: Low network latency and high network throughput.
+Use cases:
+- High-performance computing.
+- Big data processing.
+- Distributed applications requiring fast communication.
+- Tightly coupled workloads.
+Example:
+Your company runs a distributed computing application across 10 EC2 instances. These instances frequently communicate with each other.
+A Cluster Placement Group helps reduce network latency between them.
+
+2. Spread Placement Group
+A Spread Placement Group places instances on distinct underlying hardware to reduce correlated hardware failures.
+Main objective: Reduce the risk of simultaneous hardware failures.
+Use cases:
+- Critical application servers.
+- Small groups of instances requiring hardware-level separation.
+- Applications requiring higher fault isolation.
+Important:
+- Maximum seven running instances per Availability Zone per spread placement group.
+- Can span multiple Availability Zones.
+Example:
+Your company runs three critical EC2 instances. You want each instance to run on separate underlying hardware.
+A Spread Placement Group helps achieve this separation.
+
+3. Partition Placement Group
+A Partition Placement Group divides instances into logical partitions.
+Each partition has separate underlying hardware.
+Main objective: Improve fault isolation for large distributed workloads.
+Use cases:
+- Hadoop.
+- Cassandra.
+- Kafka.
+- Large distributed applications.
+Example:
+Your company runs a Kafka cluster with 30 EC2 instances.
+You can distribute instances across multiple partitions to reduce the impact of a hardware failure on the entire cluster.
+
+19. Stop an EC2 instance
+1. Stopping an EC2 instance means shutting down the virtual server.
+What happens?
+- EC2 compute billing stops.
+- EBS volumes remain attached.
+- Private IP is retained.
+- Automatically assigned public IPv4 address is released.
+- Elastic IP remains associated.
+- Instance can be started again.
+Example:
+Your development EC2 instance is not required during weekends. You stop it to reduce compute costs.
+2. Start an EC2 instance
+Starting an instance brings a stopped EC2 instance back online.
+What happens?
+- EC2 compute billing starts again.
+- EBS volumes are attached.
+- Primary private IP is retained.
+- Automatically assigned public IPv4 may change.
+- Applications and services start according to OS configuration.
+Command:
+aws ec2 start-instances \
+  --instance-ids i-1234567890abcdef0
+3. Reboot an EC2 instance
+Reboot means restarting the operating system without stopping the EC2 instance.
+What happens?
+- Instance remains in the running lifecycle.
+- Public IP remains unchanged.
+- Private IP remains unchanged.
+- EBS data remains.
+- Compute billing continues.
+Command:
+aws ec2 reboot-instances \
+  --instance-ids i-1234567890abcdef0
+Real-time scenario:
+Your EC2 instance is running, but an application service is unresponsive. After checking the service and logs, you may reboot the instance if necessary.
+4. Hibernate an EC2 instance
+Hibernate is similar to putting your laptop into sleep mode.
+AWS saves the contents of the instance's RAM to the EBS root volume and shuts down the instance.
+When you start it again, the previous in-memory state is restored.
+Requirements:
+- Supported instance type and operating system.
+- Hibernation enabled at launch.
+- Encrypted EBS root volume.
+- Sufficient root volume capacity for RAM contents.
+Use case:
+- Applications requiring restoration of in-memory state.
+- Workloads where resuming the previous session is useful.
+Important: Hibernation does not mean all application state is automatically preserved. It preserves the operating system's memory state subject to compatibility and configuration requirements.
+5. Terminate an EC2 instance
+Permanent operation
+Termination permanently deletes the EC2 instance.
+What happens?
+- Instance moves to the terminated state.
+- You cannot restart it.
+- EBS volumes with Delete on Termination enabled are deleted.
+- Volumes configured to persist can remain.
+- Instance Store data is lost.
+Command:
+aws ec2 terminate-instances \
+  --instance-ids i-1234567890abcdef0
+Real-time scenario:
+Your company created a temporary testing server. After testing is complete, you terminate it to avoid unnecessary infrastructure costs.
+7. Real-time DevOps interview scenarios
+Scenario 1: You want to restart an EC2 instance without changing its public IP.
+Answer: Reboot the instance.
+Scenario 2: You want to reduce EC2 compute costs during non-working hours.
+Answer: Stop the instance.
+Scenario 3: You want to preserve the in-memory state of a supported EC2 instance.
+Answer: Hibernate the instance.
+Scenario 4: Your testing environment is no longer required.
+Answer: Terminate the instance after checking backup and EBS retention requirements.
+Scenario 5: Your EC2 instance is stopped, but AWS billing continues.
+Possible reason:
+- EBS storage charges.
+- Elastic IP/public IPv4 charges.
+- Other attached AWS resources.
+
+20. 1. What is EC2 monitoring?
+EC2 monitoring helps identify:
+- High CPU utilization.
+- Memory exhaustion.
+- Disk space issues.
+- Network traffic problems.
+- Instance health failures.
+- Application crashes.
+- Performance degradation.
+
+21. EC2 monitoring types
+AWS provides two monitoring modes.
+Feature	        Basic Monitoring	    Detailed Monitoring
+Default	            Yes	                    No
+Metric interval	    5 minutes	            1 minute
+Cost	            Included	        Additional charges
+Use case	     General monitoring	    More granular monitoring
+Basic monitoring is enabled by default for EC2.
+Detailed monitoring provides more frequent metric collection.
+
+22. Important CloudWatch EC2 metrics
+Metric	                            Meaning
+CPUUtilization	                CPU usage percentage
+NetworkIn	                    Incoming network bytes
+NetworkOut                  	Outgoing network bytes
+NetworkPacketsIn	            Incoming network packets
+NetworkPacketsOut	            Outgoing network packets
+DiskReadOps	                    Disk read operations
+DiskWriteOps	                Disk write operations
+StatusCheckFailed	            Instance or system status check failure
+Important: Standard EC2 CloudWatch metrics do not automatically include guest OS memory utilization or filesystem disk-space utilization. Use CloudWatch Agent for these.
+
+23. EC2 Status Checks
+AWS automatically performs status checks to identify infrastructure and instance-level problems.
+There are two important types.
+A. System Status Check
+Checks the underlying AWS infrastructure.
+Possible problems:
+- Physical hardware failure.
+- AWS networking issues.
+- Underlying host problems.
+- Power-related infrastructure issues.
+Resolution: AWS infrastructure recovery, or stopping and starting the instance to move it to another host when appropriate.
+B. Instance Status Check
+Checks the operating system and instance network accessibility.
+Possible problems:
+- OS boot failure.
+- Incorrect network configuration.
+- Memory exhaustion.
+- Filesystem problems.
+- Kernel-related issues.
+Resolution: Investigate OS logs, networking and system health. Reboot or recover the instance if necessary.
+
+24.Monitoring CPU utilization
+Suppose your EC2 instance is running a Java application.
+CPU utilization suddenly increases to 95%.
+You can investigate using Linux commands.
+top
+Displays CPU and memory usage by process.
+ps aux --sort=-%cpu | head
+Displays processes consuming the most CPU.
+uptime
+Displays system uptime and load averages.
+mpstat -P ALL 1
+Displays CPU utilization per processor (requires sysstat).
+CloudWatch solution:
+Create a CloudWatch alarm:
+- Metric: CPUUtilization
+- Threshold: Greater than 80%
+- Period: 5 minutes
+- Evaluation periods: 2
+- Action: Send SNS notification.
+This alerts the DevOps team when CPU remains high.
+
+25. Monitoring memory utilization
+EC2 does not automatically publish guest OS memory utilization to CloudWatch.
+We need to install the CloudWatch Agent
+Monitoring disk utilization
+Useful Linux commands:
+df -h
+Checks filesystem utilization.
+du -sh /var/log/*
+Identifies disk usage under log directories.
+lsblk
+Displays attached storage devices.
+iostat -xz 1
+Monitors disk I/O performance (requires sysstat).
+Example production problem:
+Your EC2 disk usage reaches 95%.
+Troubleshooting:
+1. Execute df -h.
+2. Identify the full filesystem.
+3. Check large directories using du.
+4. Identify unnecessary logs or temporary files.
+5. Clean files safely or increase EBS capacity.
+6. Extend the filesystem if necessary.
+
+26. Monitoring EC2 logs
+CloudWatch Logs can collect application and operating system logs using CloudWatch Agent.
+Example log files:
+Log	Purpose
+/var/log/messages	System messages
+/var/log/secure	Authentication and security events
+/var/log/cloud-init-output.log	User Data execution output
+Application logs	Application errors and events
+Example commands:
+sudo tail -f /var/log/messages
+sudo journalctl -u nginx -f
+sudo journalctl -xe
+These help investigate production issues.
+
+27. Scenario 1: EC2 CPU utilization reaches 100%.
+top
+ps aux --sort=-%cpu | head
+Identify the process consuming CPU, inspect application logs and investigate the root cause.
+Scenario 2: EC2 memory utilization reaches 95%.
+Troubleshooting:
+free -h
+top
+ps aux --sort=-%mem | head
+Identify memory-consuming processes and investigate possible memory leaks.
+Scenario 3: EC2 instance status check fails.
+Check:
+- Instance system logs.
+- EC2 console screenshot.
+- Instance reachability.
+- OS boot problems.
+- AWS system status.
+Scenario 4: Application is inaccessible, but EC2 is running.
+Check:
+sudo systemctl status nginx
+sudo ss -tulnp
+curl -I http://localhost
+Investigate:
+- Application service.
+- Listening ports.
+- Security Groups.
+- NACLs.
+- Route tables.
+- Load balancer health checks.
+Scenario 5: Disk utilization is 100%.
+Check:
+df -h
+sudo du -xhd1 / 2>/dev/null | sort -h
+Identify large directories and safely resolve the storage issue.
+
+28. 1. What is an EC2 Launch Template?
+A Launch Template is a reusable configuration containing EC2 launch parameters.
+It can include:
+- AMI ID
+- Instance type
+- Key pair
+- Security Groups
+- VPC and subnet settings
+- EBS volume configuration
+- IAM instance profile
+- User Data scripts
+- Network settings
+
+29. How Launch Templates work
+Workflow:
+1. Create a Launch Template.
+2. Configure AMI.
+3. Select instance type.
+4. Configure Security Groups.
+5. Configure storage.
+6. Add User Data if required.
+7. Save the Launch Template.
+8. Launch instances using the template.
+
+30. Launch Template versioning
+This is an important interview concept.
+Launch Templates support multiple versions.
+Example:
+Version	Configuration
+Version 1	Amazon Linux 2023, t3.micro
+Version 2	Amazon Linux 2023, t3.small
+Version 3	Amazon Linux 2023, t3.medium
+You can maintain different configurations and select the required version when launching instances.
+Default version: The version used when a launch request does not specify another version.
+Latest version: The most recently created version.
+Important: Creating a new version does not automatically update existing EC2 instances.
+
+31. Launch Template vs Launch Configuration
+Launch Configuration is an older mechanism associated with EC2 Auto Scaling.
+AWS recommends Launch Templates for new implementations.
+Feature     	                Launch Template	                Launch Configuration
+Versioning	                    Supported	                        Not supported
+Multiple instance types	 Supported in relevant configurations	    Limited
+Spot options	                Supported	                        More limited
+Current recommendation	        Preferred	                        Legacy
+Flexibility	                    Higher	                            Lower
+
+32. 1. What is EC2 Tenancy?
+Tenancy determines how EC2 instances share the underlying physical AWS infrastructure.
+AWS provides three tenancy options:
+1. Shared tenancy
+2. Dedicated Instances
+3. Dedicated Hosts
+
+33. Shared Tenancy
+In Shared Tenancy, multiple AWS customers can run their EC2 instances on the same physical hardware.
+However, AWS provides isolation between customers.
+Example:
+Your company launches a normal EC2 instance using t3.medium.
+By default, it generally runs with shared tenancy.
+Use cases:
+- Development environments.
+- Testing environments.
+- Normal production applications.
+- General web hosting.
+Advantages:
+- Cost-effective.
+- No dedicated hardware management.
+- Suitable for most workloads.
+
+34. Dedicated Instances
+Dedicated Instances run on hardware dedicated to a single AWS customer.
+Other AWS customers cannot share that physical hardware.
+However, multiple instances belonging to your account can share the same dedicated hardware.
+Use cases:
+- Regulatory requirements.
+- Workloads requiring dedicated hardware isolation.
+- Certain licensing requirements.
+Important: Dedicated Instances do not provide the same host-level visibility and placement control as Dedicated Hosts.
+
+35. Dedicated Hosts
+Dedicated Hosts provide a physical EC2 server dedicated to your organization.
+You get visibility and control over the physical host's instance placement and hardware information.
+Use cases:
+- Software licenses tied to physical sockets or cores.
+- Compliance requirements.
+- Workloads requiring control over instance placement.
+Example:
+Your company uses enterprise software licensed based on physical CPU cores.
+ Dedicated Host can help you manage the underlying hardware information required for licensing.
+
+36. Scenario 1: Your company runs a normal e-commerce website.
+Recommended: Shared Tenancy.
+Reason: Cost-effective and sufficient for most applications.
+
+Scenario 2: Your company requires EC2 instances to run on hardware dedicated to your AWS account.
+Recommended: Dedicated Instances.
+
+Scenario 3: Your company has software licensed according to physical CPU sockets and cores.
+Recommended: Dedicated Hosts.
+Reason: Provides physical host visibility and control.
+
+37. What is an ENI?
+An Elastic Network Interface is a virtual network interface attached to an EC2 instance.
+It provides network connectivity to the instance within a VPC.
+An ENI can contain:
+- Primary private IPv4 address.
+- Secondary private IPv4 addresses.
+- Elastic IP associations.
+- MAC address.
+- Security Groups.
+- Subnet association.
+
+38. 1. What is AWS CLI?
+AWS CLI stands for Amazon Web Services Command Line Interface.
+It allows DevOps engineers to manage AWS resources through terminal commands instead of manually using the AWS Management Console.
+For production, prefer IAM roles, IAM Identity Center or other temporary credential mechanisms instead of storing long-lived access keys.
+
+39. Important security practices
+Security area	                    Best practice
+SSH	                        Restrict port 22 to trusted IPs
+IAM	                        Use least-privilege IAM roles
+Metadata	                Enforce IMDSv2
+Storage                 	Enable EBS encryption
+Network	                    Place backend servers in private subnets
+Patching	                Regularly update OS packages
+Monitoring	                Enable CloudWatch monitoring
+Authentication	            Avoid permanent access keys on EC2
+Logging	                    Collect system and application logs
+Backup	                    Create EBS snapshots and AMI backups
+
+40. Advanced Real-Time DevOps Scenarios
+Scenario 1: EC2 is running, but the application is inaccessible
+Frequently asked
+Interview question: Your EC2 instance is running, but users cannot access the application. How do you troubleshoot?
+Step 1: Check application status.
+sudo systemctl status nginx
+Step 2: Check whether the application is listening on the expected port.
+sudo ss -tulnp
+Step 3: Test locally.
+curl -I http://localhost:80
+Step 4: Check Security Group.
+Verify inbound application port, such as:
+- HTTP: 80
+- HTTPS: 443
+- Application: 8080
+Step 5: Check network configuration.
+- NACL.
+- Route table.
+- Internet Gateway.
+- Public IP.
+- OS firewall.
+Resolution:
+Start the application if stopped, correct firewall rules, fix network configuration or resolve application errors.
+Interview answer:"I first verify whether the application service is running and listening on the expected port. Then I test localhost connectivity, inspect Security Group and NACL rules, and verify the route table and OS firewall. Based on the findings, I fix the application or network configuration."
+
+Scenario 2: SSH connection timeout
+Problem: You cannot connect to EC2 through SSH.
+ssh -i devops-key.pem ec2-user@PUBLIC_IP
+Troubleshooting:
+1. Verify EC2 instance state.
+2. Check the public IP.
+3. Verify Security Group inbound port 22.
+4. Allow SSH from your public IP.
+5. Check NACL inbound and outbound rules.
+6. Verify route table and Internet Gateway.
+7. Check whether the SSH daemon is running.
+8. Verify that your network or corporate firewall is not blocking outbound SSH.
+Useful commands:
+chmod 400 devops-key.pem
+ssh -vvv -i devops-key.pem ec2-user@PUBLIC_IP
+nc -vz PUBLIC_IP 22
+Resolution: Correct the connectivity or authentication problem. If public SSH is not required, use Session Manager.
+Interview answer: "I verify instance reachability, public IP, Security Group, NACL and routing first. Then I check SSH service and key permissions. I use verbose SSH output to identify whether the issue is network connectivity or authentication."
+
+Scenario 3: CPU utilization suddenly reaches 100%
+Problem: Production EC2 CPU utilization reaches 100%, and the application becomes slow.
+Check:
+top
+ps aux --sort=-%cpu | head
+uptime
+Check CloudWatch CPUUtilization and application logs.
+Resolution:
+1. Identify the high-CPU process.
+2. Check application logs.
+3. Investigate infinite loops or excessive requests.
+4. Optimize application code or database queries.
+5. Restart an affected service if necessary.
+6. Scale vertically or horizontally if workload demand requires it.
+Prevention: Configure CloudWatch alarms and application performance monitoring.
+Interview answer: "I identify the process consuming CPU using top and ps commands, inspect application logs and correlate the issue with CloudWatch metrics. I fix the root cause rather than immediately restarting the instance."
+
+Scenario 4: Memory utilization reaches 95%
+Problem: Your application is consuming almost all available RAM.
+Check:
+free -h
+top
+ps aux --sort=-%mem | head
+Check kernel OOM events:
+sudo journalctl -k | grep -i oom
+Resolution:
+- Identify memory-consuming processes.
+- Investigate memory leaks.
+- Review JVM heap settings if it is a Java application.
+- Optimize application memory usage.
+- Increase instance memory if required.
+Prevention: Install CloudWatch Agent and configure memory alarms.
+Interview answer: "I check memory utilization using free and top, identify memory-consuming processes and inspect OOM logs. If the issue is caused by an application memory leak, I investigate the application. Otherwise, I evaluate whether the instance needs more memory."
+
+Scenario 5: Disk utilization reaches 100%
+Problem: EC2 cannot write application logs because disk space is full.
+Check:
+df -h
+Identify large directories:
+sudo du -xhd1 / 2>/dev/null | sort -h
+Find large files:
+sudo find /var -type f -size +500M -ls
+Resolution:
+1. Identify the full filesystem.
+2. Locate unnecessary files.
+3. Clean logs safely.
+4. Configure log rotation.
+5. Increase EBS volume size if necessary.
+6. Extend the partition and filesystem.
+For Amazon Linux with an XFS filesystem, an example after expanding the underlying device is:
+sudo xfs_growfs /
+This command applies when / is the mounted XFS filesystem and the underlying partition or volume has already been expanded.
+Interview answer: "I identify the full filesystem using df, locate large files using du, safely clean unnecessary data and configure log rotation. If storage capacity is insufficient, I expand the EBS volume and filesystem."
+
+Scenario 6: EC2 cannot download packages from the internet
+Problem: Your EC2 instance cannot execute:
+sudo dnf update -y
+Troubleshooting:
+Check:
+ping -c 4 8.8.8.8
+curl -I https://amazonlinux.com
+Check:
+- Public subnet: Internet Gateway and default route.
+- Private subnet: NAT Gateway and default route.
+- DNS resolution.
+- Security Group outbound rules.
+- NACL outbound and return traffic.
+- Proxy configuration.
+Resolution:
+If the EC2 instance is in a private subnet, configure a NAT Gateway in a public subnet and route outbound internet traffic through it.
+Alternatively, use appropriate VPC endpoints or internal package repositories where possible.
+Interview answer: "I check DNS resolution, outbound Security Group rules and routing. If the instance is in a private subnet, I verify that a NAT Gateway is configured and the subnet route table points to it."
+
+Scenario 7: EC2 in a private subnet needs S3 access
+Problem: Your private EC2 instance needs to upload logs to S3, but it has no internet access.
+Steps:
+1. Create an S3 Gateway VPC Endpoint.
+2. Associate it with the private subnet's route table.
+3. Configure endpoint policy if required.
+4. Attach appropriate S3 permissions to the EC2 IAM Role.
+5. Verify bucket policy allows the operation.
+Test:
+aws s3 ls s3://your-bucket-name/
+Why not NAT Gateway?
+A NAT Gateway can provide S3 connectivity through the internet path, but a Gateway VPC Endpoint provides private connectivity to S3 and avoids NAT data-processing charges for that traffic.
+Interview answer: "I configure an S3 Gateway VPC Endpoint, associate it with the private subnet route table and attach an IAM role with the required S3 permissions. This allows private EC2 instances to access S3 without requiring internet access."
+
+Scenario 8: EC2 instance becomes unhealthy
+Problem: Your EC2 instance reports failed status checks.
+Check:
+1. System status check.
+2. Instance status check.
+3. EC2 system logs.
+4. Console output.
+5. OS boot errors.
+6. Network configuration.
+Useful command if you can access the instance:
+sudo journalctl -xb
+Resolution:
+- System status failure: Investigate AWS infrastructure and use supported recovery options.
+- Instance status failure: Investigate operating system, network and resource issues.
+- If recovery is not possible, restore application availability using a healthy replacement instance and backups.
+Interview answer:
+"I identify whether the failure is at the AWS infrastructure level or guest OS level. I check status checks, system logs and console output, then choose recovery or replacement depending on the root cause."
+
+Scenario 9: EC2 instance recovery after hardware failure
+Problem: An EC2 instance experiences an underlying hardware failure.
+Solution:
+Use EC2 automatic recovery where supported and configured.
+There are two commonly discussed recovery approaches:
+- Automatic instance recovery using CloudWatch alarms.
+- Manual recovery using supported EC2 recovery operations.
+Automatic recovery can move the instance to healthy underlying hardware while preserving instance identity and supported configuration.
+Important: Recovery support depends on instance type, configuration and failure scenario. Some instance types and configurations have limitations.
+Alternative recovery strategy:
+1. Create an AMI or EBS snapshots.
+2. Launch a replacement EC2 instance.
+3. Attach retained data volumes if required.
+4. Restore the application.
+5. Update traffic routing.
+Interview answer:
+"I configure CloudWatch-based EC2 recovery where supported. If automatic recovery is unavailable, I launch a replacement instance using an AMI or infrastructure-as-code configuration, restore persistent data and redirect traffic."
+
+Scenario 10: Zero-downtime application deployment
+Problem: Your company wants to deploy a new application version without interrupting users.
+Solution: Use a load balancer and multiple application instances.
+Deployment process:
+1. Keep the existing healthy instances serving traffic.
+2. Deploy the new application version to another instance or deployment group.
+3. Run health checks.
+4. Register healthy instances with the load balancer.
+5. Shift traffic after validation.
+6. Monitor errors and latency.
+7. Retain rollback capability.
+Important: A single EC2 instance with an in-place restart cannot guarantee zero downtime.
+Interview answer: "I use a load balancer with multiple application instances. I deploy the new version separately, validate application health and route traffic only to healthy instances. I maintain rollback capability to the previous version."
+
+Scenario 11: Blue-Green deployment using EC2
+Problem: Your company wants to deploy version 2 without affecting the currently running version 1.
+Blue environment: Current production version.
+Green environment: New application version.
+Workflow:
+1. Blue environment runs version 1.
+2. Create green environment.
+3. Deploy version 2 to green.
+4. Test green environment.
+5. Register green targets with the load balancer.
+6. Shift production traffic to green.
+7. Monitor application health.
+8. Keep blue available for rollback.
+If problems occur, redirect traffic to blue.
+Interview answer: "In blue-green deployment, I maintain two environments. Blue serves production traffic, while green receives the new application version. After validation, I switch traffic to green through the load balancer. If deployment fails, I switch back to blue."
+
+Scenario 12: Rolling deployment using EC2
+Problem: Your company has 10 EC2 application servers and wants to deploy a new version gradually.
+Example: 10 EC2 instances divided into batches of two.
+Batch	Action
+1	Update instances 1 and 2
+2	Update instances 3 and 4
+3	Update instances 5 and 6
+4	Update instances 7 and 8
+5	Update instances 9 and 10
+Process:
+1. Remove a small batch from traffic.
+2. Deploy the new application version.
+3. Perform health checks.
+4. Add healthy instances back to traffic.
+5. Continue with the next batch.
+6. Stop deployment if health checks fail.
+Interview answer: "I use a rolling deployment strategy where I update a small batch of EC2 instances at a time. I drain traffic from the instances, deploy the new version, perform health checks and return healthy instances to service before updating the next batch."
+
+Scenario 13: Securely accessing EC2 without a public IP
+Problem: Your production EC2 instance is in a private subnet and has no public IP.
+Recommended solution: AWS Systems Manager Session Manager.
+Requirements:
+1. SSM Agent installed and running.
+2. IAM instance role with Systems Manager permissions.
+3. Outbound connectivity to Systems Manager endpoints through NAT or VPC interface endpoints.
+4. User IAM permissions to start sessions.
+Connect:
+AWS Console → Systems Manager → Session Manager → Start session.
+Interview answer: "I use Systems Manager Session Manager to access private EC2 instances without exposing SSH port 22 or assigning public IP addresses. I configure the instance role, SSM Agent and required network connectivity."
+Scenario 14: EC2 application cannot connect to RDS
+Problem: Your backend application running on EC2 cannot connect to an RDS MySQL database.
+Troubleshooting:
+Step 1: Check database endpoint and port.
+MySQL default port: 3306.
+Step 2: Check RDS Security Group.
+Allow inbound TCP 3306 from the backend EC2 Security Group.
+Step 3: Check EC2 Security Group outbound rules.
+Ensure the required database traffic is permitted.
+Step 4: Check network configuration.
+- VPC connectivity.
+- Subnet routing.
+- NACL.
+- DNS resolution.
+- RDS availability.
+Step 5: Test connection.
+nc -vz RDS_ENDPOINT 3306
+For MySQL:
+mysql -h RDS_ENDPOINT \
+  -P 3306 \
+  -u username \
+  -p
+Step 6: Check application configuration.
+Verify:
+- Database endpoint.
+- Port.
+- Username.
+- Password.
+- Database name.
+- TLS requirements.
+Interview answer: "I verify the RDS endpoint, port and database availability. Then I check the RDS Security Group to ensure port 3306 allows traffic from the backend EC2 Security Group. I also verify routing, NACL, DNS and application credentials."
+Scenario 15: Troubleshooting EC2 network connectivity
+Problem: An EC2 instance cannot communicate with another EC2 instance or an external service.
+Use a systematic troubleshooting process.
+Step 1: Check network interfaces
+ip addr
+Step 2: Check routing
+ip route
+Step 3: Check DNS
+nslookup example.com
+Step 4: Check connectivity
+ping -c 4 DESTINATION_IP
+Note: Ping may fail simply because ICMP is blocked. It does not necessarily mean TCP connectivity is broken.
+Step 5: Check application port
+nc -vz DESTINATION_IP 8080
+Step 6: Check listening ports
+sudo ss -tulnp
+Step 7: Verify AWS networking
+Check:
+- Security Groups.
+- NACLs.
+- Route tables.
+- Internet Gateway.
+- NAT Gateway.
+- VPC peering or Transit Gateway, where applicable.
+- DNS settings.
+- ENI configuration.
+Interview answer: "I start with the Linux network interface and routing table, then check DNS and destination port connectivity. At the AWS level, I investigate Security Groups, NACLs, route tables and gateway configuration. I also verify whether the destination service is listening on the expected port."
+
+41. Interview questions
+Q1. What happens to a public IP when EC2 is stopped and started?
+The automatically assigned public IPv4 address is released when stopped. A new public IPv4 address is generally assigned when started.
+
+Q2. Does a private IP change when an EC2 instance is stopped and started?
+The primary private IPv4 address is retained.
+
+Q3. Why do we use Elastic IP?
+To maintain a static public IPv4 address and allow reassociation with another resource.
+
+Q4. Can two EC2 instances have the same Elastic IP simultaneously?
+No. An Elastic IP can be associated with only one resource at a time.
+
+Q5. Can a private EC2 instance access the internet?
+Yes. It can use a NAT Gateway for outbound internet access without requiring a public IP.
+
+Q6. What is the difference between On-Demand and Spot?
+On-Demand provides compute capacity without long-term commitment and is not subject to Spot reclamation. Spot uses spare capacity at discounted rates but can be interrupted.
+
+Q7. What happens when AWS interrupts a Spot Instance?
+AWS generally sends a two-minute interruption notice before reclaiming the instance, when possible. Applications should handle interruption gracefully.
+
+Q8. What is the difference between Reserved Instances and Savings Plans?
+Reserved Instances provide a reservation-based billing discount. Savings Plans provide discounts based on a committed hourly spend.
+
+Q9. Can we use Spot Instances for production?
+Yes, if the application is designed to tolerate interruptions using redundancy, retries and fault-tolerant architecture.
+
+Q10. Which purchasing option is best for an unpredictable workload?
+On-Demand is generally suitable.
+
+Q11. What is the difference between T and M instance families?
+T instances are burstable and suitable for variable CPU workloads. M instances provide balanced, consistent compute resources.
+
+Q12. What is the difference between C and R instances?
+C is compute optimized, whereas R is memory optimized.
+
+Q13. What happens when CPU credits are exhausted in a T instance?
+In Standard mode, CPU performance is restricted to the baseline level. Unlimited mode can continue bursting with potential surplus-credit charges.
+
+Q14. Does CloudWatch monitor EC2 memory by default?
+No. CloudWatch Agent is generally required to collect guest operating system memory metrics.
+
+Q15. How do you choose an EC2 instance type?
+Consider CPU, RAM, storage, network throughput, workload characteristics, scalability and cost.
+
+Q16. What is an EC2 Placement Group?
+It is a logical grouping of EC2 instances that influences their physical placement on AWS infrastructure.
+
+Q17. What is the difference between Cluster and Spread?
+Cluster prioritizes low latency by placing instances close together. Spread prioritizes fault isolation by separating instances across underlying hardware.
+
+Q18. Which placement group is suitable for Kafka?
+Partition Placement Group is suitable for large distributed Kafka workloads.
+
+Q19. Can a Cluster Placement Group span multiple Availability Zones?
+No. Cluster Placement Groups are restricted to one Availability Zone.
+
+Q20. What happens if a Cluster Placement Group cannot accommodate a new instance?
+The launch can fail due to insufficient capacity. You may need to retry or modify the placement strategy.
+
+Q21. What is the difference between Dedicated Instances and Dedicated Hosts?
+Dedicated Instances provide hardware isolation, while Dedicated Hosts additionally provide physical server visibility and placement control.
+
+Q22. What is default tenancy?
+It allows EC2 instances to use shared AWS infrastructure by default.
+
+Q23. Why do companies use Dedicated Hosts?
+For physical server visibility, instance placement control and certain software licensing requirements.
+
+Q24. Are Dedicated Instances and Dedicated Hosts shared with other AWS customers?
+No. Their underlying physical hardware is dedicated to one AWS customer.
+
+Q25. Which tenancy is generally the most cost-effective?
+Shared tenancy.
+
+Q26. What is ENI?
+ENI is a virtual network interface that provides network connectivity to an EC2 instance.
+
+Q27. Can we attach multiple ENIs to one EC2 instance?
+Yes. The maximum number depends on the EC2 instance type.
+
+Q28. Can we detach the primary ENI?
+No. The primary network interface cannot be detached while the instance exists.
+
+Q29. Can we assign multiple private IP addresses to one ENI?
+Yes. An ENI supports primary and secondary private IP addresses.
+
+Q30. Can we move an ENI from one EC2 instance to another?
+Yes, a detachable secondary ENI can be moved between compatible instances in the same Availability Zone.
+
+Q31. What is AWS CLI?
+A command-line tool used to interact with and manage AWS services.
+
+Q32. How do you check all EC2 instances?
+aws ec2 describe-instances
+
+Q33. How do you check EC2 status?
+aws ec2 describe-instance-status
+
+Q34. How do you retrieve the public IP of EC2?
+Use describe-instances with the appropriate JMESPath query.
+
+Q35. How do you securely authenticate AWS CLI?
+Use IAM roles, IAM Identity Center or temporary credentials. Avoid hardcoding permanent access keys.
+
+Q36. How do you secure an EC2 instance?
+Use restrictive Security Groups, IAM roles, IMDSv2, EBS encryption, regular patching, monitoring and secure remote access.
+
+Q37. Why should we avoid opening SSH to 0.0.0.0/0?
+It exposes the SSH service to connection attempts from any IPv4 address on the internet.
+
+Q38. What is the principle of least privilege?
+Grant only the permissions required for a user or application to perform its task.
+
+Q39. How do you encrypt EC2 storage?
+Enable EBS encryption using AWS-managed or customer-managed KMS keys.
+
+Q40. How do you access a private EC2 securely?
+Use Systems Manager Session Manager, VPN, Direct Connect or a controlled bastion host.
+
+
+
+
