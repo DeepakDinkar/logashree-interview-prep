@@ -1,0 +1,2300 @@
+1. What is AWS CloudWatch?
+Amazon CloudWatch is an AWS monitoring and observability service used to monitor AWS resources, applications and infrastructure.
+It collects and monitors:
+1. Metrics – Numerical measurements such as CPU utilization, network traffic and request count.
+2. Logs – Application logs, system logs and error messages.
+3. Events – Changes and activities happening within AWS services.
+4. Alarms – Trigger notifications or automated actions when predefined thresholds are breached.
+Real-time example
+Imagine your company hosts an application on an EC2 instance.
+Your application suddenly experiences high traffic.
+CloudWatch helps you identify:
+- CPU utilization increased to 95%.
+- Memory utilization increased to 90% (using CloudWatch Agent).
+- Disk utilization increased to 85% (using CloudWatch Agent).
+- Application is generating multiple HTTP 500 errors.
+- Network traffic increased significantly.
+You configure a CloudWatch Alarm:
+Metric: EC2 CPU Utilization
+Threshold: Greater than 80%
+Evaluation Period: 5 minutes
+
+2. What is the difference between CloudWatch and CloudTrail?
+CloudWatch	CloudTrail
+Monitoring service	Auditing service
+Monitors resource performance	Tracks AWS API activities
+Collects metrics and logs	Records API events
+Detects performance issues	Helps identify who performed an action
+Supports alarms	Supports auditing and security investigations
+Example:
+- CloudWatch: Why is my EC2 CPU utilization 95%?
+- CloudTrail: Who terminated my EC2 instance?
+Interview important
+Remember: CloudWatch monitors what is happening with your infrastructure. CloudTrail records who did what within your AWS account.
+
+3. CloudWatch architecture overview
+The architecture has five important components:
+1. AWS Resources – EC2, RDS, ALB, Lambda, ECS, etc.
+2. Metrics – Collect numerical performance data.
+3. Logs – Collect application and system log data.
+4. Alarms – Monitor metrics and detect threshold violations.
+5. Actions – Send notifications or trigger automated operations.
+
+4. How CloudWatch works
+Step 1: Data collection
+EC2 generates monitoring information.
+Examples:
+- CPU utilization
+- Network traffic
+- Disk read/write operations
+- Instance status checks
+Step 2: Data ingestion
+CloudWatch receives metrics from AWS services.
+For operating-system-level information such as memory and disk utilization, you generally install and configure the CloudWatch Agent.
+Step 3: Data storage
+CloudWatch stores the collected metrics and logs.
+Step 4: Monitoring
+You create CloudWatch alarms to monitor specific metrics.
+Example:
+Metric: CPUUtilization
+Threshold: 80%
+Period: 5 minutes
+Condition: Greater than 80%
+Step 5: Alerting
+When the alarm enters the ALARM state:
+
+5. Component	Purpose
+Metrics	Numerical performance data
+Logs	Application and system logs
+Log Groups	Organize related log streams
+Log Streams	Store events from a particular source
+Alarms	Monitor metric conditions
+Dashboards	Visualize monitoring data
+Events / EventBridge	Respond to AWS events
+CloudWatch Agent	Collect OS-level metrics and logs
+Logs Insights	Query and analyze logs
+Metric Filters	Extract metrics from log events
+
+6. AWS services integrated with CloudWatch
+AWS Service	What CloudWatch monitors
+EC2	CPU, network, status checks
+RDS	Database connections, CPU, storage
+ALB	Request count, latency, HTTP errors
+Lambda	Invocations, duration, errors
+ECS	CPU, memory and task metrics
+EBS	IOPS, throughput and volume metrics
+S3	Bucket-level storage and request metrics
+Auto Scaling	Group activity and scaling metrics
+
+7. Default vs Agent-based monitoring
+Default CloudWatch	CloudWatch Agent
+Available for EC2 by default	Requires installation and configuration
+Collects infrastructure metrics	Collects OS-level metrics
+CPU utilization	Memory utilization
+Network traffic	Disk utilization
+Disk read/write operations	Swap utilization
+Status checks	Custom application and system logs
+
+8. Real-time DevOps interview scenario
+Question: Your production EC2 instance is experiencing high CPU utilization. How will you identify and troubleshoot the issue using CloudWatch?
+Answer:
+1. Open AWS CloudWatch.
+2. Navigate to Metrics.
+3. Select EC2 metrics.
+4. Select the CPUUtilization metric for the affected instance.
+5. Check CPU utilization trends.
+6. Open CloudWatch Logs if application logs are configured.
+7. Investigate application errors and resource-intensive processes.
+8. Configure a CloudWatch Alarm to notify the DevOps team through SNS.
+9. Investigate the root cause and take corrective action.
+
+9. What are CloudWatch Metrics?
+CloudWatch Metrics are numerical data points used to monitor the performance and health of AWS resources and applications.
+Metrics help DevOps engineers understand whether infrastructure is operating normally or experiencing problems.
+Real-time example:
+Suppose you have an EC2 instance running a production application.
+CloudWatch collects metrics such as:
+- CPU utilization: 85%
+- Network In: 500 MB
+- Network Out: 300 MB
+- Disk Read Operations: 1,000
+- Status Check Failed: 0
+Using these metrics, you can identify performance issues and configure alarms.
+
+10. Types of CloudWatch Metrics
+There are two important types.
+A. AWS service metrics
+AWS automatically publishes metrics for supported services.
+Examples:
+AWS Service	Metric
+EC2	CPUUtilization
+RDS	DatabaseConnections
+ALB	RequestCount
+Lambda	Invocations
+ECS	CPUUtilization
+EBS	VolumeReadOps
+S3	BucketSizeBytes
+Example:
+When you launch an EC2 instance, AWS automatically publishes CPU utilization metrics to CloudWatch.
+You don't need to install CloudWatch Agent for basic EC2 CPU monitoring.
+B. Custom Metrics
+Custom metrics are metrics that you create and publish to CloudWatch.
+They are useful when AWS doesn't automatically collect the information you want.
+Examples:
+- Application response time
+- Number of active users
+- Queue processing time
+- Application-specific transaction count
+- Custom business metrics
+You can publish custom metrics using AWS CLI, SDKs or application code.
+Example AWS CLI:
+aws cloudwatch put-metric-data \
+  --namespace "MyApplication" \
+  --metric-name "ActiveUsers" \
+  --value 150
+This publishes an ActiveUsers metric with a value of 150.
+
+11. What is a Namespace?
+A Namespace is a container used to organize CloudWatch metrics.
+It separates metrics belonging to different AWS services or applications.
+Examples:
+Namespace	Description
+AWS/EC2	EC2 metrics
+AWS/RDS	RDS metrics
+AWS/Lambda	Lambda metrics
+AWS/ApplicationELB	Application Load Balancer metrics
+MyApplication	Custom application metrics
+Interview question: What is a CloudWatch Namespace?
+Answer: A namespace is a container that organizes CloudWatch metrics. AWS services publish metrics under predefined namespaces, while custom metrics can use user-defined namespaces.
+
+12. What are Dimensions?
+Dimensions are name-value pairs used to identify and filter metrics.
+Example:
+Suppose your company has three EC2 instances.
+Instance ID	CPU Utilization
+i-12345	40%
+i-67890	75%
+i-98765	90%
+The InstanceId dimension helps identify which instance produced each metric.
+Other examples of dimensions:
+- InstanceId
+- AutoScalingGroupName
+- LoadBalancer
+- TargetGroup
+Interview question: What is the difference between Namespace and Dimension?
+- Namespace organizes metrics.
+- Dimension identifies and separates specific metric instances.
+
+13. What is Metric Resolution?
+Metric resolution determines how frequently metric data points are published.
+There are two types.
+Type	Resolution
+Standard resolution	1-minute granularity
+High resolution	1-second granularity
+Example:
+Standard resolution:
+CPU metrics are collected at one-minute intervals.
+10:00 - 40%
+10:01 - 45%
+10:02 - 65%
+10:03 - 80%
+High resolution:
+Custom metrics can be published at one-second intervals.
+10:00:01 - 40%
+10:00:02 - 55%
+10:00:03 - 70%
+10:00:04 - 85%
+High-resolution metrics are useful when applications need very frequent monitoring.
+Note: High-resolution custom metrics support 1-second storage resolution, while standard-resolution custom metrics use 60-second resolution.
+
+14. What is Metric Period?
+A period is the time interval over which CloudWatch aggregates metric data points.
+Common periods:
+- 1 minute
+- 5 minutes
+- 10 minutes
+- 1 hour
+Example:
+Suppose CPU utilization is recorded every minute.
+10:00 - 40%
+10:01 - 50%
+10:02 - 60%
+10:03 - 70%
+10:04 - 80%
+If you select a 5-minute period and Average statistic:
+\[
+Average = \frac{40+50+60+70+80}{5}=60\%
+\]
+
+15. What are CloudWatch Statistics?
+Statistics determine how CloudWatch summarizes metric data during a selected period.
+There are five important statistics.
+Statistic	Meaning
+Average	Average value
+Sum	Total value
+Minimum	Lowest value
+Maximum	Highest value
+SampleCount	Number of data points
+Example:
+Consider CPU utilization:
+40%, 50%, 60%, 70%, 80%
+Statistic	Result
+Average	60%
+Minimum	40%
+Maximum	80%
+Sum	300
+SampleCount	5
+Interview question: Which statistic would you use to monitor maximum CPU utilization?
+Answer: Maximum, because it identifies the highest recorded CPU utilization during the selected period.
+
+16. What are Default Metrics?
+Default metrics are metrics automatically published by AWS services to CloudWatch.
+You don't need to write application code or manually publish these metrics.
+Example: EC2
+When you launch an EC2 instance, AWS automatically provides metrics such as:
+Metric	Purpose
+CPUUtilization	CPU usage percentage
+NetworkIn	Incoming network traffic
+NetworkOut	Outgoing network traffic
+DiskReadOps	Number of disk read operations
+DiskWriteOps	Number of disk write operations
+StatusCheckFailed	Instance or system status check failures
+rahulpnath.com
+Important point
+EC2 default monitoring does not provide all operating-system metrics.
+For example:
+- RAM utilization
+- Filesystem disk utilization
+- Swap utilization
+- Individual process utilization
+These generally require CloudWatch Agent or another monitoring solution.
+
+17. What are Custom Metrics?
+Custom metrics are metrics that you define and publish to CloudWatch.
+They are useful when you want to monitor application-level or business-level information that AWS doesn't automatically provide.
+Real-time example:
+Your company runs an e-commerce application on EC2.
+You want to monitor:
+- Number of active users.
+- Number of successful payments.
+- Number of failed payments.
+- Application response time.
+- Number of orders processed.
+These can be published as custom metrics.
+dice.com
+
+18. Default Metrics vs Custom Metrics
+Feature	Default Metrics	Custom Metrics
+Created by	AWS services	User/application
+Configuration	Usually automatic	Requires configuration
+Purpose	Infrastructure monitoring	Application/business monitoring
+Examples	CPU, Network	Active users, payment failures
+Namespace	AWS/EC2	MyApplication
+Publishing	AWS service	CLI, SDK, application code
+4. How to create Custom Metrics using AWS CLI
+Suppose you want to monitor the number of active users in your application.
+Step 1: Configure AWS CLI
+aws configure
+Provide:
+- AWS Access Key
+- AWS Secret Access Key
+- Default region
+- Output format
+Use an IAM role or another secure credential mechanism in production rather than hardcoding credentials.
+Step 2: Publish a custom metric
+aws cloudwatch put-metric-data \
+  --namespace "MyApplication" \
+  --metric-name "ActiveUsers" \
+  --value 150 \
+  --unit Count
+Explanation:
+Parameter	Purpose
+put-metric-data	Publishes metric data
+namespace	Organizes the metric
+metric-name	Name of the metric
+value	Metric value
+unit	Measurement unit
+Step 3: Verify in AWS Console
+1. Open CloudWatch.
+2. Select Metrics.
+3. Select All metrics.
+4. Find MyApplication.
+5. Select ActiveUsers.
+6. View the metric graph.
+5. Creating Custom Metrics with Dimensions
+Suppose your application runs in two environments:
+- Production
+- Development
+You want to monitor active users separately.
+aws cloudwatch put-metric-data \
+  --namespace "MyApplication" \
+  --metric-name "ActiveUsers" \
+  --value 150 \
+  --unit Count \
+  --dimensions Environment=Production
+Now you can distinguish Production metrics from Development metrics.
+Example:
+Environment	Active Users
+Production	150
+Development	30
+
+19. How to monitor memory using CloudWatch?
+This is a frequently asked interview question.
+Question: Why doesn't EC2 provide memory utilization by default?
+Because EC2's default metrics are collected at the hypervisor level. Memory utilization is an operating-system-level metric.
+To collect memory utilization, install CloudWatch Agent.
+Architecture:
+EC2 Instance
+     |
+     v
+CloudWatch Agent
+     |
+     v
+Collect Memory Metrics
+     |
+     v
+CloudWatch
+     |
+     v
+CWAgent Namespace
+     |
+     v
+CloudWatch Alarm
+
+
+Example metric:
+Namespace: CWAgent
+Metric: mem_used_percent
+Similarly, disk utilization can be collected using:
+disk_used_percent
+
+20. Real-time DevOps interview scenarios
+Scenario 1:
+Your manager asks you to monitor EC2 CPU and memory utilization.
+How would you implement it?
+Answer:
+- CPU utilization is available through default EC2 metrics.
+- Install CloudWatch Agent on EC2.
+- Configure the agent to collect memory metrics.
+- Verify metrics under AWS/EC2 and CWAgent namespaces.
+- Create CloudWatch alarms for both metrics.
+- Integrate alarms with SNS for notifications.
+
+Scenario 2:
+Your company wants to monitor failed payments in an e-commerce application.
+How would you implement it?
+Answer:
+- Instrument the application to identify failed payments.
+- Publish a custom metric called PaymentFailures.
+- Use the MyApplication namespace.
+- Configure a CloudWatch alarm when failures exceed a defined threshold.
+- Integrate SNS to notify the application support team.
+
+Scenario 3:
+Your CloudWatch dashboard shows CPU utilization but not memory utilization.
+What is the reason?
+Answer:
+CPU is available through default EC2 monitoring, whereas memory is an OS-level metric. I would verify whether CloudWatch Agent is installed, running and configured correctly.
+
+21. What is a CloudWatch Dashboard?
+An AWS CloudWatch Dashboard is a customizable monitoring interface that allows DevOps engineers to visualize metrics and logs from multiple AWS resources in one place.
+Instead of checking each EC2 instance, RDS database or Load Balancer separately, you can monitor everything through a single dashboard.
+
+22. Types of CloudWatch Dashboard Widgets
+A widget is an individual component displayed inside a dashboard.
+CloudWatch supports different widget types.
+1. Line widget
+Displays metric trends over time.
+Example: EC2 CPU utilization.
+2. Number widget
+Displays the latest metric value.
+Example: Current CPU utilization.
+3. Gauge widget
+Displays metric values against configured ranges.
+Example: CPU utilization percentage
+4. Log table widget
+Displays log query results.
+Example: Application HTTP 500 errors.
+
+23. How to Create a CloudWatch Dashboard
+Let's create a dashboard for an EC2 production instance.
+Step 1: Log in to AWS Console.
+Step 2: Open CloudWatch.
+Step 3: Select Dashboards from the left navigation.
+Step 4: Click Create dashboard.
+Step 5: Enter the dashboard name.
+Example:
+Production-Monitoring
+Step 6: Select Add widget.
+Choose a Line widget.
+Step 7: Select the metric.
+EC2
+  |
+  |--- Per-Instance Metrics
+           |
+           |--- CPUUtilization
+Step 8: Select your EC2 instance.
+Step 9: Save the dashboard.
+Repeat these steps to add more widgets.
+datacamp.com
+
+24. Real-time Production Dashboard Architecture
+Consider a three-tier application.
+medium.com
+Your dashboard could contain:
+Dashboard section	Monitoring metric
+Application layer	CPU, memory, disk
+Load balancer	RequestCount, HTTPCode_Target_5XX_Count
+Database	DatabaseConnections, CPUUtilization
+Application logs	Error logs, exception count
+Infrastructure health	EC2 status check failures
+This helps identify whether an issue originates from the application, infrastructure or database layer.
+
+25. CloudWatch Dashboard using AWS CLI
+You can also create dashboards using AWS CLI.
+Command:
+aws cloudwatch put-dashboard \
+  --dashboard-name Production-Monitoring \
+  --dashboard-body file://dashboard.json
+Example dashboard.json:
+{
+  "widgets": [
+    {
+      "type": "metric",
+      "x": 0,
+      "y": 0,
+      "width": 12,
+      "height": 6,
+      "properties": {
+        "metrics": [
+          [
+            "AWS/EC2",
+            "CPUUtilization",
+            "InstanceId",
+            "i-1234567890abcdef0"
+          ]
+        ],
+        "period": 300,
+        "stat": "Average",
+        "region": "ap-south-1",
+        "title": "EC2 CPU Utilization"
+      }
+    }
+  ]
+}
+Replace the example instance ID with your actual EC2 instance ID.
+Important CLI commands:
+Command	Purpose
+put-dashboard	Create or update dashboard
+get-dashboard	Retrieve dashboard configuration
+list-dashboards	List dashboards
+delete-dashboards	Delete dashboards
+
+26. CloudWatch Dashboard vs CloudWatch Alarm
+Frequently asked interview question.
+CloudWatch Dashboard	CloudWatch Alarm
+Visualizes monitoring data	Evaluates metric conditions
+Used for monitoring	Used for alerting and actions
+Displays graphs and numbers	Changes alarm state
+Does not automatically trigger actions just because a graph changes	Can trigger SNS notifications or other supported actions
+Example:
+- Dashboard shows CPU utilization is 95%.
+- Alarm detects CPU utilization has exceeded 80% for the configured evaluation period.
+- SNS sends an email notification.
+Both work together in production monitoring.
+
+27. Real-time DevOps Interview Scenarios
+Scenario 1: Your manager wants to monitor 20 EC2 instances from a single location. What will you implement?
+Answer:
+I would create a centralized CloudWatch Dashboard and add CPU, network, status check and other required metrics for all 20 instances. This allows the DevOps team to monitor infrastructure health from one place.
+Scenario 2: Your production dashboard shows high CPU utilization, but the application is responding normally. What will you do?
+Answer: I would investigate CPU trends, application traffic, running processes and logs. I would correlate CPU utilization with request count and response time before deciding whether scaling or optimization is required.
+Scenario 3: Can we monitor resources across multiple AWS regions in one dashboard?
+Answer: Yes. CloudWatch dashboards can display metrics from multiple AWS regions. The metric configuration identifies the region from which the data is retrieved.
+
+28. What is a CloudWatch Alarm?
+A CloudWatch Alarm monitors a metric and changes its state when the metric meets a configured condition.
+You can configure alarms to:
+- Send email notifications.
+- Trigger Auto Scaling actions.
+- Trigger EC2 actions.
+- Publish notifications through SNS.
+- Trigger supported incident-management workflows.
+Real-time example
+Suppose your production EC2 instance is experiencing high CPU utilization.
+You configure an alarm:
+Metric: CPUUtilization
+Threshold: 80%
+Period: 5 minutes
+Condition: Greater than 80%
+Action:
+Send notification through SNS
+When CPU utilization breaches the configured condition for the required evaluation period, the alarm enters the ALARM state.
+medium.com
+
+29. Three CloudWatch Alarm States
+This is a very important interview question.
+CloudWatch alarms have three main states.
+OK
+Normal condition
+The metric is not violating the configured alarm condition.ALARM
+Threshold breached
+The metric has met the configured alarm condition.INSUFFICIENT_DATA
+Not enough data
+CloudWatch does not have enough data to determine whether the alarm is OK or ALARM.
+Example:
+CPU utilization	Alarm state
+40%	OK
+60%	OK
+85%	ALARM
+No available data	INSUFFICIENT_DATA
+The actual state depends on the configured threshold, comparison operator and evaluation settings.
+
+30. Types of CloudWatch Alarms
+There are three important categories.
+A. Metric Alarm
+Monitors a single metric or a metric expression.
+Example:
+Metric: CPUUtilization
+Threshold: 80%
+Condition: Greater than 80%
+Use case: Alert when EC2 CPU utilization becomes high.
+B. Composite Alarm
+Combines multiple CloudWatch alarms using logical conditions.
+Example:
+Your application is experiencing problems when:
+- CPU utilization is high.
+- Application error count is high.
+You can create a composite alarm:
+CPU Alarm = ALARM
+Application Error Alarm = ALARM
+Composite Alarm:
+ALARM(CPU Alarm) AND ALARM(Application Error Alarm)
+The composite alarm enters ALARM when both component alarms are in ALARM.
+Why use it?
+To reduce unnecessary notifications and identify situations where multiple conditions indicate a genuine production issue.
+C. Anomaly Detection Alarm
+Uses machine learning to identify unusual metric behaviour based on historical patterns.
+Example:
+Normally, your application CPU utilization is between 30% and 50%.
+Suddenly it increases to 90%.
+Anomaly detection can identify this unusual behaviour without relying only on a fixed threshold.
+aws.amazon.com
+
+31. Important CloudWatch Alarm Configuration
+When creating an alarm, you need to understand these settings.
+Configuration	Meaning
+Metric	Metric being monitored
+Statistic	Average, Maximum, Minimum, Sum, etc.
+Period	Time interval for metric evaluation
+Threshold	Value used for comparison
+Comparison operator	Greater than, less than, etc.
+Evaluation periods	Number of periods evaluated
+Datapoints to alarm	Number of breaching periods required
+Missing data treatment	How missing metric data is handled
+Example configuration
+Metric: CPUUtilization
+Statistic: Average
+Period: 5 minutes
+Threshold: Greater than 80%
+Evaluation periods: 3
+Datapoints to alarm: 2
+What does this mean?
+CloudWatch evaluates three consecutive five-minute periods.
+If at least two of those three periods breach the threshold, the alarm enters ALARM.
+For example:
+Period	CPU	Result
+1	85%	Breaching
+2	90%	Breaching
+3	60%	Not breaching
+ALARM
+ Two out of three periods breached the threshold.
+
+32. What is Missing Data Treatment?
+Sometimes CloudWatch does not receive metric data.
+For example:
+- EC2 instance is stopped.
+- Agent is not running.
+- Metric publishing is interrupted.
+- Network connectivity is unavailable.
+CloudWatch provides four missing-data treatment options.
+Option	Meaning
+missing	Treat missing data as missing
+notBreaching	Treat missing data as OK
+breaching	Treat missing data as ALARM
+ignore	Retain the current alarm state
+Interview question: What happens if CloudWatch doesn't receive metric data?
+Answer: The alarm evaluates the available data and configured missing-data treatment. Depending on the configuration and available datapoints, the alarm may remain in its current state or transition to another state.
+
+33. How to Create a CloudWatch Alarm in AWS Console
+Let's create an EC2 CPU alarm.
+signoz.io
+Step 1: Open AWS Console.
+Step 2: Navigate to CloudWatch.
+Step 3: Select Alarms → All alarms.
+Step 4: Click Create alarm.
+Step 5: Select metric.
+EC2
+  |
+  Per-Instance Metrics
+  |
+  CPUUtilization
+Step 6: Configure the condition.
+Statistic: Average
+Period: 5 minutes
+Threshold: 80%
+Condition: Greater than 80%
+Step 7: Configure notification.
+Select an SNS topic.
+Step 8: Enter the alarm name.
+Production-EC2-High-CPU
+Step 9: Create the alarm.
+Now CloudWatch monitors your EC2 CPU utilization.
+
+34. CloudWatch Alarm with SNS Integration
+SNS stands for Simple Notification Service.
+It allows CloudWatch alarms to send notifications to subscribed endpoints.
+Architecture:
+medium.com
+EC2 Instance
+     |
+     v
+CloudWatch Metrics
+     |
+     v
+CloudWatch Alarm
+     |
+     v
+SNS Topic
+     |
+     v
+Email Notification
+     |
+     v
+DevOps Team
+Example notification:
+Alarm Name:
+Production-EC2-High-CPU
+State:
+ALARM
+Metric:
+CPUUtilization
+Threshold:
+80%
+Current Value:
+92%
+Note: SNS email subscriptions generally need confirmation before notifications are delivered.
+
+35. CloudWatch Alarm using AWS CLI
+You can create alarms through AWS CLI.
+Example:
+aws cloudwatch put-metric-alarm \
+  --alarm-name "Production-High-CPU" \
+  --namespace "AWS/EC2" \
+  --metric-name "CPUUtilization" \
+  --dimensions Name=InstanceId,Value=i-1234567890abcdef0 \
+  --statistic Average \
+  --period 300 \
+  --evaluation-periods 3 \
+  --datapoints-to-alarm 2 \
+  --threshold 80 \
+  --comparison-operator GreaterThanThreshold \
+  --alarm-actions arn:aws:sns:ap-south-1:123456789012:DevOpsAlerts
+Replace the example instance ID, AWS account ID and SNS topic ARN with your actual values.
+Important commands:
+Command	Purpose
+put-metric-alarm	Create or update an alarm
+describe-alarms	View alarm details
+set-alarm-state	Manually change alarm state for testing
+delete-alarms	Delete alarms
+
+36. Real-Time DevOps Interview Scenarios
+Scenario 1: CPU utilization suddenly reaches 95%. How will you configure an alert?
+Answer: I will create a CloudWatch metric alarm for EC2 CPUUtilization with an appropriate threshold, evaluation period and datapoints-to-alarm configuration. I will integrate it with SNS to notify the DevOps team.
+Scenario 2: Your CloudWatch alarm continuously sends notifications even when CPU utilization briefly increases. How will you resolve it?
+Answer: I will review the alarm evaluation configuration and use multiple evaluation periods and datapoints to alarm. This helps avoid alerts caused by short-lived spikes.
+Scenario 3: CPU utilization is normal, but your application is returning HTTP 500 errors. Will a CPU alarm detect this?
+Answer: No. CPU monitoring alone cannot detect application errors. I will configure an application error metric using CloudWatch Logs metric filters or custom application metrics and create a separate alarm.
+Scenario 4: Your alarm shows INSUFFICIENT_DATA. What will you check?
+Answer:
+1. Verify whether the EC2 instance is running.
+2. Check whether metrics are being published.
+3. Verify the metric namespace and dimensions.
+4. Check the CloudWatch Agent if agent-based metrics are involved.
+5. Review the alarm's missing-data configuration.
+
+37. What is CloudWatch Logs?
+Amazon CloudWatch Logs is a service used to collect, store, monitor and analyze log data from AWS resources and applications.
+It helps DevOps engineers identify:
+- Application errors.
+- Java exceptions.
+- HTTP 500 errors.
+- Authentication failures.
+- System errors.
+- Application crashes.
+- Infrastructure issues.
+Real-time example
+Suppose your company hosts a Java Spring Boot application on EC2.
+A user reports that the application is returning HTTP 500 errors.
+You can use CloudWatch Logs to investigate application logs.
+Example:
+2026-12-23 10:00:01 INFO  Application started
+2026-12-23 10:05:10 INFO  User login successful
+2026-12-23 10:10:15 ERROR Database connection failed
+2026-12-23 10:10:16 ERROR HTTP 500 Internal Server Error
+The DevOps engineer can identify the database connection failure and investigate further.
+dev.to
+
+37. CloudWatch Logs Architecture
+Understand these four important components:
+1. Log Source
+2. Log Group
+3. Log Stream
+4. Log Events
+notes.kodekloud.com
+A. Log Source
+A log source is where log data originates.
+Examples:
+- EC2 application logs.
+- Linux system logs.
+- Lambda application logs.
+- ECS container logs.
+- RDS logs.
+B. Log Group
+A Log Group is a collection of log streams that share the same retention, monitoring and access-control settings.
+Example:
+Log Group:
+/production/application
+You can create separate log groups for different applications or environments.
+Examples:
+/production/application
+/production/nginx
+/production/system
+/development/application
+C. Log Stream
+A Log Stream is a sequence of log events originating from the same source.
+For example, if three EC2 instances run the same application:
+Log Group:
+/production/application
+    |
+    |--- Log Stream: EC2-Instance-1
+    |
+    |--- Log Stream: EC2-Instance-2
+    |
+    |--- Log Stream: EC2-Instance-3
+
+Each instance can publish its logs to a separate stream.
+D. Log Events
+A Log Event is an individual log record containing a timestamp and message.
+Example:
+Timestamp: 2026-12-23 10:15:30
+Message:
+ERROR - Database connection timeout
+Interview question
+What is the difference between Log Group and Log Stream?
+Answer: A Log Group is a collection of log streams, while a Log Stream is a sequence of log events originating from a particular source.
+
+38. How to send EC2 logs to CloudWatch?
+By default, EC2 does not automatically send all operating-system and application log files to CloudWatch Logs.
+You generally install and configure the CloudWatch Agent.
+Architecture:
+EC2 Instance
+     |
+     v
+Application Log Files
+     |
+     v
+CloudWatch Agent
+     |
+     v
+CloudWatch Logs
+     |
+     v
+Log Group
+     |
+     v
+Log Stream
+     |
+     v
+DevOps Engineer
+Example Linux log files:
+Log file	Purpose
+/var/log/messages	System messages on Amazon Linux
+/var/log/secure	Authentication and security logs
+/var/log/nginx/access.log	Nginx access logs
+/var/log/nginx/error.log	Nginx error logs
+Application.log	Application logs
+The actual paths depend on the operating system and application configuration.
+
+39. CloudWatch Agent
+CloudWatch Agent is software installed on EC2 or on-premises servers to collect metrics and logs.
+It can collect:
+Metrics:
+- Memory utilization.
+- Disk utilization.
+- Swap utilization.
+- Process-level metrics.
+Logs:
+- Application logs.
+- System logs.
+- Custom log files.
+How to install CloudWatch Agent on Amazon Linux 2023
+First, install the agent:
+sudo dnf install amazon-cloudwatch-agent -y
+Check its status:
+sudo systemctl status amazon-cloudwatch-agent
+Create a configuration file using the CloudWatch Agent configuration wizard or manually.
+Example configuration:
+{
+  "agent": {
+    "metrics_collection_interval": 60
+  },
+  "logs": {
+    "logs_collected": {
+      "files": {
+        "collect_list": [
+          {
+            "file_path": "/var/log/messages",
+            "log_group_name": "/production/system",
+            "log_stream_name": "{instance_id}"
+          },
+          {
+            "file_path": "/var/log/myapp/application.log",
+            "log_group_name": "/production/application",
+            "log_stream_name": "{instance_id}"
+          }
+        ]
+      }
+    }
+  }
+}
+Save the configuration, for example:
+/opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json
+Start the agent using:
+sudo /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl \
+-a fetch-config \
+-m ec2 \
+-c file:/opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json \
+-s
+Check the agent:
+sudo /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl \
+-a status
+Important: Your EC2 instance needs an IAM role with appropriate CloudWatch Agent permissions, commonly the CloudWatchAgentServerPolicy managed policy.
+
+40. CloudWatch Logs Retention
+Retention defines how long CloudWatch stores your log events.
+Examples:
+Retention	Meaning
+1 day	Delete after one day
+7 days	Delete after seven days
+30 days	Delete after 30 days
+90 days	Delete after 90 days
+Never expire	Retain indefinitely
+You configure retention at the Log Group level.
+Example:
+Log Group: /production/application
+Retention: 30 days
+After the retention period, expired log events are deleted.
+Interview question: Why configure log retention?
+Answer:
+To control storage costs, comply with organizational retention policies and prevent unnecessary accumulation of logs.
+
+41. CloudWatch Logs vs CloudWatch Metrics
+This is a frequently asked interview question.
+CloudWatch Logs	CloudWatch Metrics
+Stores log messages	Stores numerical measurements
+Helps investigate errors	Helps monitor performance
+Contains timestamps and messages	Contains numerical data points
+Example: Database connection failed	Example: CPU utilization 90%
+Supports Logs Insights	Supports metric alarms
+Example:
+CloudWatch Logs:
+ERROR - Database connection timeout
+CloudWatch Metrics:
+CPUUtilization = 90%
+Both are useful for troubleshooting production incidents.
+
+42. Real-time DevOps scenarios
+Scenario 1: Your application is running on EC2, but you cannot see application logs in CloudWatch. What will you check?
+Answer:
+1. Check whether CloudWatch Agent is installed.
+2. Check whether the agent is running.
+3. Verify the application log file path.
+4. Verify the agent configuration.
+5. Check EC2 IAM role permissions.
+6. Check network connectivity to CloudWatch Logs endpoints.
+7. Check agent logs for errors.
+Useful command:
+sudo tail -f /opt/aws/amazon-cloudwatch-agent/logs/amazon-cloudwatch-agent.log
+Scenario 2: Your application is generating too many error logs. How will you identify the issue?
+Answer: I will open CloudWatch Logs, select the application's Log Group and inspect the relevant Log Streams. I will use CloudWatch Logs Insights to filter ERROR messages, identify recurring exceptions and investigate the root cause.
+Scenario 3: You have multiple EC2 instances running the same application. How will you centralize their logs?
+Answer: I will install and configure CloudWatch Agent on all instances. Each instance will publish its application logs to the same Log Group using a unique Log Stream, such as the EC2 instance ID.
+Scenario 4: Your CloudWatch Logs storage cost is increasing. How will you optimize it?
+Answer:
+- Configure appropriate log retention.
+- Avoid unnecessary debug logging in production.
+- Review log ingestion volume.
+- Remove unwanted log collection.
+- Use appropriate storage and archival strategies.
+
+43. What is CloudWatch Logs Insights?
+CloudWatch Logs Insights is a feature of AWS CloudWatch used to query, filter, analyze and investigate log data.
+It helps DevOps engineers identify application errors, troubleshoot production issues and understand application behaviour.
+You can write queries to search millions of log events without manually opening individual log streams.
+Real-time example
+Suppose your company runs a Java Spring Boot application on EC2.
+Suddenly, users report that the application is returning HTTP 500 errors.
+Your application logs contain:
+INFO  User login successful
+INFO  Order created successfully
+ERROR Database connection timeout
+ERROR HTTP 500 Internal Server Error
+ERROR Payment processing failed
+INFO  Application restarted
+Instead of manually searching every log entry, you can use Logs Insights to find all ERROR messages.
+aws.amazon.com
+2. How CloudWatch Logs Insights works
+EC2 / Lambda / ECS
+        |
+        v
+Application Logs
+        |
+        v
+CloudWatch Agent / AWS Integration
+        |
+        v
+CloudWatch Log Group
+        |
+        v
+CloudWatch Logs Insights
+        |
+        v
+Write Query
+        |
+        v
+Filter / Analyze Logs
+        |
+        v
+Troubleshoot Application
+
+
+Important points:
+- You don't need to install separate software for Logs Insights.
+- It works directly with CloudWatch Logs.
+- You select one or more Log Groups to query.
+- You specify a time range.
+- You execute queries using CloudWatch Logs Insights query language.
+
+44. Basic Logs Insights Query Syntax
+Let's understand the important commands.
+Command	Purpose
+fields	Select fields to display
+filter	Filter log events
+sort	Sort results
+limit	Limit the number of results
+stats	Perform calculations and aggregations
+parse	Extract fields from log messages
+display	Display selected fields
+dedup	Remove duplicate results
+4. Practical Logs Insights Queries
+Assume your Log Group is:
+/production/application
+Query 1: Display all logs
+fields @timestamp, @message
+| sort @timestamp desc
+| limit 20
+Explanation:
+- @timestamp – Log event timestamp.
+- @message – Log message.
+- sort – Sort by timestamp.
+- desc – Newest logs first.
+- limit 20 – Display 20 records.
+Query 2: Find all ERROR logs
+fields @timestamp, @message
+| filter @message like /ERROR/
+| sort @timestamp desc
+| limit 50
+Use case: Find application errors in production.
+Query 3: Find HTTP 500 errors
+fields @timestamp, @message
+| filter @message like /500/
+| sort @timestamp desc
+| limit 100
+Use case: Investigate server-side application errors.
+Note: This searches for the text 500. For accurate HTTP status analysis, extract and filter the actual status-code field.
+Query 4: Find database connection failures
+fields @timestamp, @message
+| filter @message like /Database connection/
+| sort @timestamp desc
+Use case: Investigate database connectivity problems.
+Query 5: Count ERROR messages
+fields @message
+| filter @message like /ERROR/
+| stats count(*) as errorCount
+Example result:
+Total matching error events
+250
+Illustrative result, not live AWS data.
+Query 6: Count errors by time interval
+fields @timestamp, @message
+| filter @message like /ERROR/
+| stats count(*) as errorCount
+  by bin(5m)
+Use case: Understand whether application errors are increasing over time.
+Query 7: Find the latest 10 logs
+fields @timestamp, @message
+| sort @timestamp desc
+| limit 10
+Query 8: Search for timeout errors
+fields @timestamp, @message
+| filter @message like /timeout/
+| sort @timestamp desc
+Use case: Investigate API, database or network timeout problems.
+
+45. Important: What is the parse command?
+The parse command extracts information from unstructured log messages.
+Suppose your application generates:
+UserId=101 StatusCode=500 ResponseTime=2500
+UserId=102 StatusCode=200 ResponseTime=300
+UserId=103 StatusCode=500 ResponseTime=1800
+You want to extract the status code and response time.
+Query:
+fields @message
+| parse @message "UserId=* StatusCode=* ResponseTime=*" as userId, statusCode, responseTime
+| display userId, statusCode, responseTime
+Expected output:
+userId	statusCode	responseTime
+101	500	2500
+102	200	300
+103	500	1800
+This makes application log analysis easier.
+
+46. Practical AWS Console Implementation
+dev.to
+Follow these steps:
+1. Open AWS Console.
+2. Navigate to CloudWatch.
+3. Select Logs Insights.
+4. Select your application Log Group.
+5. Select the required time range.
+6. Enter your query.
+7. Click Run query.
+8. Review the results.
+Example:
+fields @timestamp, @message
+| filter @message like /ERROR/
+| sort @timestamp desc
+| limit 50
+You will see matching application errors.
+
+47. CloudWatch Logs vs Logs Insights vs Metric Filters
+These three concepts are commonly confused in interviews.
+Feature	Purpose
+CloudWatch Logs	Collects and stores logs
+Logs Insights	Queries and analyzes logs
+Metric Filters	Extracts numerical metrics from logs
+Real-time example
+Your application produces 100 HTTP 500 errors.
+CloudWatch Logs: Stores the error messages.
+Logs Insights: Finds and counts HTTP 500 errors.
+Metric Filter: Converts matching log events into a numerical metric that can be monitored using a CloudWatch Alarm.
+Architecture:
+Application
+    |
+    v
+CloudWatch Logs
+    |
+    |------------------|
+    v                  v
+Logs Insights      Metric Filter
+    |                  |
+    v                  v
+Investigate        CloudWatch Metric
+                       |
+                       v
+                  CloudWatch Alarm
+                       |
+                       v
+                      SNS
+
+
+48. Real-Time DevOps Interview Scenarios
+Scenario 1: Your production application is returning HTTP 500 errors. How will you investigate?
+Answer:
+1. Open CloudWatch Logs Insights.
+2. Select the production application Log Group.
+3. Select the incident time range.
+4. Filter logs for HTTP 500 errors.
+5. Identify recurring exceptions.
+6. Check database connectivity, application logs and dependencies.
+7. Identify the root cause and resolve it.
+Scenario 2: Your manager asks how many errors occurred in the last 30 minutes. What will you do?
+Answer:
+I will select the relevant Log Group, choose the last 30 minutes and execute a Logs Insights query using the filter and stats commands to count ERROR events.
+Scenario 3: Your application logs are growing rapidly. How will you identify which errors are increasing?
+Answer:
+I will use Logs Insights with filtering and aggregation queries, group errors by time intervals and identify recurring error patterns.
+Scenario 4: Can Logs Insights automatically send an email when it finds an error?
+Answer:
+Logs Insights itself is primarily a query and analysis service. For automatic notifications, I would use a Metric Filter or another log-based metric approach, configure a CloudWatch Alarm and integrate it with SNS.
+
+50. What are CloudWatch Metric Filters?
+CloudWatch Metric Filters allow you to extract numerical metrics from log data stored in CloudWatch Logs.
+They help convert specific log patterns into CloudWatch metrics, which can then be monitored using CloudWatch Alarms.
+Real-time example
+Suppose your company runs a Java application on EC2.
+Your application generates the following logs:
+INFO - User login successful
+ERROR - Database connection failed
+INFO - Order created successfully
+ERROR - Payment processing failed
+ERROR - HTTP 500 Internal Server Error
+You want to monitor how many errors occur in your application.
+Instead of manually checking logs, you can create a Metric Filter that identifies messages containing ERROR.
+Architecture:
+dev.to
+Application
+     |
+     v
+Application Logs
+     |
+     v
+CloudWatch Log Group
+     |
+     v
+Metric Filter
+     |
+     v
+Custom CloudWatch Metric
+     |
+     v
+CloudWatch Alarm
+     |
+     v
+SNS Notification
+     |
+     v
+DevOps Team
+
+51. Why do we need Metric Filters?
+Consider a production application generating thousands of log messages every minute.
+You want to identify:
+- Application errors.
+- HTTP 500 errors.
+- Failed login attempts.
+- Database connection failures.
+- Payment failures.
+- Authentication errors.
+Metric Filters automatically identify matching log events and publish metric values.
+mportant: Metric Filters work on incoming log events. They do not retrospectively process all previously stored logs when you create a filter.
+
+52. How Metric Filters work
+Let's understand using a practical example.
+Your application generates:
+INFO User login successful
+ERROR Database connection failed
+INFO Order created
+ERROR Payment failed
+ERROR Application timeout
+You configure a Metric Filter:
+Filter Pattern: ERROR
+Metric Name: ApplicationErrors
+Namespace: MyApplication
+Metric Value: 1
+Every matching log event publishes a metric value of 1.
+Expected metric data:
+Log message	Metric value
+INFO User login successful	No match
+ERROR Database connection failed	1
+INFO Order created	No match
+ERROR Payment failed	1
+ERROR Application timeout	1
+Total matching events: 3.
+
+53. Types of Metric Filter Patterns
+CloudWatch supports different filter pattern formats depending on the log structure.
+A. Simple text filter
+Suppose you want to identify ERROR messages.
+Filter pattern:
+ERROR
+This matches log events containing the term ERROR.
+B. JSON filter
+Suppose your application generates structured JSON logs:
+{
+  "level": "ERROR",
+  "message": "Database connection failed",
+  "statusCode": 500
+}
+Filter pattern:
+{ $.level = "ERROR" }
+To identify HTTP 500 errors:
+{ $.statusCode = 500 }
+C. Space-delimited filter
+Suppose your application generates access logs:
+192.168.1.10 GET /login 500 250
+192.168.1.11 GET /home 200 100
+192.168.1.12 POST /payment 500 400
+A space-delimited filter can match the HTTP status field.
+Example:
+[ip, method, path, status_code, response_time]
+[*, *, *, 500, *]
+This matches records where the status code is 500.
+
+55. Practical implementation in AWS Console
+Let's create a Metric Filter to identify application errors.
+learn.nextwork.org
+tep 1: Open AWS Console.
+Step 2: Navigate to CloudWatch.
+Step 3: Select Logs → Log Groups.
+Step 4: Select your application Log Group.
+Example:
+/production/application
+Step 5: Select Create metric filter.
+Step 6: Enter the filter pattern.
+ERROR
+Step 7: Test the filter pattern against available sample log events.
+Step 8: Configure the metric.
+Filter name: ApplicationErrorFilter
+Metric namespace: MyApplication
+Metric name: ApplicationErrors
+Metric value: 1
+Step 9: Create the Metric Filter.
+Now matching incoming log events publish the custom metric.
+
+56. Create a CloudWatch Alarm using the Metric Filter
+After creating the Metric Filter, create an alarm for the resulting metric.
+Example configuration:
+Namespace: MyApplication
+Metric: ApplicationErrors
+Statistic: Sum
+Period: 5 minutes
+Threshold: Greater than or equal to 5
+Meaning:
+If five or more matching application error events occur within the evaluated five-minute period, the alarm can enter ALARM.
+Configure SNS to send notifications to the DevOps team.
+linkedin.com
+
+57. Metric Filters vs Logs Insights
+This is a frequently asked interview question.
+CloudWatch Metric Filters	CloudWatch Logs Insights
+Continuously processes incoming logs	Runs queries on selected log data
+Creates numerical metrics	Analyzes log events
+Can trigger CloudWatch alarms	Used for investigation and analysis
+Supports automatic alerting through alarms	Does not directly act as an alarm
+Configured on Log Groups	Queries one or more Log Groups
+Example:
+- Metric Filter: Automatically count incoming HTTP 500 errors.
+- Logs Insights: Investigate why those HTTP 500 errors occurred.
+
+58. Important limitations
+Understand these points for interviews.
+1. Metric Filters are associated with CloudWatch Log Groups.
+2. They process incoming log events, not historical logs.
+3. They publish metrics only when matching events arrive.
+4. They support text, JSON and space-delimited filter patterns.
+5. They can publish custom metrics with dimensions.
+6. Metric Filters incur applicable CloudWatch metric charges.
+Important: If no matching log events arrive, no new metric data point is published. Configure alarm missing-data treatment appropriately.
+
+59. Real-time DevOps interview scenarios
+Scenario 1: Your production application generates multiple HTTP 500 errors. You want an automatic email alert. How will you implement it?
+Answer:
+1. Configure application logs to reach CloudWatch Logs.
+2. Create a Metric Filter matching HTTP 500 errors.
+3. Publish a custom metric called ApplicationErrors.
+4. Create a CloudWatch Alarm using the Sum statistic.
+5. Configure an appropriate threshold.
+6. Integrate the alarm with SNS.
+7. Subscribe the DevOps team to the SNS topic.
+Scenario 2: Your manager wants to monitor failed login attempts. How will you implement it?
+Answer: I will configure a Metric Filter to match authentication failure messages in the application logs. The filter will publish a FailedLoginAttempts metric. I will create a CloudWatch Alarm to notify the security team when the configured threshold is breached.
+Scenario 3: Your Metric Filter is not generating metrics. What will you check?
+Answer:
+- Verify the correct Log Group.
+- Check the filter pattern.
+- Test the filter against sample log events.
+- Verify that new matching log events are arriving.
+- Check metric namespace and metric name.
+- Verify the CloudWatch metric and dimensions.
+Scenario 4: Can you use Metric Filters to monitor application errors without installing CloudWatch Agent?
+Answer: Yes, provided the application logs are already reaching CloudWatch Logs through a supported integration. Metric Filters process those logs without requiring a separate agent for the filter itself.
+
+60. 1. What is CloudWatch Agent?
+Amazon CloudWatch Agent is software installed on EC2 instances or on-premises servers to collect system-level metrics, application logs and other monitoring information.
+
+It sends the collected information to Amazon CloudWatch.
+Why do we need CloudWatch Agent?
+By default, EC2 provides metrics such as:
+- CPU utilization
+- Network In
+- Network Out
+- Disk read operations
+- Disk write operations
+- Instance status checks
+However, EC2 doesn't automatically provide operating-system-level metrics such as:
+- Memory utilization
+- Disk space utilization
+- Swap utilization
+- Process-level metrics
+CloudWatch Agent helps collect these additional metrics.
+
+61. IAM Permissions for CloudWatch Agent
+This is a very important interview question.
+
+Question: What permissions are required for CloudWatch Agent to publish metrics and logs?
+
+The EC2 instance needs an IAM role with appropriate permissions.
+
+A common approach is attaching the AWS-managed policy:
+
+CloudWatchAgentServerPolicy
+
+It provides permissions commonly needed for:
+- Publishing metrics.
+- Sending logs.
+- Retrieving CloudWatch Agent configuration from Systems Manager Parameter Store.
+
+62. Real-time DevOps interview scenarios
+Scenario 1: You installed CloudWatch Agent, but memory utilization is not visible in CloudWatch. What will you check?
+
+Answer:
+1. Verify agent installation.
+2. Check whether the agent is running.
+3. Validate the JSON configuration.
+4. Check the EC2 IAM role permissions.
+5. Check outbound connectivity to CloudWatch endpoints.
+6. Check the agent logs.
+7. Verify the CWAgent namespace and metric dimensions.
+Scenario 2: CloudWatch Agent suddenly stops running in production. What will you do?
+
+Answer:
+
+I will check the agent service status, inspect the agent logs, identify configuration or permission errors, resolve the issue and restart the agent. I will also verify that metrics are being published again.
+
+Scenario 3: You have 50 EC2 instances. How will you install CloudWatch Agent on all of them?
+
+Answer:
+
+I would use AWS Systems Manager Run Command or State Manager to automate agent installation and configuration across instances, rather than connecting to each EC2 instance manually.
+
+Scenario 4: Your company wants to collect both application logs and memory utilization. Can CloudWatch Agent handle both?
+
+Answer:
+
+Yes. CloudWatch Agent supports collecting system metrics such as memory and disk utilization, along with application and system logs. Both can be configured in the same agent configuration.
+
+63. What is Log Retention?
+Log Retention defines how long CloudWatch stores log events before automatically deleting them.
+
+When applications run in production, they continuously generate logs. Keeping all logs indefinitely increases storage costs.
+
+64. CloudWatch automatically deletes log events after the configured retention period.
+Common retention periods
+Retention	Usage
+1 day	Temporary debugging
+7 days	Short-term troubleshooting
+30 days	General application monitoring
+90 days	Production monitoring
+365 days	Long-term operational records
+Never expire	Indefinite retention
+Retention is configured at the Log Group level.
+
+65. What is CloudWatch Logs Export?
+CloudWatch Logs Export allows you to export log data from CloudWatch Logs to an Amazon S3 bucket.
+
+Why is this useful?
+- Long-term log archival.
+- Compliance requirements.
+- Historical log analysis.
+- Centralized log storage.
+- Reducing long-term CloudWatch Logs storage costs.
+
+66. How to Export CloudWatch Logs to S3
+1. Create an S3 bucket.
+2. Configure the necessary S3 bucket permissions.
+3. Navigate to CloudWatch Logs.
+4. Select the required Log Group.
+5. Choose Export data to Amazon S3.
+6. Select the time range.
+7. Select the destination bucket and prefix.
+8. Start the export task.
+
+67. What is a Composite Alarm?
+A CloudWatch Composite Alarm combines multiple existing CloudWatch alarms using logical conditions such as:
+- AND
+- OR
+- NOT
+It helps identify complex production problems and reduce unnecessary notifications.
+
+Unlike a normal metric alarm, a composite alarm evaluates the states of other alarms rather than directly evaluating a metric.
+Real-time example
+Suppose your production application has two alarms:
+1. EC2 CPU utilization exceeds 80%.
+2. Application error count exceeds 50.
+You don't want to notify the DevOps team just because CPU temporarily increases.
+
+You want a notification only when both CPU utilization and application errors are high.
+
+You can create a Composite Alarm.
+
+68. Understanding AND, OR and NOT conditions
+A. AND condition
+Both alarms must be in ALARM.
+B. OR condition
+At least one alarm must be in ALARM.
+C. NOT condition
+NOT reverses a Boolean condition.
+
+69. Composite Alarm vs Metric Alarm
+Frequently asked interview question.
+Metric Alarm	Composite Alarm
+Monitors a metric or metric expression	Monitors other alarm states
+Evaluates metric thresholds	Evaluates logical conditions
+Can be based on CPU utilization	Can combine CPU and error alarms
+Can trigger actions	Can trigger actions
+Used for individual conditions	Used for complex conditions
+Example:
+- Metric Alarm: CPU utilization exceeds 80%.
+- Composite Alarm: CPU is high AND application errors are high.
+
+70. Important Composite Alarm features
+1. Multiple alarms
+
+You can combine multiple metric alarms into one composite alarm.
+
+2. Alarm rule
+
+Uses logical expressions to evaluate other alarms.
+
+3. Notification control
+
+You can reduce unnecessary notifications by notifying only when a meaningful combination of conditions occurs.
+
+4. Suppression
+
+Composite alarms support alarm actions suppression using a designated suppressor alarm.
+
+Example:
+
+During planned maintenance, you don't want unnecessary production notifications.
+
+You can configure a maintenance suppressor alarm to suppress composite alarm actions while maintenance is active.
+
+Note: Suppression controls alarm actions; it does not stop underlying metric collection or evaluation.
+
+71. What is Metric Math?
+CloudWatch Metric Math allows you to perform mathematical calculations using one or more CloudWatch metrics.
+
+Instead of monitoring individual metrics separately, you can combine them to create meaningful monitoring data.
+
+Example: Calculate CPU utilization across multiple EC2 instances or calculate an application's error percentage.
+2. Why do we need Metric Math?
+Imagine you have an application running on three EC2 instances.
+Instance	CPU utilization
+EC2-1	40%
+EC2-2	60%
+EC2-3	80%
+You want to calculate the average CPU utilization across all three instances.
+
+Metric Math can calculate:
+\[
+\frac{40+60+80}{3}=60\%
+\]
+
+72. What is Amazon EventBridge?
+Amazon EventBridge is a serverless event-routing service that connects AWS services, applications and external systems.
+
+It receives events, evaluates rules and routes matching events to targets.
+
+Simple explanation:
+
+CloudWatch monitors your AWS resources. EventBridge reacts to events and triggers actions based on rules.
+Why do we need EventBridge with CloudWatch?
+Consider a production environment:
+- EC2 instance changes state to stopped.
+- RDS database experiences an event.
+- CodePipeline deployment fails.
+- AWS backup job fails.
+You want to automatically respond to these events.
+
+EventBridge can capture matching events and trigger:
+- Lambda functions
+- SNS notifications
+- SQS queues
+- Step Functions
+- Systems Manager automation
+
+73. CloudWatch vs EventBridge
+CloudWatch	EventBridge
+Monitors metrics and logs	Routes events
+Creates alarms	Creates event rules
+Tracks CPU, memory and disk	Reacts to AWS service events
+Detects threshold violations	Matches event patterns
+Can trigger alarm actions	Can trigger event targets
+Important: CloudWatch Alarms can also send state-change events to EventBridge. They are complementary services.
+
+74. What is Amazon SNS?
+Amazon SNS (Simple Notification Service) is a fully managed messaging service used to send notifications to multiple subscribers.
+
+SNS stands for Simple Notification Service.
+
+In a DevOps environment, SNS is commonly integrated with CloudWatch Alarms to notify engineers when infrastructure or application metrics cross configured thresholds.
+
+75. Why do we integrate CloudWatch with SNS?
+Imagine your production EC2 instance has CPU utilization above 90%.
+
+Without notifications:
+- CloudWatch detects the high CPU.
+- The alarm changes to ALARM.
+- Nobody may know about the issue immediately.
+With SNS:
+- CloudWatch detects high CPU.
+- The alarm changes to ALARM.
+- SNS sends an email or message to the DevOps team.
+- The team investigates the issue.
+
+76. SNS components
+Component	Explanation
+Topic	Communication channel for notifications
+Publisher	Service sending a message
+Subscriber	Recipient of the message
+Subscription	Connects a subscriber to a topic
+Protocol	Delivery method, such as email or HTTPS
+Common SNS protocols
+- Email
+- SMS
+- HTTPS
+- AWS Lambda
+- Amazon SQS
+- Mobile push notifications
+
+77. Real-time DevOps integration
+Scenario: EC2 CPU utilization reaches 90%
+Workflow:
+1. EC2 publishes CPU utilization metrics to CloudWatch.
+2. CloudWatch evaluates the CPU alarm.
+3. CPU exceeds the configured threshold.
+4. Alarm changes from OK to ALARM.
+5. CloudWatch publishes a notification to SNS.
+6. SNS sends an email to the DevOps engineer.
+
+77. How to configure CloudWatch with SNS
+Step 1: Create an SNS topic
+1. Open AWS Console.
+2. Navigate to Amazon SNS.
+3. Select Topics.
+4. Click Create topic.
+5. Select Standard.
+6. Enter topic name: devops-alerts.
+7. Create the topic.
+Step 2: Create a subscription
+1. Open the devops-alerts topic.
+2. Click Create subscription.
+3. Select protocol: Email.
+4. Enter your email address.
+5. Create the subscription.
+6. Open your inbox and confirm the subscription.
+Important
+ An email subscription must be confirmed before SNS can deliver notifications to it.
+Step 3: Configure the CloudWatch alarm
+1. Open CloudWatch.
+2. Select Alarms.
+3. Select your CPU utilization alarm.
+4. Edit the alarm.
+5. Under notification actions, select the SNS topic.
+6. Choose devops-alerts.
+7. Save the alarm.
+Step 4: Test the notification
+Generate a test condition by using an appropriate test metric or controlled load in a non-production environment.
+When the alarm enters ALARM state, SNS sends a notification to the confirmed subscriber.
+
+78. What is AWS Lambda?
+AWS Lambda is a serverless compute service that executes code without requiring you to provision or manage servers.
+
+You upload your code, configure a trigger, and Lambda executes automatically when that trigger occurs.
+
+Example: When CloudWatch detects an EC2 CPU alarm, Lambda can automatically execute a recovery or notification workflow.
+
+79. Why integrate CloudWatch with Lambda?
+CloudWatch monitors your infrastructure, while Lambda can execute automated actions based on monitoring events.
+
+Common use cases:
+- Automatically restart an application service.
+- Send custom alerts to Slack or Microsoft Teams through an integration.
+- Stop unused EC2 instances.
+- Collect diagnostic information.
+- Trigger an automated remediation workflow.
+- Process CloudWatch log events.
+
+80. How does CloudWatch trigger Lambda?
+There are two common integration patterns.
+Method 1: CloudWatch Alarm → Lambda
+Example: EC2 CPU utilization exceeds 90%.
+Method 2: CloudWatch Logs → Lambda
+Example: Your application generates HTTP 500 errors.
+1. Application writes logs.
+2. CloudWatch Logs receives the logs.
+3. A subscription filter matches relevant log events.
+4. Lambda receives the matching log batches.
+5. Lambda processes the events and sends an alert.
+Important: A CloudWatch Logs subscription filter can send matching log events to Lambda. This is different from a CloudWatch Alarm invoking Lambda.
+
+81. IAM permissions required
+There are two important permission layers.
+Component	Required permission
+CloudWatch	Permission to invoke the Lambda function
+Lambda execution role	Permission to execute its AWS API operations
+Lambda calling SSM	ssm:SendCommand
+Lambda reading logs	Relevant CloudWatch Logs read permissions
+Interview point: Lambda execution permissions and Lambda invocation permissions are different.
+
+82. CloudWatch Logs and Lambda integration
+This matches log events containing the word ERROR.
+
+Lambda can receive these matching events and process them.
+
+For example, Lambda could:
+- Count error occurrences.
+- Extract application names.
+- Send notifications.
+- Store structured error information.
+Note that subscription filters deliver batches of log events, not individual plain-text messages.
+
+83. CloudWatch + Lambda vs CloudWatch + SNS
+CloudWatch + Lambda	CloudWatch + SNS
+Executes code	Sends notifications
+Supports automated remediation	Supports email/SMS delivery
+Can call AWS APIs	Can distribute messages
+Useful for automation	Useful for alerting
+In production, both can be used together.
+Example:
+CloudWatch Alarm → SNS → Email notification
+CloudWatch Alarm → Lambda → Automated recovery
+
+84. What is Cross-Account Monitoring?
+Cross-account monitoring allows you to monitor AWS resources belonging to multiple AWS accounts from a central monitoring account.
+In real-time companies, production, development and testing environments are often separated into different AWS accounts.
+Instead of logging into each account separately, DevOps engineers can monitor metrics, logs and dashboards centrally.
+
+85.Why do companies use Cross-Account Monitoring?
+Consider a company managing 20 AWS accounts.
+Each account has:
+- EC2 instances
+- RDS databases
+- Application Load Balancers
+- CloudWatch metrics
+- CloudWatch logs
+Monitoring each account individually becomes difficult.
+Cross-account observability provides centralized visibility.
+Benefits:
+1. Centralized monitoring.
+2. Easier troubleshooting.
+3. Reduced account switching.
+4. Centralized dashboards.
+5. Better visibility across environments.
+
+86. What is CloudWatch Cross-Account Observability?
+AWS CloudWatch provides a feature called Cross-Account Observability.
+It uses two important concepts:
+Component	Explanation
+Monitoring account	Central account used to monitor other accounts
+Source account	Account that shares monitoring telemetry
+Source accounts can share:
+- Metrics
+- Logs
+- Traces
+The monitoring account can access shared observability data without requiring engineers to log into every source account.
+
+87. How to configure Cross-Account Observability
+aws-observability.github.io
+Step 1: Choose the monitoring account
+Select one AWS account as the central monitoring account.
+Example: Production monitoring account.
+Step 2: Configure the monitoring account
+1. Open CloudWatch.
+2. Navigate to Settings.
+3. Select Configure under Monitoring account configuration.
+4. Create a sink.
+5. Configure the permitted source accounts or organization.
+Step 3: Configure source accounts
+1. Open CloudWatch in each source account.
+2. Navigate to Settings.
+3. Select Configure under Source account configuration.
+4. Associate the source account with the monitoring account's sink.
+5. Authorize the required sharing.
+Step 4: Verify
+Log into the monitoring account.
+Check:
+- Shared metrics.
+- Log groups.
+- Service maps and traces.
+- Cross-account dashboards.
+Important: Cross-account observability uses AWS Organizations or account-level authorization arrangements to control which source accounts can share data.
+
+88. What is Cross-Region Monitoring?
+Cross-region monitoring allows you to monitor AWS resources deployed in different AWS regions.
+Example:
+Region	Environment
+ap-south-1	Mumbai production
+us-east-1	US production
+eu-west-1	Europe production
+A centralized CloudWatch dashboard can display metrics from multiple regions.
+aws.amazon.com
+Real-time scenario
+Your company operates an application in:
+- Mumbai
+- Singapore
+- Virginia
+You want to compare CPU utilization, application errors and request counts across all three regions.
+CloudWatch dashboards support displaying metrics from multiple AWS regions.
+
+89. Cross-Account vs Cross-Region
+Feature	Cross-account	Cross-region
+Purpose	Monitor multiple AWS accounts	Monitor multiple AWS regions
+Example	Production and Dev accounts	Mumbai and Virginia
+Main challenge	Account authorization	Regional data availability
+Common solution	Cross-account observability	Multi-region dashboards
+You can also combine both approaches to monitor multiple accounts across multiple regions.
+
+90. Real-time DevOps interview scenario
+Question:
+Your organization has 10 AWS accounts across three regions. The DevOps team wants one centralized dashboard. How will you implement it?
+Answer:
+1. Create a dedicated monitoring AWS account.
+2. Enable CloudWatch Cross-Account Observability.
+3. Configure source accounts to share telemetry.
+4. Configure the required account authorization.
+5. Create centralized CloudWatch dashboards.
+6. Add metrics from the required accounts and regions.
+7. Configure alarms and notification workflows.
+8. Apply IAM permissions to control monitoring access.
+
+91. Scenario 1: CloudWatch Agent stopped sending metrics
+Interviewer: Your EC2 instance is running, but CloudWatch has stopped receiving memory and disk metrics. How do you troubleshoot?
+Answer
+First, I would verify whether the CloudWatch Agent is running on the EC2 instance.
+Step 1: Check agent status
+sudo /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl \
+-a status
+Step 2: Check agent service
+sudo systemctl status amazon-cloudwatch-agent
+Step 3: Check agent logs
+sudo tail -100 /opt/aws/amazon-cloudwatch-agent/logs/amazon-cloudwatch-agent.log
+I would check for:
+- Agent stopped or crashed.
+- Invalid configuration.
+- IAM permission errors.
+- Network connectivity issues.
+- Incorrect metric configuration.
+Step 4: Verify IAM role
+Check whether the EC2 instance has an IAM role with the necessary CloudWatch permissions, commonly provided by CloudWatchAgentServerPolicy.
+Step 5: Restart the agent
+sudo systemctl restart amazon-cloudwatch-agent
+Step 6: Verify metrics
+Open CloudWatch → Metrics → CWAgent and check whether memory and disk metrics are appearing.
+Interview conclusion: I would identify whether the issue is related to the agent, configuration, IAM permissions or network connectivity, fix the root cause and verify that metrics are being published again.
+
+92. Scenario 2: EC2 memory metrics missing
+Interviewer: You can see EC2 CPU utilization in CloudWatch, but memory utilization is missing. Why?
+Answer
+EC2 does not publish memory utilization as a default CloudWatch metric.
+We need to install and configure the CloudWatch Agent to collect operating-system memory metrics.
+Step 1: Check agent status
+sudo systemctl status amazon-cloudwatch-agent
+Step 2: Verify memory configuration
+Example:
+{
+  "metrics": {
+    "metrics_collected": {
+      "mem": {
+        "measurement": [
+          "mem_used_percent"
+        ],
+        "metrics_collection_interval": 60
+      }
+    }
+  }
+}
+Step 3: Verify agent configuration
+sudo /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl \
+-a status
+Step 4: Check IAM permissions
+Verify the instance profile has the necessary permissions to publish metrics.
+Step 5: Restart the agent
+sudo systemctl restart amazon-cloudwatch-agent
+Step 6: Verify CloudWatch
+Navigate to:
+CloudWatch → Metrics → CWAgent → InstanceId.
+Look for:
+mem_used_percent
+Interview conclusion: Memory metrics are not available by default in EC2. I would configure CloudWatch Agent, verify IAM permissions and check the CWAgent namespace.
+
+93.Scenario 3: Disk utilization reaches 95%
+Interviewer: Your production EC2 disk utilization reaches 95%. What will you do?
+Answer
+First, I would identify which filesystem is consuming the disk space.
+Step 1: Check disk utilization
+df -h
+Step 2: Identify large directories
+sudo du -sh /*
+For a particular directory:
+sudo du -ah /var | sort -rh | head -20
+Step 3: Identify large files
+sudo find /var -type f -size +500M
+Step 4: Check log files
+sudo du -sh /var/log/*
+Step 5: Identify deleted files still held open
+sudo lsof +L1
+A deleted file can continue consuming disk space while a process still has it open.
+Step 6: Resolve the issue
+Depending on the root cause:
+- Rotate or compress logs.
+- Remove confirmed unnecessary temporary files.
+- Clean package caches where appropriate.
+- Fix applications generating excessive logs.
+- Expand the EBS volume if additional capacity is required.
+Step 7: Verify
+df -h
+Then verify that CloudWatch disk utilization decreases.
+Interview conclusion: I would identify the filesystem and largest consumers first. I would never blindly delete production files. If the disk capacity is genuinely insufficient, I would expand the EBS volume and filesystem.
+
+94. Scenario 4: CloudWatch Alarm stuck in INSUFFICIENT_DATA
+Interviewer: Your CloudWatch alarm remains in INSUFFICIENT_DATA. What could be the reason?
+Answer
+INSUFFICIENT_DATA means CloudWatch does not currently have enough data to determine whether the alarm is OK or ALARM.
+Possible reasons:
+1. Metric is not being published.
+2. CloudWatch Agent stopped.
+3. Incorrect metric name or namespace.
+4. Wrong dimensions.
+5. Newly created metric has no datapoints yet.
+6. Incorrect period or evaluation configuration.
+7. Missing data is configured to remain insufficient.
+Step 1: Check alarm details
+Navigate to:
+CloudWatch → Alarms → Select alarm → History.
+Step 2: Verify metric
+Open Metrics and confirm that the selected metric is receiving data.
+Step 3: Check agent
+sudo systemctl status amazon-cloudwatch-agent
+Step 4: Check missing data configuration
+CloudWatch alarm missing-data options include:
+- missing
+- notBreaching
+- breaching
+- ignore
+Step 5: Correct the issue
+Fix the metric publishing problem, verify dimensions and adjust missing-data handling based on the monitoring requirement.
+Interview conclusion:
+I would first verify metric availability and alarm configuration. I would not simply change missing data to notBreaching because that could hide a real monitoring failure.
+
+95.Scenario 5: CloudWatch Alarm not triggering
+Interviewer: CPU utilization reaches 95%, but your CloudWatch alarm is still in OK state. How do you troubleshoot?
+Answer
+I would check whether the alarm is monitoring the correct metric and whether its evaluation conditions are satisfied.
+Step 1: Verify the selected metric
+Check:
+- Namespace: AWS/EC2
+- Metric: CPUUtilization
+- Correct InstanceId dimension
+- Correct AWS Region
+Step 2: Check alarm threshold
+Example configuration:
+Metric: CPUUtilization
+Threshold: GreaterThanThreshold
+Threshold value: 80%
+Period: 300 seconds
+Evaluation periods: 2
+Datapoints to alarm: 2
+This configuration requires two consecutive breaching datapoints over the configured evaluation periods.
+Step 3: Check metric statistics
+Verify whether the alarm uses Average, Maximum or another statistic.
+For example, a short CPU spike might appear in Maximum but not push Average above the threshold.
+Step 4: Check alarm history
+Navigate to:
+CloudWatch → Alarms → History.
+Review why the alarm did not change state.
+Step 5: Check missing data and evaluation settings
+Verify the period, evaluation periods, datapoints-to-alarm and missing-data treatment.
+Interview conclusion:
+I would verify the metric, dimensions, statistic, threshold and evaluation periods before changing the alarm configuration.
+
+96. Scenario 6: SNS notification not received
+Interviewer: CloudWatch alarm entered ALARM state, but the DevOps team did not receive an email. How do you troubleshoot?
+Answer
+I would verify the complete notification flow from CloudWatch Alarm to SNS.
+Step 1: Check alarm actions
+Navigate to:
+CloudWatch → Alarms → Select alarm → Actions.
+Verify that the correct SNS topic is configured and alarm actions are enabled.
+Step 2: Check SNS subscription
+aws sns list-subscriptions-by-topic \
+--topic-arn <SNS_TOPIC_ARN>
+Verify that the email subscription status is:
+Confirmed
+Step 3: Publish a test message
+aws sns publish \
+--topic-arn <SNS_TOPIC_ARN> \
+--message "Testing SNS notification"
+Step 4: Check email
+Check:
+- Inbox.
+- Spam folder.
+- Junk folder.
+- Email subscription confirmation.
+Step 5: Check delivery logs
+If SNS delivery status logging is enabled, inspect the delivery status logs for failures.
+Interview conclusion:
+I would isolate whether the failure is in CloudWatch alarm actions, SNS subscription configuration or email delivery.
+
+97. Scenario 7: Application logs not appearing in CloudWatch
+Interviewer: Your application is running on EC2, but application logs are not appearing in CloudWatch Logs. What will you do?
+Answer
+I would verify the application log generation and the CloudWatch Agent log collection configuration.
+Step 1: Check whether application logs exist locally
+sudo ls -lh /var/log/myapp/
+sudo tail -50 /var/log/myapp/application.log
+Step 2: Check CloudWatch Agent status
+sudo systemctl status amazon-cloudwatch-agent
+Step 3: Verify log configuration
+Step 4: Check IAM permissions
+Verify that the EC2 instance role has permissions to create log streams and publish log events.
+Common permissions include:
+- logs:CreateLogGroup
+- logs:CreateLogStream
+- logs:PutLogEvents
+- logs:DescribeLogStreams
+Step 5: Check agent logs
+sudo tail -100 \
+/opt/aws/amazon-cloudwatch-agent/logs/amazon-cloudwatch-agent.log
+Step 6: Restart the agent
+sudo systemctl restart amazon-cloudwatch-agent
+Interview conclusion:
+I would verify local log generation, file path configuration, agent status, IAM permissions and network connectivity.
+
+98. Scenario 8: CloudWatch Logs Insights query returns no results
+Interviewer: You execute a Logs Insights query, but no results are returned. What could be the reason?
+Answer
+I would check the selected log groups, time range and query syntax.
+Step 1: Verify log group
+Make sure the correct log group is selected.
+Step 2: Check time range
+For example, if logs were generated two hours ago, but the query searches only the last 15 minutes, no results will appear.
+Step 3: Run a basic query
+fields @timestamp, @message
+| sort @timestamp desc
+| limit 20
+Step 4: Search for errors
+fields @timestamp, @message
+| filter @message like /ERROR/
+| sort @timestamp desc
+| limit 50
+Step 5: Verify ingestion
+Check whether logs are actually arriving in the selected log group.
+Step 6: Check query syntax
+Verify field names, filter expressions and parsing logic.
+Interview conclusion: I would first validate the log group and time range, then execute a basic query before introducing complex filters.
+
+99. Scenario 9: ALB target response time suddenly increases
+Interviewer: Your application is running behind an Application Load Balancer. Suddenly, response time increases. How do you investigate?
+Answer
+I would use CloudWatch metrics to identify whether the problem is related to the load balancer, application instances or backend dependencies.
+Step 1: Check ALB metrics
+Navigate to:
+CloudWatch → Metrics → AWS/ApplicationELB.
+Important metrics:
+Metric	Purpose
+TargetResponseTime	Time taken by the target to respond
+RequestCount	Number of requests
+HTTPCode_Target_5XX_Count	Backend server errors
+HTTPCode_ELB_5XX_Count	Load balancer-generated 5XX errors
+HealthyHostCount	Number of healthy targets
+UnHealthyHostCount	Number of unhealthy targets
+TargetConnectionErrorCount	Connection errors to targets
+Step 2: Check EC2 performance
+top
+free -h
+df -h
+Check CPU, memory, disk and process utilization.
+Step 3: Check application logs
+Use CloudWatch Logs Insights:
+fields @timestamp, @message
+| filter @message like /timeout|ERROR/
+| sort @timestamp desc
+| limit 50
+Step 4: Check backend dependencies
+Investigate:
+- RDS query performance.
+- Database connection pool exhaustion.
+- Network connectivity.
+- External API response times.
+Step 5: Check scaling
+Verify whether the Auto Scaling Group has sufficient healthy instances to handle traffic.
+Interview conclusion:
+I would correlate ALB latency, target health, EC2 metrics, application logs and database performance to identify the actual bottleneck.
+
+99. Scenario 10: RDS CPU utilization reaches 95%
+Interviewer: Your production RDS CPU utilization suddenly reaches 95%. What will you do?
+Answer
+I would investigate whether the high CPU is caused by expensive queries, increased traffic or insufficient database capacity.
+Step 1: Check RDS metrics
+Navigate to:
+CloudWatch → Metrics → RDS.
+Important metrics:
+Metric	Purpose
+CPUUtilization	Database CPU usage
+DatabaseConnections	Active database connections
+FreeableMemory	Available memory
+FreeStorageSpace	Available storage
+ReadIOPS	Read operations per second
+WriteIOPS	Write operations per second
+ReadLatency	Read latency
+WriteLatency	Write latency
+Step 2: Check Performance Insights / Database Insights
+Investigate:
+- Expensive SQL queries.
+- High database load.
+- Lock contention.
+- Connection bottlenecks.
+Step 3: Check active queries
+For PostgreSQL, for example:
+SELECT
+    pid,
+    state,
+    query,
+    query_start
+FROM pg_stat_activity
+WHERE state = 'active';
+Step 4: Investigate application changes
+Check whether:
+- Traffic increased.
+- A new deployment introduced inefficient queries.
+- Connection pooling is misconfigured.
+- Background jobs are consuming excessive database resources.
+Step 5: Resolve
+Depending on the cause:
+- Optimize SQL queries.
+- Add appropriate indexes after reviewing query plans.
+- Fix connection pooling.
+- Scale the database instance if capacity is insufficient.
+- Consider read replicas for suitable read-heavy workloads.
+Interview conclusion: I would identify the database workload and expensive queries before scaling the RDS instance. Increasing instance size without investigating the cause may only temporarily hide the issue.
+
+100. Scenario 11: ECS container keeps restarting
+Interviewer: Your ECS application container keeps restarting. How do you troubleshoot?
+Answer
+I would first identify why the container is stopping and whether ECS is repeatedly replacing it.
+Step 1: Check ECS service events
+Navigate to:
+ECS → Clusters → Services → Events.
+Look for:
+- Essential container exited.
+- Failed health checks.
+- Insufficient CPU or memory.
+- Image pull failures.
+- Task startup failures.
+Step 2: Check stopped task reason
+Navigate to:
+ECS → Cluster → Tasks → Stopped tasks.
+Check:
+- Stop code.
+- Stopped reason.
+- Container exit code.
+- Container reason.
+Step 3: Check CloudWatch Logs
+If the task uses the awslogs log driver, inspect the configured log group.
+Example:
+/aws/ecs/production
+Look for application exceptions and startup failures.
+Step 4: Check container resources
+Verify CPU and memory allocation.
+Example:
+{
+  "cpu": 512,
+  "memory": 1024
+}
+These are example task-level resource values, not universal requirements.
+Step 5: Check health checks
+Verify container health checks and ALB target group health checks.
+Step 6: Resolve
+Depending on the root cause:
+- Fix application exceptions.
+- Increase CPU or memory allocation.
+- Correct container health checks.
+- Fix image or configuration issues.
+- Verify environment variables and secrets.
+Interview conclusion: I would investigate ECS service events, stopped task reasons, container logs and resource utilization to identify why the container repeatedly exits.
+
+100. Scenario 12: Kubernetes pod crashes and logs are missing
+Interviewer: Your Kubernetes pod keeps crashing, and you cannot see application logs in CloudWatch. What will you do?
+Answer
+I would investigate the pod failure first and then verify the Kubernetes logging integration.
+Step 1: Check pod status
+kubectl get pods -n production
+Step 2: Describe the pod
+kubectl describe pod <pod-name> -n production
+Check:
+- CrashLoopBackOff.
+- OOMKilled.
+- ImagePullBackOff.
+- Failed scheduling.
+- Liveness probe failures.
+Step 3: Check current logs
+kubectl logs <pod-name> -n production
+Step 4: Check previous container logs
+If the container restarted:
+kubectl logs <pod-name> \
+-n production \
+--previous
+This is particularly important because the previous container may contain the actual error.
+Step 5: Check CloudWatch integration
+If using Amazon EKS with CloudWatch Container Insights, verify:
+- CloudWatch Observability add-on or Fluent Bit configuration.
+- Logging agent pods.
+- IAM permissions.
+- CloudWatch log group configuration.
+- Network connectivity.
+Check logging agent pods:
+kubectl get pods -n amazon-cloudwatch
+Step 6: Check agent logs
+kubectl logs <logging-agent-pod> \
+-n amazon-cloudwatch
+Step 7: Resolve
+Depending on the root cause:
+- Fix application errors.
+- Increase container memory if OOMKilled.
+- Correct probes.
+- Fix logging agent configuration.
+- Correct IAM permissions.
+Interview conclusion: I would use Kubernetes commands to identify the pod failure, check previous container logs and verify the CloudWatch logging agent.
+
+101. Scenario 13: CloudWatch monitoring costs suddenly increase
+Interviewer: Your AWS CloudWatch bill suddenly increases by 50%. How do you investigate?
+Answer
+I would use AWS Cost Explorer to identify which CloudWatch usage category caused the increase.
+Step 1: Open AWS Cost Explorer
+Filter:
+Service: Amazon CloudWatch
+Compare current and previous billing periods.
+Step 2: Identify expensive components
+Check:
+- CloudWatch Logs ingestion.
+- Log storage.
+- Custom metrics.
+- High-resolution metrics.
+- Logs Insights queries.
+- Alarms.
+- Synthetics canaries.
+Step 3: Investigate log ingestion
+Check whether an application deployment introduced excessive DEBUG logs.
+Step 4: Check custom metrics
+Identify unnecessary metric dimensions creating excessive time series.
+Step 5: Review retention
+aws logs describe-log-groups \
+--query 'logGroups[*].[logGroupName,retentionInDays]'
+Identify log groups without appropriate retention policies.
+Step 6: Optimize
+- Reduce unnecessary log ingestion.
+- Configure appropriate retention.
+- Remove unused metrics.
+- Optimize Logs Insights queries.
+- Review high-resolution metric usage.
+- Review unnecessary alarms and canary executions.
+Interview conclusion: I would identify the exact usage category responsible for the increase before making changes. I would optimize unnecessary monitoring without compromising production visibility.
+
+102. Scenario 14: Application returns HTTP 500 errors
+Interviewer: Your production application suddenly starts returning HTTP 500 errors. How do you troubleshoot using CloudWatch?
+Answer
+HTTP 500 indicates an internal server error. I would investigate application logs, infrastructure metrics and backend dependencies.
+Step 1: Check ALB metrics
+Navigate to:
+CloudWatch → Metrics → AWS/ApplicationELB.
+Check:
+- HTTPCode_Target_5XX_Count
+- HTTPCode_ELB_5XX_Count
+- RequestCount
+- TargetResponseTime
+- HealthyHostCount
+Step 2: Check application logs
+Open CloudWatch Logs Insights.
+Execute:
+fields @timestamp, @message
+| filter @message like /500|Internal Server Error/
+| sort @timestamp desc
+| limit 100
+Step 3: Identify exceptions
+Search for:
+fields @timestamp, @message
+| filter @message like /Exception|SQLException|NullPointerException/
+| sort @timestamp desc
+| limit 50
+Step 4: Check infrastructure
+On EC2, investigate:
+top
+free -h
+df -h
+Step 5: Check database
+Investigate:
+- Database connections.
+- Query failures.
+- CPU utilization.
+- Database availability.
+Step 6: Check recent deployments
+If the issue started after a deployment:
+- Review deployment logs.
+- Compare the previous and current application versions.
+- Check configuration changes.
+- Roll back if the deployment is confirmed as the cause and rollback is the safest recovery action.
+Interview conclusion:
+I would correlate the HTTP 5XX metrics with application logs, infrastructure health, database performance and recent deployments to identify the root cause.
+
+103. Scenario 15: Production application latency increases
+Interviewer: Users report that your production application has become slow. How do you investigate?
+Answer
+I would investigate latency across the complete application architecture instead of assuming the EC2 instance is the problem.
+Step 1: Check ALB latency
+CloudWatch → Metrics → AWS/ApplicationELB.
+Check:
+TargetResponseTime
+RequestCount
+HealthyHostCount
+Step 2: Check EC2 performance
+top
+free -h
+iostat -xz 1
+df -h
+Check CPU, memory, disk I/O and storage utilization.
+Step 3: Check application logs
+Use Logs Insights:
+fields @timestamp, @message
+| filter @message like /timeout|slow|ERROR/
+| sort @timestamp desc
+| limit 100
+Step 4: Check RDS performance
+Investigate:
+- CPU utilization.
+- Database connections.
+- Read/write latency.
+- Slow queries.
+- Lock contention.
+Step 5: Check distributed tracing
+Use AWS X-Ray or supported application tracing instrumentation to identify which service or dependency is consuming the most request time.
+Step 6: Check infrastructure scaling
+Verify:
+- EC2 instance count.
+- Auto Scaling activities.
+- ALB healthy targets.
+- ECS or EKS resource utilization, if applicable.
+Step 7: Resolve the bottleneck
+Depending on findings:
+- Optimize slow database queries.
+- Increase application capacity.
+- Fix connection pool exhaustion.
+- Resolve external API timeouts.
+- Scale infrastructure.
+- Roll back problematic deployments.
+Interview conclusion:
+I would correlate ALB latency, EC2 metrics, application logs, database performance and distributed traces to identify the bottleneck before applying a fix.
+
+

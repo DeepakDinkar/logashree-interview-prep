@@ -231,7 +231,7 @@ io1	            Previous generation provisioned IOPS SSD	I/O-intensive workloads
 st1	            Throughput-optimized HDD	    Big data, sequential workloads
 sc1	            Cold HDD	                    Infrequently accessed data
 
-15. Feature               EBS	                            Instance Store
+15. Feature        EBS	           Instance Store
 Storage	     Network-attached block storage	             Physically attached host storage
 Persistence  Persists independently of instance lifecycle Ephemeral
 Stop/start	 Data persists	                      Data does not persist through stop/start
@@ -254,8 +254,8 @@ Important points:
 17. EBS vs EFS vs S3
 Another frequently asked interview question.
 Feature	           EBS	               EFS	                 S3
-Storage type	 Block	               File	Object
-Access	         Attached to EC2	   Shared filesystem	API/HTTP
+Storage type	 Block	               File	                  Object
+Access	      Attached to EC2	   Shared filesystem	    API/HTTP
 Typical usage	 OS and database disks Shared application files	Backups, images, objects
 Multi-instance access-Generally one instance at a time for standard volumes-Multiple instances	Multiple clients
 Note: EBS Multi-Attach supports certain Provisioned IOPS volumes with compatible EC2 instances, but it has specific restrictions.

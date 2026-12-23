@@ -749,56 +749,44 @@ Insufficient capacity	                    EC2 quotas and AZ availability
 User Data failure	                        EC2 system logs and cloud-init logs
 Unexpected termination	                    ASG Activity History and CloudTrail
 
-
-
-
-
 4. Interview Questions 
 Q1. What is AWS Auto Scaling?
-
 AWS Auto Scaling automatically adjusts compute capacity based on application demand to maintain performance, availability and cost efficiency.
 
 Q2. What is an Auto Scaling Group?
-
 An Auto Scaling Group is a collection of EC2 instances managed as a group. It maintains the desired capacity and replaces unhealthy instances.
 
 Q3. Difference between Launch Template and Auto Scaling Group?
 - Launch Template defines the EC2 instance configuration.
 - Auto Scaling Group manages the number, placement and lifecycle of EC2 instances.
+
 Q4. What are minimum, desired and maximum capacities?
 - Minimum: Minimum number of instances to maintain.
 - Desired: Target number of instances.
 - Maximum: Maximum number of instances permitted.
-Q5. What happens when an EC2 instance becomes unhealthy?
 
+Q5. What happens when an EC2 instance becomes unhealthy?
 Auto Scaling detects the unhealthy instance through configured health checks, terminates or replaces it, and attempts to maintain the desired capacity.
 
 Q1. What happens if an EC2 instance inside ASG is manually terminated?
-
 ASG detects that the number of instances is below desired capacity and launches a replacement.
 
 Q2. Can ASG work without a Load Balancer?
-
 Yes. A Load Balancer is optional. ASG can manage EC2 instances independently.
 
 Q3. What is the difference between minimum and desired capacity?
-
 Minimum is the lower capacity limit. Desired is the target number of instances ASG attempts to maintain.
 
 Q4. What happens when desired capacity is greater than maximum capacity?
-
 AWS validates capacity settings; desired capacity cannot exceed maximum capacity.
 
 Q5. Why do we use multiple Availability Zones?
-
 To improve availability and reduce the impact of an Availability Zone failure.
 
 Q6. What happens when an instance fails an ELB health check?
-
 When ELB health checks are enabled for ASG, the unhealthy instance can be replaced.
 
 Q1. Does CloudWatch automatically scale EC2 instances?
-
 No. CloudWatch collects metrics and evaluates alarms. Auto Scaling policies control the scaling actions.
 
 Q2. What is the difference between CloudWatch Metrics and CloudWatch Alarms?
