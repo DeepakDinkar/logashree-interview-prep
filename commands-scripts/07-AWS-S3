@@ -1,0 +1,3352 @@
+1. What is Amazon S3?
+Amazon S3 (Simple Storage Service) is an object storage service provided by AWS.
+
+It allows us to store and retrieve any amount of data from anywhere over the internet or through AWS services.
+
+Examples of data stored in S3:
+- Images and videos
+- Application logs
+- Database backups
+- Static website files
+- Application deployment packages
+- Documents and reports
+- Terraform state files
+
+2. How does S3 work?
+S3 uses three important concepts:
+1. Bucket: A logical container used to store objects.
+2. Object: The actual file stored inside the bucket.
+3. Key: The unique identifier or name used to identify an object within a bucket.
+
+3. Important S3 characteristics
+Feature	Explanation
+Storage type	Object storage
+Scalability	Virtually unlimited
+Durability	99.999999999% (11 nines) for S3 Standard
+Availability	99.99% for S3 Standard
+Access	AWS Console, CLI, SDK, API
+Security	IAM, bucket policies, encryption
+Pricing	Storage, requests, transfer and other applicable charges
+
+4. S3 architecture
+Its main components are:
+1. AWS Account
+2. AWS Region
+3. S3 Bucket
+4. S3 Object
+5. Object Key
+6. Metadata
+7. Version ID
+8. Storage Class
+How the architecture works
+Consider a company storing application images in S3.
+The bucket is created in a specific AWS Region. Objects are stored inside that bucket.
+S3 automatically manages the underlying storage infrastructure.
+
+5. What is an S3 Bucket?
+An S3 bucket is a container used to store objects.
+This command creates an S3 bucket in the Mumbai region.
+
+Important bucket properties:
+- Bucket names must be globally unique within an AWS partition.
+- A bucket belongs to a specific AWS Region.
+- Buckets can contain unlimited objects.
+- Bucket names cannot be changed after creation.
+- A bucket can have access policies, versioning, encryption and lifecycle configurations.
+
+6. What is an S3 Object?
+An object is the actual data stored in an S3 bucket.
+
+An object consists of:
+Component	Explanation
+Key	Object's unique identifier
+Value	Actual file data
+Metadata	Information about the object
+Version ID	Identifies a particular version
+Storage class	Determines storage tier
+
+7. What is an Object Key?
+An object key is the complete name used to identify an object inside an S3 bucket.
+
+8. What is S3 Metadata?
+Metadata is information about an object.
+
+There are two main types.
+
+System-defined metadata
+
+Examples:
+- Content-Type
+- Content-Length
+- Last-Modified
+- ETag
+User-defined metadata
+
+Custom information added by users.
+
+9. What is Version ID?
+Version ID uniquely identifies a particular version of an object when bucket versioning is enabled.
+If someone uploads a new profile.png, S3 maintains the previous versions instead of simply overwriting the existing object.
+
+This helps recover accidentally overwritten or deleted data.
+
+Note: Versioning is disabled by default for new buckets.
+
+10. What are S3 Storage Classes?
+S3 offers different storage classes based on access frequency, availability and retrieval requirements.
+Storage class	Use case
+S3 Standard	Frequently accessed data
+S3 Intelligent-Tiering	Unknown or changing access patterns
+S3 Standard-IA	Infrequently accessed data
+S3 One Zone-IA	Infrequently accessed, recreatable data
+S3 Glacier Instant Retrieval	Archive data requiring milliseconds retrieval
+S3 Glacier Flexible Retrieval	Archive data with flexible retrieval time
+S3 Glacier Deep Archive	Long-term archival
+
+11. Configure bucket versioning
+Versioning allows us to maintain multiple versions of an object.
+Configure default encryption
+S3 supports server-side encryption.
+Configure Block Public Access
+For a private production bucket:
+
+12. Why does AWS provide different storage classes?
+Consider a production application that stores:
+- User profile images accessed every day.
+- Application logs accessed occasionally.
+- Database backups accessed once every six months.
+- Compliance records retained for 7 years.
+Storing everything in S3 Standard may not be cost-efficient.
+
+AWS provides different storage classes to optimize storage costs based on access patterns.
+
+13. Types of S3 Storage Classes
+S3 Standard
+S3 Standard is designed for frequently accessed data.
+
+Features:
+- High availability.
+- 99.999999999% durability.
+- 99.99% availability SLA.
+- Data stored across multiple Availability Zones.
+- Millisecond access.
+
+14. S3 Intelligent-Tiering
+Intelligent-Tiering automatically moves objects between access tiers based on access patterns.
+Features:
+- Automatically optimizes storage costs.
+- No retrieval charges for the frequent, infrequent and archive instant access tiers.
+- Small monthly monitoring and automation fee.
+- Optional asynchronous archive tiers.
+
+15. S3 Standard-IA (Infrequent Access)
+Designed for data that is accessed less frequently but needs rapid retrieval when required.
+
+Features:
+- Lower storage cost than S3 Standard.
+- Millisecond retrieval.
+- Minimum storage duration: 30 days.
+- Minimum billable object size: 128 KB.
+- Retrieval charges apply.
+- Data stored across multiple Availability Zones.
+
+16. S3 One Zone-IA
+Designed for infrequently accessed data that does not require multi-AZ storage resilience.
+
+Features:
+- Data stored in one Availability Zone.
+- Lower storage cost than Standard-IA.
+- Millisecond retrieval.
+- Minimum storage duration: 30 days.
+- Minimum billable object size: 128 KB.
+- Retrieval charges apply.
+
+17. S3 Glacier Instant Retrieval
+Designed for archival data that is rarely accessed but needs immediate retrieval when required.
+
+Features:
+- Millisecond retrieval.
+- Lower storage cost than Standard-IA.
+- Minimum storage duration: 90 days.
+- Minimum billable object size: 128 KB.
+- Retrieval charges apply.
+
+18. S3 Glacier Flexible Retrieval
+Designed for archival data where retrieval can take minutes to hours.
+
+Features:
+- Lower storage costs.
+- Minimum storage duration: 90 days.
+- Multiple retrieval options.
+- Retrieval time depends on the selected retrieval tier.
+
+19. S3 Glacier Deep Archive
+Designed for long-term data retention.
+
+Features:
+- Very low storage cost.
+- Minimum storage duration: 180 days.
+- Standard retrieval typically within 12 hours.
+- Bulk retrieval typically within 48 hours.
+- Suitable for long-term compliance and archival.
+
+20. S3 Lifecycle Management
+Lifecycle policies automatically transition objects between storage classes or expire them after a defined period. This reduces storage costs by automatically moving older data to cheaper storage classes.
+
+21. What is S3 Durability?
+Durability refers to the probability that data will remain intact and not be lost over time.
+
+Amazon S3 Standard provides 99.999999999% durability (11 nines).
+
+This means AWS is designed to protect stored objects against data loss.
+
+22. What is S3 Availability?
+Availability refers to how often your stored data is accessible when you request it.
+
+S3 Standard provides:
+- 99.99% availability.
+- Data stored across multiple Availability Zones.
+- Designed for frequently accessed data.
+Durability vs Availability
+Durability	Availability
+Data is not lost	Data is accessible
+Protects data integrity	Protects service accessibility
+Measured over time	Measured as uptime
+S3 Standard: 11 nines	S3 Standard: 99.99%
+
+23. How does S3 achieve high durability?
+S3 automatically stores data redundantly across multiple devices and facilities.
+
+For S3 Standard, data is stored across a minimum of three Availability Zones within the selected AWS Region.
+
+24. What happens if an Availability Zone fails?
+Consider a company storing application files in S3 Standard.
+S3 Standard automatically stores objects redundantly across multiple Availability Zones. If one Availability Zone becomes unavailable, S3 is designed to continue serving objects using the remaining infrastructure.
+
+25. What is S3 Consistency Model?
+Amazon S3 provides strong read-after-write consistency for object operations.
+
+This means that after a successful write or delete operation, subsequent reads and listings reflect the latest change.
+
+S3 supports strong consistency for:
+- PUT operations.
+- DELETE operations.
+- GET operations.
+- HEAD operations.
+- LIST operations.
+- Object metadata updates.
+
+26. Strong consistency vs eventual consistency
+This is a common interview question.
+Strong consistency	Eventual consistency
+Latest successful write is immediately visible	Updates may take time to become visible
+No waiting for propagation before reading	Reads can temporarily return stale data
+Current S3 object operations support it	Historical S3 behavior
+Important: Amazon S3 moved to strong read-after-write consistency in December 2020. Do not describe modern S3 as eventually consistent.
+
+27. Does S3 replication happen immediately?
+S3 replication is different from S3's consistency model.
+
+For example, Cross-Region Replication copies objects from one bucket to another Region.
+
+Replication is asynchronous.
+
+28. Understanding S3 access control
+Consider this production scenario:
+
+Your company has an S3 bucket named company-prod-storage.
+- Developers need to upload application files.
+- Application servers need to download files.
+- External users should not access the bucket.
+- DevOps administrators need full management access.
+We implement access control using IAM policies, bucket policies and public-access restrictions.
+
+29. IAM Policies for S3
+An IAM policy defines what an IAM user, group or role can do on AWS resources.
+
+For example, suppose an EC2 instance needs permission to upload application logs to S3.
+
+We attach an IAM role to the EC2 instance and assign an appropriate IAM policy.
+Example: S3 read-only IAM policy
+
+30. Important interview concept:
+
+ListBucket uses the bucket ARN, whereas GetObject and PutObject use the object ARN.
+Permission	Action	Resource
+List bucket	s3:ListBucket	bucket-name
+Upload object	s3:PutObject	bucket-name/*
+Download object	s3:GetObject	bucket-name/*
+Delete object	s3:DeleteObject	bucket-name/*
+
+31. S3 Bucket Policies
+A bucket policy is a resource-based policy attached directly to an S3 bucket.
+
+It defines which principals can access the bucket and what actions they can perform.
+Example: Allow a specific IAM role to access S3
+Suppose your EC2 application uses the IAM role ProductionEC2Role.
+
+We want to allow this role to read and upload objects.
+
+Bucket policy:
+{
+  "Version": "2012-10-17",
+  "Statement": [
+
+32. Access Control Lists (ACLs)
+ACLs are an older S3 access-control mechanism.
+
+They provide basic permissions to other AWS accounts or predefined groups.
+
+Common ACL permissions:
+ACL permission	Explanation
+READ	Read object or list bucket
+WRITE	Write objects or delete objects, depending on resource
+READ_ACP	Read ACL permissions
+WRITE_ACP	Modify ACL permissions
+FULL_CONTROL	Full ACL-based control
+
+33. S3 Block Public Access
+This feature helps prevent accidental public exposure of S3 data.
+
+There are four important settings.
+Setting	Explanation
+BlockPublicAcls	Blocks new public ACLs
+IgnorePublicAcls	Ignores public ACL permissions
+BlockPublicPolicy	Blocks new public bucket policies that grant public access
+RestrictPublicBuckets	Restricts public and cross-account access to buckets with public policies
+
+34. AWS S3 Encryption
+S3 encryption protects data stored inside an S3 bucket from unauthorized access.
+
+In production environments, companies store sensitive information such as:
+- Customer details
+- Database backups
+- Application logs
+- Financial records
+- Documents and reports
+- Application configuration files
+Encryption ensures that even if someone gains access to the underlying stored data, they cannot read it without the required decryption permissions.
+
+35. Types of S3 Encryption
+Amazon S3 supports two major encryption approaches:
+1. Server-Side Encryption (SSE)
+
+AWS encrypts the object after receiving it and decrypts it when an authorized user retrieves it.
+- SSE-S3
+- SSE-KMS
+- SSE-C
+2. Client-Side Encryption
+
+The application encrypts data before uploading it to S3. The application manages the encryption and decryption process.
+
+36. SSE-S3 (Server-Side Encryption with S3 Managed Keys)
+SSE-S3 uses encryption keys managed by Amazon S3.
+
+AWS automatically handles:
+- Encryption
+- Key management
+- Key rotation
+- Decryption
+SSE-S3 uses AES-256 encryption.
+Interview question: Who manages encryption keys in SSE-S3?
+
+AWS manages the encryption keys. Customers do not need to create or manage their own KMS keys.
+
+37. SSE-KMS (Server-Side Encryption with AWS KMS)
+SSE-KMS uses AWS Key Management Service (KMS) to manage encryption keys.
+
+Compared with SSE-S3, SSE-KMS provides more control over key permissions, auditing and key management.
+KMS uses envelope encryption:
+1. KMS generates a data key.
+2. S3 uses the data key to encrypt the object.
+3. The encrypted data key is stored with the encrypted object.
+4. During retrieval, S3 requests permission to decrypt the data key.
+5. The object is decrypted and returned to the authorized application.
+
+38. SSE-C (Server-Side Encryption with Customer-Provided Keys)
+SSE-C allows customers to provide their own encryption key with each object request.
+
+AWS performs encryption and decryption but does not store the customer-provided key.
+During download, the application must provide the same encryption key.
+
+Important:
+- Customer manages the encryption key.
+- AWS does not store the key.
+- Losing the key means the object cannot be decrypted.
+- HTTPS is required for SSE-C requests.
+SSE-C is less commonly used than SSE-S3 and SSE-KMS in typical production DevOps environments.
+
+39. Client-Side Encryption
+In client-side encryption, the application encrypts the data before uploading it to S3.
+Here, the application is responsible for encryption and decryption.
+
+This approach is useful when the organization needs control over encryption before data reaches AWS.
+
+40. Encryption at Rest
+Protects data stored inside S3.
+
+Examples:
+- SSE-S3
+- SSE-KMS
+- SSE-C
+
+41. Encryption in Transit
+
+Protects data while travelling between the application and S3.
+
+HTTPS uses TLS to encrypt communication.
+
+42. Real-time DevOps troubleshooting scenarios
+Scenario 1: Application receives AccessDenied when uploading an SSE-KMS object.
+Possible reasons:
+- Missing kms:GenerateDataKey.
+- KMS key policy does not allow the IAM role.
+- Wrong KMS key ARN.
+- KMS key is disabled or scheduled for deletion.
+- Cross-account KMS permissions are missing.
+Resolution:
+
+Verify IAM permissions, KMS key policy and key status.
+Scenario 2: Application can upload but cannot download an encrypted object.
+Check:
+1. s3:GetObject permission.
+2. kms:Decrypt permission.
+3. KMS key policy.
+4. Bucket policy.
+5. Whether the application is using the correct credentials.
+Scenario 3: Company wants to audit who uses encryption keys.
+I would recommend SSE-KMS with a customer managed KMS key and enable CloudTrail logging to audit KMS API activity.
+Scenario 4: An employee accidentally disables a KMS key.
+Objects encrypted using that key become inaccessible for normal decryption while the key is disabled.
+
+I would investigate the key status, review CloudTrail events and restore the key to enabled status if appropriate.
+Scenario 5: Company wants to enforce encryption for all newly uploaded objects.
+I would configure default bucket encryption using SSE-KMS or SSE-S3. If a specific encryption algorithm or KMS key is mandatory, I would also implement bucket-policy conditions to reject uploads that do not meet the encryption requirements.
+
+43. AWS S3 Versioning
+S3 Versioning allows us to maintain multiple versions of an object inside the same bucket.
+
+It helps protect data against:
+- Accidental deletion.
+- Accidental overwriting.
+- Incorrect file uploads.
+- Application deployment mistakes.
+- Unwanted changes to production files.
+
+44. S3 Versioning States
+S3 versioning has three states:
+State	Explanation
+Unversioned	Versioning has never been enabled
+Enabled	New object versions are maintained
+Suspended	New objects do not receive new unique version IDs
+
+45. What is a Delete Marker?
+This is one of the most important S3 versioning interview questions.
+
+When versioning is enabled and you delete an object normally, S3 generally does not permanently delete the existing object versions.
+
+Instead, it creates a Delete Marker.
+Before deletion:
+application.properties
+
+Version 1
+Version 2
+Version 3 (Latest)
+
+
+After deletion:
+application.properties
+
+Delete Marker (Latest)
+Version 3
+Version 2
+Version 1
+
+
+Now, a normal GET request returns 404 Not Found because the latest version is a delete marker.
+
+However, previous versions still exist.
+
+46. How to recover a deleted object
+Suppose a developer accidentally deletes a production configuration file.
+
+Because versioning is enabled, the previous versions are still available.
+Recovery method
+First, list versions:
+Identify the latest delete marker.
+Then delete that specific delete marker, After removing the delete marker, the previous object version becomes the current version.
+
+47. How to permanently delete an object version
+This creates a delete marker when versioning is enabled.
+
+Permanent deletion of a specific version:
+This permanently deletes that particular version.
+
+Be careful: Permanently deleting the historical version removes that recovery point.
+
+48. What is MFA Delete?
+MFA Delete provides an additional layer of protection for certain sensitive versioning operations.
+
+It can require multi-factor authentication to:
+- Permanently delete an object version.
+- Change the bucket's versioning state.
+Important points:
+- It must be enabled by the bucket owner using the root account.
+- The bucket must have versioning enabled.
+- It is configured through the S3 API.
+- It is not supported for enabling through the normal AWS Management Console workflow.
+This is useful when organizations need additional protection against accidental or malicious permanent deletion.
+
+49. S3 Versioning and Lifecycle Policies
+Versioning can increase storage costs because older versions continue consuming storage.
+
+Lifecycle policies help manage these versions.
+Day 0
+  |
+  v
+Current Version
+  |
+  | New upload
+  v
+Previous Version becomes noncurrent
+  |
+  | After 30 days
+  v
+Transition to Glacier
+  |
+  | After 365 days
+  v
+Permanently delete
+This transitions noncurrent versions to Glacier Flexible Retrieval after 30 days and permanently deletes them after 365 days.
+
+Note: Lifecycle expiration can be asynchronous, and retention or Object Lock configurations may prevent deletion.
+
+50. What is S3 Lifecycle Management?
+Consider a company storing application logs in S3.
+
+Initially, logs are frequently accessed. After a few months, developers rarely access them.
+
+Instead of keeping all logs in S3 Standard, we can configure lifecycle rules.
+
+51. Types of S3 Lifecycle Actions
+There are two major lifecycle actions.
+A. Transition Actions
+Transition actions move objects from one storage class to another.
+
+Example:
+S3 Standard
+     |
+     v
+S3 Standard-IA
+     |
+     v
+S3 Glacier Flexible Retrieval
+     |
+     v
+S3 Glacier Deep Archive
+
+
+Common transition use cases:
+From	To	Use case
+Standard	Standard-IA	Older application logs
+Standard	Intelligent-Tiering	Changing access patterns
+Standard	Glacier Instant Retrieval	Rarely accessed archive data
+Standard	Glacier Flexible Retrieval	Long-term backups
+Standard	Glacier Deep Archive	Compliance archives
+Note: Transitions are subject to minimum storage duration, minimum object-size billing and other lifecycle eligibility rules. For example, Standard-IA and Glacier classes have minimum storage duration requirements.
+
+52. Expiration Actions
+Expiration actions automatically delete objects when they reach a specified age.
+
+Example:
+Day 0
+  |
+  v
+Application log uploaded
+  |
+  | After 90 days
+  v
+Object expires
+  |
+  v
+Deleted according to lifecycle rules
+
+
+Real-time example:
+
+A company retains temporary application logs for 90 days.
+
+We can configure an expiration rule to remove them after 90 days.
+
+53. How to create an S3 Lifecycle Rule
+Consider this requirement:
+- Keep recent application logs in S3 Standard.
+- Move logs to Standard-IA after 30 days.
+- Move logs to Glacier Flexible Retrieval after 90 days.
+- Delete logs after 365 days.
+AWS Management Console
+
+54. Lifecycle Management with Versioning
+This is an important interview concept.
+
+When versioning is enabled, S3 maintains:
+- Current versions.
+- Noncurrent versions.
+- Delete markers.
+Lifecycle policies can manage each category.
+
+55. What is AbortIncompleteMultipartUpload?
+This is another useful lifecycle action.
+
+When uploading large files, S3 supports multipart uploads.
+
+Sometimes an upload fails halfway because of:
+- Network interruptions.
+- Application crashes.
+- Deployment failures.
+- Upload process termination.
+Incomplete multipart uploads can leave billable uploaded parts in S3.
+
+We can automatically remove them using lifecycle policies.
+
+56. Real-time DevOps production scenarios
+Scenario 1: S3 storage costs increased significantly.
+How would you reduce the cost?
+
+Answer:
+
+I would analyze object access patterns and storage usage using S3 Storage Lens and relevant CloudWatch metrics.
+
+Then I would:
+1. Implement lifecycle policies.
+2. Transition older objects to appropriate storage classes.
+3. Expire unnecessary temporary files.
+4. Remove incomplete multipart uploads.
+5. Manage noncurrent versions.
+6. Review retrieval and transition charges.
+Scenario 2: Old application logs are not moving to Glacier.
+How would you troubleshoot?
+
+Answer:
+
+I would check:
+1. Whether the lifecycle rule is enabled.
+2. Whether the object matches the configured prefix or filter.
+3. Whether the object has reached the required age.
+4. Whether the destination storage class transition is supported.
+5. Whether minimum storage duration or object-size restrictions apply.
+6. Whether the transition is still pending.
+I would also inspect the lifecycle configuration using:
+aws s3api get-bucket-lifecycle-configuration \
+  --bucket company-prod-storage
+
+
+Scenario 3: Old versions are consuming too much storage.
+Solution:
+
+I would configure NoncurrentVersionTransitions to move older versions to cheaper storage classes and NoncurrentVersionExpiration to remove them after the approved retention period.
+Scenario 4: Incomplete multipart uploads are increasing storage costs.
+Solution:
+
+I would configure AbortIncompleteMultipartUpload to automatically remove incomplete upload parts after a defined number of days.
+Scenario 5: A production file was unexpectedly deleted after a lifecycle rule executed.
+Solution:
+
+I would check the lifecycle expiration rules, identify whether the bucket has versioning enabled and investigate available previous versions.
+
+I would also review lifecycle configurations and CloudTrail events to understand what happened.
+
+57. Lifecycle Management vs Versioning
+S3 Lifecycle	S3 Versioning
+Automates object transitions and expiration	Maintains multiple object versions
+Helps optimize storage costs	Helps recover previous versions
+Can delete old objects	Preserves old versions unless permanently deleted
+Supports automatic archival	Supports recovery from accidental overwrites and deletes
+These features can work together.
+
+58. AWS S3 Replication (CRR and SRR)
+High-priority DevOps interview topic
+S3 Replication automatically copies objects from one S3 bucket to another S3 bucket.
+
+It is mainly used for:
+- Disaster recovery.
+- Business continuity.
+- Cross-region data protection.
+- Compliance and regulatory requirements.
+- Maintaining copies of production data.
+- Centralizing data across AWS accounts.
+There are two major types:
+1. CRR – Cross-Region Replication
+2. SRR – Same-Region Replication
+
+59. What is Cross-Region Replication (CRR)?
+CRR automatically replicates objects from a source S3 bucket in one AWS Region to a destination bucket in another AWS Region.
+Example: Mumbai to Singapore
+000057.awsstudygroup.com
+Source Bucket
+ap-south-1 (Mumbai)
+       |
+       | Asynchronous replication
+       |
+       v
+Destination Bucket
+ap-southeast-1 (Singapore)
+
+
+Real-time DevOps example:
+Your company hosts its production application in Mumbai.
+All application backups are stored in an S3 bucket in Mumbai.
+For disaster recovery, the company wants another copy of its backups in Singapore.
+You configure CRR to replicate objects automatically to the Singapore bucket.
+If the Mumbai Region experiences a major outage, the destination bucket provides another copy of the data for recovery.
+
+60. What is Same-Region Replication (SRR)?
+SRR automatically replicates objects between two S3 buckets in the same AWS Region.
+Example:
+medium.com
+Source Bucket
+ap-south-1
+       |
+       | Replication
+       |
+       v
+Destination Bucket
+ap-south-1
+Real-time DevOps example:
+Your company has two AWS accounts:
+- Account A: Production application.
+- Account B: Centralized backup account.
+Both buckets are located in Mumbai.
+You configure SRR to replicate production objects into the centralized backup bucket.
+This provides account-level separation and centralized backup management.
+
+61. CRR vs SRR
+Feature	CRR	SRR
+Full form	Cross-Region Replication	Same-Region Replication
+Source Region	One Region	Same Region
+Destination Region	Different Region	Same Region
+Disaster recovery	Yes	Not regional DR
+Compliance	Yes	Yes
+Cross-account support	Yes	Yes
+Replication	Asynchronous	Asynchronous
+Interview point: Both CRR and SRR support replication between buckets in the same AWS account or different AWS accounts.
+
+62. Prerequisites for S3 Replication
+Before configuring replication, ensure the following requirements are met.
+1. Versioning must be enabled on both source and destination buckets.
+2. An IAM replication role must be created.
+3. The replication role must have permission to read source objects and replicate them to the destination.
+4. The destination bucket must allow the replication role to write objects.
+5. For SSE-KMS encrypted objects, the required KMS permissions and destination encryption configuration must be present.
+
+63. Why is versioning mandatory?
+S3 replication uses object versions to identify and replicate changes.
+
+For example:
+Source Bucket
+    |
+    ├── application.log (Version 1)
+    ├── application.log (Version 2)
+    └── application.log (Version 3)
+             |
+             v
+Destination Bucket
+    |
+    ├── application.log (Version 1)
+    ├── application.log (Version 2)
+    └── application.log (Version 3)
+
+
+Versioning helps S3 identify individual object versions during replication.
+
+64. How to configure Cross-Region Replication
+Let's implement a production example.
+
+Requirement:
+- Source bucket: company-prod-mumbai
+- Destination bucket: company-backup-singapore
+- Source Region: ap-south-1
+- Destination Region: ap-southeast-1
+Step 1: Create source and destination buckets
+Create the source bucket:
+aws s3api create-bucket \
+  --bucket company-prod-mumbai \
+  --region ap-south-1
+Create the destination bucket:
+aws s3api create-bucket \
+  --bucket company-backup-singapore \
+  --region ap-southeast-1 \
+  --create-bucket-configuration \
+  LocationConstraint=ap-southeast-1
+Step 2: Enable versioning on both buckets
+Source:
+aws s3api put-bucket-versioning \
+  --bucket company-prod-mumbai \
+  --versioning-configuration Status=Enabled
+Destination:
+aws s3api put-bucket-versioning \
+  --bucket company-backup-singapore \
+  --versioning-configuration Status=Enabled
+Step 3: Create an IAM replication role
+The replication role allows S3 to read objects from the source bucket and replicate them to the destination bucket.
+Example trust policy:
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Principal": {
+        "Service": "s3.amazonaws.com"
+      },
+      "Action": "sts:AssumeRole"
+    }
+  ]
+}
+Save this as trust-policy.json.
+Create the role:
+aws iam create-role \
+  --role-name S3ReplicationRole \
+  --assume-role-policy-document \
+  file://trust-policy.json
+Step 4: Attach replication permissions
+Example simplified IAM permissions policy:
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetReplicationConfiguration",
+        "s3:ListBucket"
+      ],
+      "Resource": [
+        "arn:aws:s3:::company-prod-mumbai"
+      ]
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObjectVersionForReplication",
+        "s3:GetObjectVersionAcl",
+        "s3:GetObjectVersionTagging"
+      ],
+      "Resource": [
+        "arn:aws:s3:::company-prod-mumbai/*"
+      ]
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "s3:ReplicateObject",
+        "s3:ReplicateDelete",
+        "s3:ReplicateTags"
+      ],
+      "Resource": [
+        "arn:aws:s3:::company-backup-singapore/*"
+      ]
+    }
+  ]
+}
+Save it as replication-policy.json.
+Attach it:
+aws iam put-role-policy \
+  --role-name S3ReplicationRole \
+  --policy-name S3ReplicationPolicy \
+  --policy-document file://replication-policy.json
+This is a simplified example. Production configurations may require additional permissions for ownership override, KMS encryption and other enabled replication features.
+Step 5: Configure the replication rule
+Create replication.json:
+{
+  "Role": "arn:aws:iam::123456789012:role/S3ReplicationRole",
+  "Rules": [
+    {
+      "ID": "MumbaiToSingapore",
+      "Status": "Enabled",
+      "Priority": 1,
+      "Filter": {
+        "Prefix": ""
+      },
+      "DeleteMarkerReplication": {
+        "Status": "Enabled"
+      },
+      "Destination": {
+        "Bucket": "arn:aws:s3:::company-backup-singapore",
+        "StorageClass": "STANDARD"
+      }
+    }
+  ]
+}
+Replace the account ID with your actual AWS account ID.
+Apply the configuration:
+aws s3api put-bucket-replication \
+  --bucket company-prod-mumbai \
+  --replication-configuration file://replication.json
+
+Verify:
+aws s3api get-bucket-replication \
+  --bucket company-prod-mumbai
+blog.cloudmentor.pro
+
+65. What happens when an object is uploaded?
+After configuring replication:
+Developer uploads backup.sql
+             |
+             v
+Source S3 Bucket
+(Mumbai)
+             |
+             v
+S3 Replication Engine
+             |
+             v
+Destination S3 Bucket
+(Singapore)
+             |
+             v
+Replicated backup.sql
+Replication happens asynchronously.
+The source object is available after the successful upload, but the destination copy may take additional time.
+
+66. Does S3 replicate existing objects?
+This is a frequently asked interview question.
+By default, replication configuration applies to eligible new objects and subsequent changes. It does not automatically replicate all existing objects.
+To replicate existing objects, use S3 Batch Replication.
+Example:
+Your company has 500,000 existing objects in a production bucket.
+You configure CRR today.
+The existing 500,000 objects are not automatically copied simply because you enabled the rule.
+You can use S3 Batch Replication to replicate eligible existing objects.
+
+67. What happens when an object is deleted?
+This is an important production concept.
+When a delete marker is created in the source bucket:
+- Delete-marker replication can be enabled.
+- If enabled and eligible, the delete marker is replicated to the destination.
+- If disabled, the source delete marker is not replicated.
+However, permanently deleting a specific object version using its version ID is not replicated by default.
+Example:
+Source Bucket
+    |
+    ├── Version 1
+    ├── Version 2
+    └── Delete Marker
+             |
+             | Replicated if enabled
+             v
+Destination Bucket
+    |
+    ├── Version 1
+    ├── Version 2
+    └── Delete Marker
+Interview point: Replication is not a complete backup protection mechanism by itself. Deletion propagation and permanent version deletion need to be considered when designing recovery.
+
+68. What is S3 Replication Time Control (RTC)?
+S3 Replication Time Control is an optional feature designed to replicate 99.99% of new objects within 15 minutes.
+It is useful for workloads with strict replication-time requirements.
+Example:
+A financial organization needs replicated transaction files to reach its disaster recovery bucket within a predictable timeframe.
+It can enable S3 RTC and monitor replication metrics.
+Important: RTC provides a replication-time SLA for eligible objects, not synchronous replication or instant failover.
+
+69. S3 Replication with SSE-KMS Encryption
+Suppose the source bucket uses SSE-KMS encryption.
+You want to replicate encrypted objects to another Region.
+Additional configuration is required.
+1. Allow the replication role to decrypt source objects using the source KMS key.
+2. Allow the replication role to use the destination KMS key for encryption.
+3. Configure the replication rule to include SSE-KMS encrypted objects.
+4. Ensure the destination bucket and KMS key are configured correctly.
+Example replication destination configuration:
+{
+  "Bucket": "arn:aws:s3:::company-backup-singapore",
+  "EncryptionConfiguration": {
+    "ReplicaKmsKeyID": "arn:aws:kms:ap-southeast-1:123456789012:key/example"
+  }
+}
+The destination KMS key must be in the destination Region.
+
+70. How to monitor S3 Replication
+In production, configuring replication is not enough. We must monitor whether objects are successfully replicated.
+AWS provides:
+- S3 Replication Metrics
+- S3 Replication Status
+- CloudWatch Metrics
+- S3 Replication Time Control metrics
+- S3 Event Notifications
+Check an object's replication status:
+aws s3api head-object \
+  --bucket company-prod-mumbai \
+  --key backup.sql
+Look for:
+{
+  "ReplicationStatus": "COMPLETED"
+}
+Possible replication statuses:
+Status	Explanation
+PENDING	Replication is pending
+COMPLETED	Replication completed
+FAILED	Replication failed
+REPLICA	Object is a replica
+For monitoring, configure CloudWatch alarms for replication metrics such as:
+- BytesPendingReplication
+- OperationsPendingReplication
+- ReplicationLatency
+- OperationsFailedReplication
+These help identify replication delays and failures.
+
+71. Real-time DevOps troubleshooting scenarios
+Scenario 1: S3 replication is not working.
+Possible reasons:
+1. Versioning is not enabled on both buckets.
+2. IAM replication role has insufficient permissions.
+3. Destination bucket policy is incorrect.
+4. Replication rule is disabled.
+5. KMS permissions are missing.
+6. Object does not match the replication rule filter.
+Troubleshooting approach:
+
+First, verify the replication configuration:
+aws s3api get-bucket-replication \
+  --bucket company-prod-mumbai
+
+
+Then check versioning:
+aws s3api get-bucket-versioning \
+  --bucket company-prod-mumbai
+
+
+Check the object's replication status:
+aws s3api head-object \
+  --bucket company-prod-mumbai \
+  --key backup.sql
+
+
+Review IAM permissions, destination bucket policies and CloudWatch replication metrics.
+Scenario 2: Objects are uploading to the source bucket but not appearing in the destination bucket.
+Answer:
+
+I would verify whether replication is pending or failed using the object's replication status.
+
+Then I would check the replication rule, IAM role permissions, destination bucket permissions and KMS configuration.
+
+If the object existed before replication was configured, I would use S3 Batch Replication.
+Scenario 3: Replication works for normal objects but fails for SSE-KMS objects.
+Answer:
+
+I would check the replication role's KMS permissions.
+
+The role needs permission to decrypt source objects and encrypt destination replicas.
+
+I would also verify that the destination KMS key is in the correct Region and that its key policy allows the replication role.
+Scenario 4: Company wants to replicate objects across AWS accounts.
+Answer:
+
+I would configure cross-account replication.
+1. Enable versioning on both buckets.
+2. Create the replication IAM role in the source account.
+3. Configure source permissions.
+4. Add a destination bucket policy allowing the replication role.
+5. Configure ownership settings, such as destination bucket owner override when required.
+6. Configure KMS permissions if encrypted objects are involved.
+7. Create the replication rule.
+8. Monitor replication status.
+Scenario 5: Source bucket deletion is causing destination objects to disappear.
+Answer:
+
+I would inspect the delete-marker replication configuration.
+
+If delete-marker replication is enabled, eligible delete markers can be propagated to the destination.
+
+For disaster recovery, I would evaluate whether delete-marker replication should be disabled and whether Object Lock or separate backup controls are needed.
+Scenario 6: Replication latency is increasing.
+Answer:
+
+I would check:
+- CloudWatch replication latency.
+- Bytes pending replication.
+- Pending replication operations.
+- Failed replication operations.
+- IAM and KMS errors.
+- Destination bucket availability and configuration.
+If the workload requires predictable replication timing, I would evaluate S3 Replication Time Control.
+
+72. S3 Replication vs S3 Backup
+S3 Replication	S3 Backup
+Automatically copies objects	Creates recoverable backup copies
+Asynchronous	Depends on backup configuration
+Can propagate delete markers	Can have independent retention
+Used for DR and data distribution	Used for recovery and retention
+Replication rules	Backup plans and policies
+Important: Replication alone does not guarantee protection against accidental deletion, ransomware or malicious changes. Use independent recovery controls.
+
+73. What is S3 Multipart Upload?
+Multipart Upload allows us to upload a large file to S3 by dividing it into smaller parts.
+
+Instead of uploading one large file as a single request, we split the file into multiple parts and upload them independently.
+Suppose you need to upload a 10 GB database backup.
+
+Without Multipart Upload:
+If the connection fails near completion, you may need to retry the upload.
+
+With Multipart Upload:
+Each part can be uploaded independently and in parallel.
+
+If one part fails, you can retry that particular part instead of uploading the entire file again.
+
+74. Important Multipart Upload concepts
+Multipart Upload has three main stages.
+1. Initiate Multipart Upload
+   
+   S3 creates a unique Upload ID for the upload operation.
+2. Upload Parts
+   
+   Each part is uploaded independently using the Upload ID and part number.
+3. Complete Multipart Upload
+   
+   S3 combines the uploaded parts into one final object.
+
+75. What happens if Multipart Upload fails?
+Consider a 20 GB database backup.
+
+You upload 10 parts, but Part 8 fails because of a network interruption.
+
+With Multipart Upload:
+- Parts 1–7 remain uploaded.
+- Part 8 can be retried.
+- Other successful parts do not need to be uploaded again.
+- After all parts succeed, complete the upload.
+This improves upload reliability and reduces unnecessary retries.
+
+Important: Uploaded parts remain stored and billable until the upload is completed or aborted. Configure lifecycle rules to abort incomplete uploads automatically.
+
+76. What is S3 Transfer Acceleration?
+S3 Transfer Acceleration improves the speed of transferring files to and from S3 over long geographical distances.
+
+It uses AWS edge locations and the AWS global network to route traffic toward the destination S3 bucket.
+
+77. What is S3 Object Lock?
+S3 Object Lock is a feature that prevents objects from being deleted or overwritten during a defined retention period.
+
+It uses the WORM model.
+
+WORM stands for:
+- Write: Data can be written.
+- Once: The retained object version cannot be overwritten.
+- Read: Data can be read.
+- Many: Data can be read multiple times.
+
+78. Prerequisites for S3 Object Lock
+Before enabling Object Lock:
+1. Create an S3 bucket with Object Lock enabled.
+2. Enable versioning.
+3. Configure the required retention mode.
+4. Set the retention period.
+5. Configure permissions for managing retention.
+Important: Object Lock requires versioning. When Object Lock is enabled during bucket creation, versioning is automatically enabled and cannot be suspended while Object Lock remains enabled.
+
+79. Object Lock retention modes
+There are two major retention modes:
+1. Governance Mode
+2. Compliance Mode
+A. Governance Mode
+Governance Mode protects objects from deletion or modification by users who do not have special permissions.
+
+However, users with the required permissions can bypass governance retention.
+
+Example:
+
+A company wants to protect backups for 90 days, but senior administrators should be able to override retention in exceptional situations.
+Governance Mode is suitable.
+notes.kodekloud.com
+Important permission:
+s3:BypassGovernanceRetention
+A user needs the appropriate permission and must explicitly request bypass when performing the operation.
+
+80. Compliance Mode
+Compliance Mode provides stronger protection.
+Once an object version is locked in Compliance Mode:
+- It cannot be permanently deleted during the retention period.
+- Its retention period cannot be shortened.
+- Even the AWS account root user cannot bypass the retention.
+- Retention can be extended.
+Example:
+A bank must retain transaction records for seven years under regulatory requirements.
+Compliance Mode is appropriate.
+
+81. What is Legal Hold?
+Legal Hold prevents an object version from being permanently deleted, regardless of whether its retention period has expired.
+
+Unlike retention mode, Legal Hold does not have a predefined expiration date.
+
+It remains active until an authorized user removes it.
+Real-time example
+A company is involved in a legal investigation.
+
+The legal team instructs DevOps to preserve relevant transaction records.
+
+You enable Legal Hold on those S3 objects.
+
+Even if the configured retention period expires, the protected versions cannot be permanently deleted until Legal Hold is removed.
+
+Important: Legal Hold can be used independently of a retention period.
+
+82. What is an S3 Pre-signed URL?
+An S3 pre-signed URL provides temporary access to a private S3 object without making the bucket or object public.
+
+It allows a user or application to perform a specific operation on an S3 object for a limited period.
+
+For example:
+- Download a private PDF without AWS credentials.
+- Upload an image directly from a React application to S3.
+- Share a private report with a customer temporarily.
+- Allow a mobile application to upload files securely.
+Interview definition:
+An S3 pre-signed URL is a time-limited URL generated using AWS credentials that grants permission to perform a specific S3 operation, such as GET or PUT, without requiring the recipient to have AWS credentials.
+
+83. How does it work?
+dev.to
+Consider an application where users upload profile pictures.
+1. User selects an image in the React application.
+2. React sends a request to the backend.
+3. Backend authenticates the user and generates a pre-signed PUT URL.
+4. Backend returns the URL to React.
+5. React uploads the image directly to S3 using that URL.
+6. S3 validates the signature and permissions.
+7. S3 stores the object.
+Important: AWS credentials remain on the backend. They should never be exposed in frontend code.
+
+84. Types of pre-signed URLs
+Type	HTTP method	Purpose
+Pre-signed GET	GET	Download an object
+Pre-signed PUT	PUT	Upload an object
+A. Pre-signed GET URL
+Used to download a private object.
+Anyone possessing the valid URL can download the object until it expires, subject to the signing credentials and applicable bucket policies.
+B. Pre-signed PUT URL
+Used to upload an object without giving the client AWS credentials.
+
+85. What is an S3 Access Point?
+An S3 Access Point is a dedicated endpoint that provides controlled access to an S3 bucket.
+
+Instead of managing all application and user permissions through one large bucket policy, you can create multiple access points with different access policies.
+
+Each access point can have its own:
+- Access point name.
+- Network origin restrictions.
+- IAM-based access point policy.
+- Access point ARN.
+- Alias.
+Interview definition:
+
+S3 Access Points simplify access management by allowing different applications, teams, or users to access the same S3 bucket through separate endpoints with independent access policies.
+
+86. Why do we need S3 Access Points?
+Consider a company with one S3 bucket used by three departments.
+- Development team needs read and write access.
+- Analytics team needs read-only access.
+- Backup application needs write-only access.
+Without access points, you might need to maintain a complicated bucket policy with many conditions.
+With access points, each department gets a dedicated access point and policy.
+
+87. Types of S3 Access Points
+A. Standard Access Points
+Used to provide separate access policies for different applications or teams.
+
+Example:
+- Development application: Read/write.
+- Analytics application: Read-only.
+- Backup application: Write-only.
+B. VPC Access Points
+VPC-restricted access points allow access only through a specified VPC.
+
+88. Access Points and Cross-account Access
+Suppose:
+- Account A owns the S3 bucket.
+- Account B contains an application that needs access.
+You can create an access point in Account A and configure its policy to permit an IAM principal from Account B.
+
+The permissions must be correctly configured on both sides:
+1. Access point policy must allow the external principal.
+2. Bucket policy must permit access through that access point.
+3. Account B's IAM policy must allow the required S3 actions.
+4. Any applicable explicit Deny must be resolved.
+For cross-account access, use the appropriate access point and bucket policy configuration. The access point must be owned by the bucket-owning account.
+
+89. Real-time production scenarios
+Scenario 1: Multiple applications use the same S3 bucket
+Problem: Development, analytics and backup applications use one bucket. Their access requirements are different.
+
+Solution:
+
+Create separate access points:
+Access point	Permission
+dev-access-point	Read/write
+analytics-access-point	Read-only
+backup-access-point	Write-only
+Benefits:
+- Independent policies.
+- Easier access management.
+- Reduced policy complexity.
+- Better separation between applications.
+Scenario 2: EC2 must access S3 only from a private VPC
+Problem: A production EC2 instance needs S3 access, but the organization wants to restrict access through a specific VPC.
+
+Solution:
+1. Create an S3 VPC access point.
+2. Associate it with the production VPC.
+3. Configure its access point policy.
+4. Configure an S3 Gateway VPC Endpoint.
+5. Verify IAM and bucket policies.
+6. Test access from the EC2 instance.
+Scenario 3: Access point returns AccessDenied
+Troubleshooting steps:
+1. Verify the access point exists.
+2. Check the access point policy.
+3. Check the bucket policy.
+4. Verify the IAM role permissions.
+5. Check for explicit Deny statements.
+6. Verify the VPC configuration if using a VPC access point.
+7. Check KMS permissions if SSE-KMS is enabled.
+Scenario 4: Application can access bucket directly but not through access point
+Possible causes:
+- Access point policy does not permit the principal.
+- Bucket policy does not permit access through the access point.
+- The application uses the wrong access point ARN or region.
+- VPC access restrictions prevent the request.
+Resolution: Validate the access point policy, bucket policy, IAM permissions and network configuration together.
+
+90. What are S3 Event Notifications?
+S3 Event Notifications allow Amazon S3 to automatically send notifications when specific events happen to objects inside a bucket.
+
+Examples:
+- A user uploads an image.
+- A file is deleted.
+- An object is restored from Glacier.
+- An object is created through multipart upload.
+- An object is copied into a bucket.
+S3 can send these events to three main destinations:
+1. AWS Lambda
+2. Amazon SQS
+3. Amazon SNS
+Interview definition:
+
+S3 Event Notifications provide event-driven integration by automatically triggering downstream services when specific operations occur on S3 objects.
+
+91. ypes of S3 Events
+Event type	Description
+s3:ObjectCreated:*	Any supported object creation event
+s3:ObjectCreated:Put	Object uploaded using PUT
+s3:ObjectCreated:Post	Object uploaded using POST
+s3:ObjectCreated:Copy	Object copied
+s3:ObjectCreated:CompleteMultipartUpload	Multipart upload completed
+s3:ObjectRemoved:*	Object removal events
+s3:ObjectRemoved:Delete	Object deleted
+s3:ObjectRemoved:DeleteMarkerCreated	Delete marker created
+s3:ObjectRestore:*	Glacier restore events
+s3:Replication:*	Replication-related events
+Important: S3 event notifications are generally delivered at least once. Duplicate notifications and out-of-order delivery are possible. Applications must handle duplicate events safely.
+
+92. Integration with AWS Lambda
+This is one of the most common DevOps and cloud interview topics.
+Real-time example
+A user uploads an image to S3. Automatically resize the image using Lambda.
+medium.com
+Workflow:
+1. User uploads an image.
+2. S3 detects the object creation event.
+3. S3 invokes Lambda asynchronously.
+4. Lambda downloads the uploaded image.
+5. Lambda resizes the image.
+6. Lambda uploads the processed image to another S3 location.
+Step 1: Create an S3 bucket
+aws s3 mb s3://company-image-upload-2026 \
+--region ap-south-1
+Step 2: Create Lambda execution role
+The Lambda execution role needs:
+- s3:GetObject on the input prefix.
+- s3:PutObject on the output prefix.
+- CloudWatch Logs permissions.
+- Appropriate KMS permissions if the objects use SSE-KMS.
+Step 3: Configure Lambda notification
+You can configure an S3 trigger in the Lambda console or use the S3 notification configuration API.
+The configuration filters events to JPEG files under the uploads/ prefix.
+Step 4: Allow S3 to invoke Lambda
+The Lambda resource-based policy must allow the S3 service to invoke the function.
+Step 5: Test
+Upload an image:
+Check Lambda execution logs in CloudWatch.
+
+Production warning: Do not configure the Lambda output to trigger the same processing event again. For example, use uploads/ as the input prefix and processed/ as the output prefix. This prevents recursive invocation.
+
+93. Integration with Amazon SQS
+SQS is a message queue service.
+
+S3 can send event notifications to an SQS queue when an object is created or deleted.
+Example
+An application uploads 10,000 files to S3.
+
+Instead of processing all files immediately, S3 sends notifications to SQS.
+
+A worker application consumes the messages and processes them.
+
+Workflow:
+Why use SQS?
+- Buffer incoming events.
+- Decouple producers and consumers.
+- Handle processing spikes.
+- Retry messages.
+- Configure dead-letter queues for failed messages.
+Important: S3 notifications to SQS Standard queues are supported. S3 cannot directly send event notifications to an SQS FIFO queue. An EventBridge-based architecture can be used when FIFO processing is required.
+
+94. Integration with Amazon SNS
+SNS is a publish/subscribe messaging service.
+
+S3 sends an event to SNS, and SNS distributes the notification to multiple subscribers.
+Example:
+
+When a new report is uploaded:
+- SNS sends an email notification.
+- Another subscriber invokes a processing workflow.
+- An SQS subscriber receives a message.
+S3 needs permission to publish to the SNS topic. The topic policy must allow the appropriate S3 bucket to publish.
+
+95. When should you use each?
+Use S3 Event Notifications when:
+- You need straightforward Lambda triggering.
+- You need a simple SQS queue integration.
+- You need basic prefix/suffix filtering.
+Use EventBridge when:
+- You need complex filtering.
+- You need advanced event routing.
+- You need to integrate multiple AWS services.
+- You need to route events to an SQS FIFO queue.
+
+96. Real-time production troubleshooting scenarios
+Scenario 1: S3 upload does not trigger Lambda
+Possible causes:
+- Event notification is not configured.
+- Lambda resource policy does not allow S3 invocation.
+- Incorrect bucket ARN in the Lambda permission.
+- Incorrect prefix or suffix filter.
+- Wrong Lambda function ARN.
+- Event type mismatch.
+Troubleshooting:
+aws s3api get-bucket-notification-configuration \
+--bucket company-image-upload-2026
+
+
+Check Lambda permissions:
+aws lambda get-policy \
+--function-name image-processor
+
+
+Then inspect Lambda CloudWatch logs and the function's error metrics.
+Scenario 2: Lambda executes twice for one upload
+Problem: A file is processed twice.
+
+Possible causes:
+- S3 notifications can deliver duplicate events.
+- Application retry logic may repeat processing.
+- Multiple notification configurations may target the same function.
+Resolution:
+- Implement idempotency.
+- Use the bucket name, object key and version ID/event identity to identify work.
+- Check duplicate notification configurations.
+- Avoid triggering the same event repeatedly through output uploads.
+Scenario 3: SQS messages are not received
+Check:
+1. S3 notification configuration.
+2. SQS queue policy.
+3. Queue ARN.
+4. Message retention period.
+5. Consumer permissions.
+6. SQS queue metrics.
+The queue policy must permit the S3 service principal to send messages, scoped to the intended bucket.
+Scenario 4: Lambda fails while processing an uploaded object
+Check:
+- Lambda execution role permissions.
+- Object key and bucket name in the event.
+- KMS decrypt permissions.
+- Lambda timeout and memory configuration.
+- CloudWatch logs and errors.
+For production workloads, configure appropriate asynchronous invocation retry and failure handling, such as a dead-letter queue or on-failure destination.
+Scenario 5: S3 events arrive out of order
+Problem: An application receives an update event before an earlier creation event.
+
+Resolution:
+- Do not assume event ordering.
+- Use object version IDs where versioning is enabled.
+- Validate the current object state before processing.
+- Make processing idempotent.
+- Use an application-level ordering mechanism if strict ordering is required.
+
+97. Why do we integrate S3 with EC2?
+Consider a production application running on an EC2 instance.
+
+The application needs to:
+- Upload application logs to S3.
+- Download configuration files from S3.
+- Store application backups in S3.
+- Retrieve static files and reports from S3.
+1. Create an IAM role.
+2. Attach an S3 access policy to the role.
+3. Attach the role to the EC2 instance.
+4. EC2 receives temporary security credentials through IMDS.
+5. The application uses AWS SDK or CLI.
+6. AWS validates the role permissions.
+7. EC2 accesses the S3 bucket.
+
+98. How does EC2 get temporary credentials?
+This is a common interview question.
+
+AWS uses the Instance Metadata Service (IMDS).
+
+There are two versions:
+- IMDSv1: Request-response access without session-token enforcement.
+- IMDSv2: Session-oriented access requiring a token.
+IMDSv2 is recommended.
+
+99. What is S3 + Lambda integration?
+AWS Lambda can automatically execute code when an event occurs in an S3 bucket.
+
+For example:
+- A user uploads an image to S3.
+- S3 generates an object-created event.
+- Lambda receives the event.
+- Lambda processes the image.
+- Lambda saves the processed image into another S3 folder.
+No EC2 instance or continuously running server is required.
+
+Interview definition:
+
+S3 and Lambda integration enables event-driven processing by automatically invoking a Lambda function when configured events occur in an S3 bucket.
+
+100. What is Amazon CloudFront?
+Amazon CloudFront is an AWS Content Delivery Network (CDN) that delivers content to users through geographically distributed edge locations.
+
+CloudFront can use S3 as an origin to deliver:
+- Images
+- Videos
+- CSS and JavaScript files
+- React application static files
+- PDFs and downloadable documents
+- Other static content
+Interview definition:
+
+CloudFront is an AWS CDN that caches and delivers content from edge locations closer to users, reducing latency and improving application performance.
+
+101. Why integrate S3 with CloudFront?
+Consider a React application deployed in an S3 bucket in Mumbai (ap-south-1).
+
+A user accesses the application from Chennai, while another accesses it from the USA.
+
+Without CloudFront, users access the S3 origin directly.
+
+With CloudFront, cached content can be served from nearby edge locations.
+
+102. Benefits
+1. Reduced latency.
+2. Faster content delivery.
+3. Reduced repeated requests to S3.
+4. HTTPS support using ACM certificates.
+5. Custom domain support.
+6. DDoS protection through AWS Shield Standard.
+7. Private S3 origin using Origin Access Control.
+8. Caching and compression.
+3. Architecture – S3 + CloudFront
+             User / Browser
+                   |
+                   v
+              CloudFront
+                   |
+            Edge Location
+                   |
+          +--------+--------+
+          |                 |
+       Cache Hit         Cache Miss
+          |                 |
+          v                 v
+       Return           S3 Bucket
+       Content          (Origin)
+                            |
+                            v
+                     Return Content
+                            |
+                            v
+                    CloudFront Cache
+                            |
+                            v
+                       User / Browser
+
+
+How it works
+1. User requests an image or application file.
+2. DNS directs the request to CloudFront.
+3. CloudFront checks its cache.
+4. If content exists, CloudFront serves it.
+5. If content is not cached, CloudFront fetches it from S3.
+6. CloudFront caches the response according to the cache policy.
+7. Content is delivered to the user.
+
+103. What is Origin Access Control (OAC)?
+Very important for interviews
+Origin Access Control allows CloudFront to securely access a private S3 bucket.
+
+Without OAC, developers sometimes configure public bucket access to deliver content.
+
+This is not recommended for production.
+
+With OAC:
+- S3 bucket remains private.
+- CloudFront is authorised to access S3.
+- Users access content through CloudFront.
+- Direct anonymous access to S3 is blocked.
+dev.to
+OAC configuration steps
+Step 1: Create an S3 bucket
+Example:
+Bucket: company-react-frontend
+Region: ap-south-1
+Keep Block Public Access enabled.
+Step 2: Upload application files
+aws s3 sync ./build \
+s3://company-react-frontend/
+Step 3: Create CloudFront distribution
+1. Open CloudFront.
+2. Select Create Distribution.
+3. Select the S3 bucket as origin.
+4. Configure Origin Access Control.
+5. Create a new OAC or select an existing one.
+6. Choose signing behaviour: Sign requests.
+7. Create distribution.
+Step 4: Update S3 bucket policy
+CloudFront needs permission to read objects from the bucket.
+Example:
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "AllowCloudFrontServicePrincipalReadOnly",
+      "Effect": "Allow",
+      "Principal": {
+        "Service": "cloudfront.amazonaws.com"
+      },
+      "Action": "s3:GetObject",
+      "Resource": "arn:aws:s3:::company-react-frontend/*",
+      "Condition": {
+        "StringEquals": {
+          "AWS:SourceArn": "arn:aws:cloudfront::123456789012:distribution/EXAMPLE123456"
+        }
+      }
+    }
+  ]
+}
+Replace the account ID and distribution ID with actual values.
+This policy allows only the specified CloudFront distribution to retrieve objects.
+Important: OAC is the recommended approach for securing an S3 REST origin. It does not work with an S3 website endpoint configured as a custom origin.
+
+104. OAC vs OAI
+OAI means Origin Access Identity. It is the older CloudFront mechanism for accessing private S3 origins.
+Feature	OAC	OAI
+Status	Recommended	Legacy approach
+SSE-KMS support	Yes	Not supported for this origin-access use case
+SigV4	Supported	Older signing mechanism
+AWS Regions	Supports all S3 Regions	Has limitations
+New deployments	Preferred	Avoid for new setups
+Interview answer: OAC is the recommended replacement for OAI because it provides improved security and supports modern signing and SSE-KMS scenarios.
+6. CloudFront caching
+Caching is one of CloudFront's most important features.
+Example:
+Your React application contains:
+index.html
+static/js/main.abc123.js
+static/css/main.abc123.css
+logo.png
+CloudFront caches these files according to the cache policy and response headers.
+
+105. What is TTL?
+TTL means Time to Live.
+
+It determines how long CloudFront can keep a cached object before it needs to check the origin again, subject to cache policy and origin directives.
+TTL type	Purpose
+Minimum TTL	Minimum caching duration
+Default TTL	Default caching duration
+Maximum TTL	Maximum caching duration
+Example caching strategy
+File	Recommended strategy
+index.html	Short TTL or revalidation
+Hashed JS files	Long TTL
+Hashed CSS files	Long TTL
+Images	Longer TTL, depending on update frequency
+For immutable hashed assets, a typical response header is:
+Cache-Control: public, max-age=31536000, immutable
+For HTML:
+Cache-Control: no-cache
+no-cache allows storage but requires revalidation before reuse.
+
+106. What is CloudFront invalidation?
+Suppose you deploy a new React application, but users still see the old version.
+This can happen because CloudFront is serving cached content.
+You can invalidate cached objects.
+Example:
+aws cloudfront create-invalidation \
+--distribution-id EXAMPLE123456 \
+--paths "/*"
+This requests invalidation of all cached paths.
+For production deployments, avoid invalidating everything unnecessarily. Use versioned or hashed asset filenames and invalidate HTML or other changed paths.
+Check invalidation status:
+aws cloudfront list-invalidations \
+--distribution-id EXAMPLE123456
+
+107. CloudFront with a custom domain and HTTPS
+Suppose the application is accessed using:
+www.example.com
+
+
+Instead of the default CloudFront domain, configure your own domain.
+
+Steps:
+1. Request an SSL/TLS certificate in AWS Certificate Manager.
+2. The certificate for CloudFront must be in us-east-1 (N. Virginia).
+3. Validate domain ownership.
+4. Add the certificate to the CloudFront distribution.
+5. Configure the alternate domain name (CNAME).
+6. Create the appropriate DNS record in Route 53 or your DNS provider.
+Example:
+www.example.com
+       |
+       v
+CloudFront Distribution
+       |
+       v
+Private S3 Bucket
+
+
+Interview point: CloudFront viewer certificates in ACM must be requested or imported in us-east-1, regardless of the S3 bucket's Region.
+
+108. Real-time production troubleshooting scenarios
+Scenario 1: CloudFront returns 403 Forbidden
+Possible causes:
+- S3 bucket policy does not allow CloudFront.
+- Incorrect OAC configuration.
+- Incorrect object key.
+- Object does not exist.
+- CloudFront distribution is using the wrong origin.
+- KMS key policy does not allow CloudFront access.
+Troubleshooting:
+1. Check the S3 bucket policy.
+2. Verify the distribution ID in the policy's AWS:SourceArn.
+3. Verify the OAC is attached to the correct origin.
+4. Check that the requested object exists.
+5. Check KMS permissions if SSE-KMS is used.
+6. Inspect CloudFront access logs or real-time logs if enabled.
+Scenario 2: CloudFront serves old React application
+Problem: New deployment completed, but users see old content.
+
+Root cause: Cached objects are still being served.
+
+Resolution:
+aws cloudfront create-invalidation \
+--distribution-id EXAMPLE123456 \
+--paths "/index.html"
+
+
+Also check the browser cache and ensure asset filenames change between deployments.
+Scenario 3: CloudFront returns 404
+Possible causes:
+- Incorrect S3 object key.
+- Missing index.html.
+- Incorrect origin path.
+- SPA route does not map to an existing S3 object.
+For React applications using client-side routing, configure an appropriate SPA fallback strategy. A common approach is to handle application routes at CloudFront and return the application entry point for intended frontend routes, without masking genuine missing static assets.
+Scenario 4: CloudFront cannot access SSE-KMS encrypted S3 objects
+Check:
+- OAC configuration.
+- KMS key policy.
+- CloudFront distribution permissions.
+The KMS key policy must allow the CloudFront service principal to decrypt objects, scoped to the distribution where appropriate.
+Scenario 5: CloudFront is slow
+Check:
+- Cache hit ratio.
+- Origin latency.
+- Cache policy.
+- Object sizes.
+- Compression.
+- Geographic distribution and viewer location.
+- Origin response time.
+Use CloudWatch metrics and CloudFront logs to identify whether latency comes from the edge or the S3 origin.
+
+109. What is S3 Static Website Hosting?
+Amazon S3 allows you to host static websites directly from an S3 bucket.
+
+Static websites contain files such as:
+- HTML
+- CSS
+- JavaScript
+- Images
+- Fonts
+- Other frontend assets
+Examples:
+- React production build.
+- Angular application.
+- Portfolio website.
+- Company landing page.
+- Documentation website.
+Interview definition:
+
+S3 Static Website Hosting is a feature that allows users to host and serve static website content directly from an S3 bucket without managing web servers.
+
+110. Architecture
+cliffable.com
+There are two common deployment architectures.
+Architecture A: Direct S3 website hosting
+User Browser
+     |
+     v
+S3 Website Endpoint
+     |
+     v
+S3 Bucket
+     |
+     v
+index.html
+CSS / JS / Images
+
+
+Architecture B: Production architecture
+User Browser
+     |
+     v
+Route 53
+     |
+     v
+CloudFront
+     |
+     v
+Private S3 Bucket
+     |
+     v
+React Application
+
+
+Recommended for production
+Architecture B provides HTTPS, CDN caching and private S3 origin access through OAC.
+
+111. Direct S3 Static Website Hosting implementation
+Let's deploy a simple HTML website.
+
+Example:
+Bucket: company-static-website-2026
+Region: ap-south-1
+
+
+Step 1: Create an S3 bucket
+aws s3 mb s3://company-static-website-2026 \
+--region ap-south-1
+
+
+Step 2: Create website files
+Create index.html:
+<!DOCTYPE html>
+<html>
+<head>
+    <title>My AWS Website</title>
+</head>
+<body>
+    <h1>Welcome to AWS S3 Hosting</h1>
+    <p>Website deployed successfully.</p>
+</body>
+</html>
+
+
+Step 3: Enable static website hosting
+AWS Console:
+1. Open S3.
+2. Select the bucket.
+3. Go to Properties.
+4. Find Static website hosting.
+5. Select Enable.
+6. Choose Host a static website.
+7. Set index document to index.html.
+8. Save changes.
+You can also configure it using CLI:
+aws s3 website \
+s3://company-static-website-2026 \
+--index-document index.html \
+--error-document error.html
+
+
+Step 4: Upload website files
+aws s3 sync ./website \
+s3://company-static-website-2026/
+
+
+Step 5: Configure public access
+For direct S3 website hosting, anonymous users need permission to retrieve the website objects.
+
+This requires appropriate public bucket access configuration, including Block Public Access settings and a public-read bucket policy.
+
+Example policy:
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "AllowPublicWebsiteRead",
+      "Effect": "Allow",
+      "Principal": "*",
+      "Action": "s3:GetObject",
+      "Resource": "arn:aws:s3:::company-static-website-2026/*"
+    }
+  ]
+}
+
+
+Security warning: This makes objects publicly readable. Do not use this configuration for private production application assets when CloudFront OAC can provide private origin access.
+Step 6: Access the website
+The website endpoint follows this general format:
+http://company-static-website-2026.s3-website.ap-south-1.amazonaws.com
+
+
+The exact endpoint is available under the bucket's Static website hosting properties.
+
+Important: S3 website endpoints support HTTP, not HTTPS directly.
+
+112. S3 Website Hosting vs CloudFront + S3
+This is a common interview question.
+Feature	S3 Website Hosting	CloudFront + S3 REST origin
+Hosting	Static files	Static files
+HTTPS	Not directly supported	Supported
+CDN	No	Yes
+Private bucket	Website endpoint requires public object access	Yes, using OAC
+Custom domain	Requires DNS configuration	Supported
+Caching	Limited to browser/origin behaviour	Advanced CDN caching
+OAC	Not supported	Supported
+Production suitability	Basic sites	Recommended architecture
+Important distinction: An S3 website endpoint is a website endpoint, not a normal S3 REST endpoint. CloudFront treats it as a custom origin, so OAC cannot be used with it.
+5. Deploy a React application to S3
+This is especially important for DevOps interviews.
+
+Assume you have a React application.
+
+Project structure:
+my-react-app/
+    src/
+    public/
+    package.json
+    package-lock.json
+
+
+Step 1: Build the application
+For a Create React App project:
+npm install
+npm run build
+
+
+This generates:
+build/
+    index.html
+    static/
+        css/
+        js/
+
+
+For Vite-based React projects, the production directory is generally dist/, not build/.
+Step 2: Create an S3 bucket
+aws s3 mb s3://company-react-production \
+--region ap-south-1
+
+
+Step 3: Upload the build files
+For Create React App:
+aws s3 sync build/ \
+s3://company-react-production/ \
+--delete
+
+
+For Vite:
+aws s3 sync dist/ \
+s3://company-react-production/ \
+--delete
+
+
+The --delete option removes destination objects that are no longer present in the local build directory.
+
+Use it carefully, particularly when the bucket contains files outside the application deployment.
+Step 4: Configure CloudFront
+1. Create a CloudFront distribution.
+2. Select the S3 bucket REST endpoint as the origin.
+3. Configure OAC.
+4. Keep the bucket private.
+5. Configure index.html as the default root object.
+6. Attach an ACM certificate if using a custom domain.
+7. Configure HTTPS redirection.
+Step 5: Configure React routing
+Suppose your React application has these routes:
+/
+ /login
+ /dashboard
+ /profile
+
+
+If a user directly opens:
+https://example.com/dashboard
+
+
+CloudFront may request an S3 object named dashboard.
+
+Since that object does not exist, S3 can return 403 or 404.
+
+For SPA routing, configure CloudFront to serve the React entry point for intended application routes.
+
+One approach is a CloudFront custom error response mapping appropriate origin 403/404 responses to /index.html with a 200 response.
+
+Be careful: this can also hide genuine missing asset errors. A more precise approach is to use CloudFront Functions or another routing strategy to rewrite application routes while preserving missing asset errors.
+
+113. Scenario 1: Website returns 403 Forbidden
+Possible causes:
+- Bucket is not publicly readable for direct website hosting.
+- Block Public Access prevents public access.
+- Bucket policy is incorrect.
+- Requested object is missing and the endpoint returns an access-related error.
+- CloudFront OAC bucket policy is incorrect when using CloudFront.
+Resolution:
+1. Identify whether the request goes to an S3 website endpoint or CloudFront.
+2. Check the requested object exists.
+3. Verify the relevant access policy.
+4. Check Block Public Access for direct hosting.
+5. Check OAC and bucket policy for CloudFront hosting.
+Scenario 2: Website returns 404 Not Found
+Possible causes:
+- index.html missing.
+- Incorrect object path.
+- Incorrect website index document.
+- React route not handled correctly.
+Resolution:
+aws s3 ls s3://company-static-website-2026/
+
+
+Verify the deployed files and website configuration.
+Scenario 3: New React deployment does not appear
+Possible causes:
+- CloudFront cache.
+- Browser cache.
+- Deployment uploaded to the wrong bucket or prefix.
+Resolution:
+aws cloudfront create-invalidation \
+--distribution-id EXAMPLE123456 \
+--paths "/index.html"
+
+
+Use hashed asset filenames to avoid stale JavaScript and CSS.
+Scenario 4: Website works over HTTP but not HTTPS
+If using the direct S3 website endpoint, HTTPS is not supported directly.
+
+Resolution:
+
+Use CloudFront with an ACM certificate.
+Scenario 5: React application works on the home page but fails on refresh
+Root cause:
+
+The S3 origin cannot find the requested client-side route.
+
+Resolution:
+
+Configure SPA route fallback or CloudFront route rewriting.
+
+114. Why integrate S3 with CloudWatch?
+Amazon CloudWatch monitors AWS resources and applications using metrics, dashboards, alarms and logs.
+
+When integrating S3 with CloudWatch, you can monitor:
+- Bucket storage usage.
+- Number of objects.
+- GET and PUT requests.
+- 4xx and 5xx errors.
+- Request latency.
+- Replication metrics.
+- Storage and request trends.
+Interview definition:
+
+Amazon S3 integrates with CloudWatch to provide monitoring metrics that help administrators track storage consumption, request activity, errors and performance, and configure alarms for operational issues.
+
+115. Types of S3 CloudWatch metrics
+There are two important categories.
+A. Storage metrics
+These metrics help monitor how much data is stored in an S3 bucket.
+Metric	Description
+BucketSizeBytes	Total bucket storage size
+NumberOfObjects	Number of objects in the bucket
+Important characteristics:
+- Storage metrics are reported daily.
+- They are available in the AWS/S3 namespace.
+- They are best suited for storage-capacity and cost monitoring.
+- They are not real-time request metrics.
+B. Request metrics
+These metrics help monitor S3 API activity.
+Metric	Description
+AllRequests	Total requests
+GetRequests	GET requests
+PutRequests	PUT requests
+DeleteRequests	DELETE requests
+4xxErrors	Client-side errors
+5xxErrors	Server-side errors
+FirstByteLatency	Time until S3 begins returning the first byte
+TotalRequestLatency	Total time taken for an S3 request
+Important characteristics:
+- Request metrics are opt-in.
+- They can provide one-minute granularity.
+- They can be configured using CloudWatch request metric filters.
+- They can help identify application performance problems.
+
+116. Create a CloudWatch Alarm for S3 5xx errors
+This is a common production monitoring requirement.
+
+Scenario: Your application suddenly receives many S3 5xx errors.
+
+You want CloudWatch to trigger an alarm when the number of 5xx errors exceeds a threshold.
+Step 1: Open CloudWatch
+Navigate to:
+CloudWatch → Alarms → Create Alarm
+
+
+Step 2: Select the metric
+Choose:
+AWS/S3
+    |
+    v
+Request Metrics
+    |
+    v
+5xxErrors
+
+
+Step 3: Configure threshold
+Example:
+Metric: 5xxErrors
+Statistic: Sum
+Period: 1 minute
+Threshold: Greater than 10
+Evaluation periods: 2
+
+
+This example triggers the alarm when the configured threshold is breached for two consecutive one-minute evaluation periods.
+Step 4: Configure notification
+Select an SNS topic.
+
+When the alarm enters ALARM state, SNS can send an email notification.
+
+Important: S3 5xx metrics indicate service-side errors. They should be investigated alongside application retries, request patterns and AWS service health.
+
+117. S3 monitoring using AWS CLI
+Check bucket storage size
+aws cloudwatch get-metric-statistics \
+--namespace AWS/S3 \
+--metric-name BucketSizeBytes \
+--dimensions \
+Name=BucketName,Value=company-production-backups \
+Name=StorageType,Value=StandardStorage \
+--start-time 2026-12-20T00:00:00Z \
+--end-time 2026-12-24T00:00:00Z \
+--period 86400 \
+--statistics Average
+
+
+BucketSizeBytes is a daily metric. The date range and period should cover the available daily data points.
+Check number of objects
+aws cloudwatch get-metric-statistics \
+--namespace AWS/S3 \
+--metric-name NumberOfObjects \
+--dimensions \
+Name=BucketName,Value=company-production-backups \
+Name=StorageType,Value=AllStorageTypes \
+--start-time 2026-12-20T00:00:00Z \
+--end-time 2026-12-24T00:00:00Z \
+--period 86400 \
+--statistics Average
+
+
+Check GET request count
+aws cloudwatch get-metric-statistics \
+--namespace AWS/S3 \
+--metric-name GetRequests \
+--dimensions \
+Name=BucketName,Value=company-production-backups \
+Name=FilterId,Value=EntireBucketMetrics \
+--start-time 2026-12-23T00:00:00Z \
+--end-time 2026-12-24T00:00:00Z \
+--period 60 \
+--statistics Sum
+
+
+The metric data may not appear immediately after enabling request metrics.
+
+118. CloudWatch vs CloudTrail for S3
+This is a frequently asked interview question.
+Feature	CloudWatch	CloudTrail
+Primary purpose	Monitoring	Auditing
+Tracks metrics	Yes	Not primarily
+Tracks API activity	Metrics	API events
+Creates alarms	Yes	Can feed events to EventBridge
+Tracks who performed actions	Limited	Yes
+Troubleshooting	Performance and errors	Identity and API activity
+Example:
+
+Question: Someone deleted an important S3 object. How do you investigate?
+- CloudWatch: Check general request activity and errors.
+- CloudTrail: Identify the API event, principal, time and relevant request details.
+
+119. Real-time production troubleshooting scenarios
+Scenario 1: S3 storage suddenly increases
+Problem: Your S3 bucket storage increases unexpectedly from 100 GB to 500 GB.
+
+Possible causes:
+- Large file uploads.
+- Application log accumulation.
+- Missing lifecycle policies.
+- Multiple object versions.
+- Backup jobs running more frequently.
+Troubleshooting:
+1. Check BucketSizeBytes.
+2. Check NumberOfObjects.
+3. Review storage classes.
+4. Check S3 Inventory for object-level details.
+5. Review application upload patterns.
+6. Check noncurrent versions and lifecycle rules.
+Resolution:
+- Apply lifecycle policies.
+- Delete unnecessary data according to retention requirements.
+- Optimise backup retention.
+- Investigate unexpected uploads.
+Scenario 2: S3 5xx errors suddenly increase
+Possible causes:
+- Temporary service-side issues.
+- Request bursts.
+- Application or network problems contributing to failures.
+Troubleshooting:
+1. Check CloudWatch 5xxErrors.
+2. Check AWS Health Dashboard.
+3. Inspect application logs.
+4. Review request patterns.
+5. Check retry behaviour.
+Resolution:
+- Implement exponential backoff with jitter.
+- Retry transient failures appropriately.
+- Monitor service health.
+- Avoid uncontrolled retry storms.
+Scenario 3: GET request count suddenly increases
+Possible causes:
+- Traffic spike.
+- Application bug.
+- Repeated downloads.
+- Bots or unwanted traffic.
+- CloudFront cache miss increase.
+Troubleshooting:
+1. Check GetRequests.
+2. Inspect CloudFront cache hit ratio if applicable.
+3. Analyse CloudTrail data events or access logs where enabled.
+4. Check application request patterns.
+Resolution:
+- Improve CloudFront caching.
+- Fix application request loops.
+- Apply appropriate access controls.
+Scenario 4: S3 request latency increases
+Possible causes:
+- Application-side latency.
+- Large object transfers.
+- Network problems.
+- Increased origin requests.
+- Downstream processing delays.
+Check:
+- FirstByteLatency.
+- TotalRequestLatency.
+- Application-side response times.
+- CloudFront metrics if using CloudFront.
+Resolution:
+- Review application and network performance.
+- Improve caching.
+- Optimise object access patterns.
+- Investigate the relevant AWS service health.
+Scenario 5: CloudWatch alarm remains in INSUFFICIENT_DATA
+Possible causes:
+- Request metrics are not enabled.
+- No matching requests occurred.
+- Wrong bucket or filter dimension.
+- Incorrect metric configuration.
+- Metric data has not arrived yet.
+Resolution:
+1. Verify request metrics configuration.
+2. Confirm the bucket and FilterId dimensions.
+3. Generate test requests if appropriate.
+4. Check the metric in CloudWatch.
+5. Verify alarm configuration.
+
+120. What is AWS CloudTrail?
+AWS CloudTrail records activities performed in your AWS account.
+
+It captures information about API calls made through:
+- AWS Management Console.
+- AWS CLI.
+- AWS SDKs.
+- Other AWS services.
+When integrated with S3, CloudTrail helps identify who performed an operation, what API was called, when it happened and which resources were involved.
+
+Interview definition:
+
+AWS CloudTrail is an auditing service that records AWS account API activity and provides visibility into user and service actions for security, compliance and operational troubleshooting.
+
+121. Why integrate S3 with CloudTrail?
+Consider a production S3 bucket containing customer documents.
+
+Suddenly, some files are deleted.
+
+You need to identify:
+- Who deleted the files?
+- Which IAM user or role performed the action?
+- When did the deletion happen?
+- Which objects were affected?
+- From which IP address did the request originate?
+CloudTrail helps investigate these questions when the relevant events are recorded.
+
+122. Types of CloudTrail events
+There are two important event categories.
+A. Management Events
+Management events record control-plane operations performed on AWS resources.
+
+Examples related to S3:
+API operation	Purpose
+CreateBucket	Create an S3 bucket
+DeleteBucket	Delete a bucket
+PutBucketPolicy	Change bucket policy
+PutBucketVersioning	Modify versioning
+PutBucketEncryption	Configure encryption
+PutBucketLifecycleConfiguration	Configure lifecycle rules
+Management events are recorded in CloudTrail Event History by default, with a 90-day history for management events in supported Regions.
+
+You can also configure trails to deliver management events to S3 and other destinations.
+B. Data Events
+Data events record operations performed on objects inside S3 buckets.
+
+Examples:
+API operation	Purpose
+GetObject	Download an object
+PutObject	Upload an object
+DeleteObject	Delete an object
+CopyObject	Copy an object
+CompleteMultipartUpload	Complete multipart upload
+Very important
+S3 object-level data events are not logged by default. You must explicitly configure them.
+Management vs Data Events
+Feature	Management Events	Data Events
+Purpose	Resource configuration and administration	Object-level operations
+Default recording	Recorded in Event History	Must be enabled
+Examples	CreateBucket	GetObject
+Cost	Depends on trail configuration	Additional charges apply
+Use case	Track bucket policy changes	Track object access
+
+123. CloudTrail integration with CloudWatch Logs
+You can configure a CloudTrail trail to deliver events to CloudWatch Logs.
+You want to receive an alert whenever an S3 bucket policy is changed.
+
+You can:
+1. Send CloudTrail events to CloudWatch Logs.
+2. Create a metric filter for PutBucketPolicy.
+3. Create a CloudWatch alarm.
+4. Configure an SNS email notification.
+This creates a security monitoring workflow.
+
+124. 9. CloudTrail log file integrity validation
+CloudTrail can enable log file integrity validation.
+
+This helps detect whether delivered CloudTrail log files have been modified or deleted after delivery.
+
+Enable validation:
+
+125. What is S3 cross-account access?
+Cross-account access allows an IAM user or role in one AWS account to access an S3 bucket owned by another AWS account.
+
+Example:
+- Account A: Application account – 111111111111
+- Account B: Storage account – 222222222222
+- S3 bucket belongs to Account B.
+- EC2 instance and its IAM role belong to Account A.
+The EC2 instance needs permission to upload files into Account B's S3 bucket.
+linkedin.com
+
+
+2. How cross-account access works
+Two sides of permission are required:
+1. Identity-based policy: The IAM role in Account A must allow access to the bucket in Account B.
+2. Resource-based policy: The S3 bucket policy in Account B must trust the IAM role from Account A.
+Both policies must allow the operation, and no applicable explicit deny can override them.
+Example architecture
+AWS Account A                         AWS Account B
+111111111111                          222222222222
+
++-------------------+                 +----------------------+
+| Private EC2       |                 | S3 Bucket            |
+|                   |                 |                      |
+| IAM Role          |  S3 API Request | production-backups   |
+| EC2-S3-Access     | --------------> |                      |
+|                   |                 | Bucket Policy        |
++-------------------+                 +----------------------+
+
+
+3. Implementation – Step by step
+Step 1: Create an IAM role in Account A
+Create an EC2 IAM role named:
+
+EC2-CrossAccount-S3-Role
+
+Attach this trust policy to allow EC2 to assume the role:
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Principal": {
+        "Service": "ec2.amazonaws.com"
+      },
+      "Action": "sts:AssumeRole"
+    }
+  ]
+}
+
+
+Step 2: Attach an S3 permission policy to the role
+The role needs permission to upload and download objects from Account B's bucket.
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": [
+        "s3:ListBucket"
+      ],
+      "Resource": "arn:aws:s3:::production-backups"
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:PutObject"
+      ],
+      "Resource": "arn:aws:s3:::production-backups/*"
+    }
+  ]
+}
+
+
+Notice the difference:
+- Bucket-level actions use the bucket ARN.
+- Object-level actions use the bucket ARN with /*.
+Step 3: Configure the S3 bucket policy in Account B
+Go to Account B → S3 → production-backups → Permissions → Bucket policy.
+
+Add the following policy:
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "AllowAccountARoleAccess",
+      "Effect": "Allow",
+      "Principal": {
+        "AWS": "arn:aws:iam::111111111111:role/EC2-CrossAccount-S3-Role"
+      },
+      "Action": [
+        "s3:ListBucket"
+      ],
+      "Resource": "arn:aws:s3:::production-backups"
+    },
+    {
+      "Sid": "AllowAccountARoleObjectAccess",
+      "Effect": "Allow",
+      "Principal": {
+        "AWS": "arn:aws:iam::111111111111:role/EC2-CrossAccount-S3-Role"
+      },
+      "Action": [
+        "s3:GetObject",
+        "s3:PutObject"
+      ],
+      "Resource": "arn:aws:s3:::production-backups/*"
+    }
+  ]
+}
+
+
+This explicitly trusts the IAM role from Account A.
+Step 4: Attach the IAM role to EC2
+In Account A:
+1. Open EC2.
+2. Select the instance.
+3. Choose Actions → Security → Modify IAM role.
+4. Attach EC2-CrossAccount-S3-Role.
+The EC2 instance can now use temporary credentials from its instance profile.
+Step 5: Test access from EC2
+Verify the identity:
+aws sts get-caller-identity
+
+
+List the bucket:
+aws s3 ls s3://production-backups
+
+
+Upload a file:
+aws s3 cp backup.sql s3://production-backups/
+
+
+Download a file:
+aws s3 cp s3://production-backups/backup.sql .
+
+
+If both IAM and bucket policies allow the request, the operation succeeds.
+4. Alternative: AssumeRole using AWS STS
+Another common production approach is to create a role in Account B and allow a role from Account A to assume it.
+
+This is useful when Account B wants to control permissions centrally.
+dev.to
+
+
+Architecture
+Account A                         Account B
+
+EC2 Instance                      S3 Access Role
+     |                                  |
+     | AssumeRole                       |
+     +--------------------------------->|
+                                        |
+                                  Temporary credentials
+                                        |
+     <----------------------------------+
+     |
+     | S3 API request
+     +---------------------------------> S3 Bucket
+
+
+Step 1: Create a role in Account B
+Role name: CrossAccountS3AccessRole
+
+Its trust policy allows Account A's role to assume it:
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Principal": {
+        "AWS": "arn:aws:iam::111111111111:role/EC2-CrossAccount-S3-Role"
+      },
+      "Action": "sts:AssumeRole"
+    }
+  ]
+}
+
+
+Step 2: Attach S3 permissions to the Account B role
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": [
+        "s3:ListBucket",
+        "s3:GetObject",
+        "s3:PutObject"
+      ],
+      "Resource": [
+        "arn:aws:s3:::production-backups",
+        "arn:aws:s3:::production-backups/*"
+      ]
+    }
+  ]
+}
+
+
+Step 3: Allow Account A's role to assume Account B's role
+Attach this policy to the EC2 role in Account A:
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": "sts:AssumeRole",
+      "Resource": "arn:aws:iam::222222222222:role/CrossAccountS3AccessRole"
+    }
+  ]
+}
+
+
+Step 4: Assume the role
+From EC2:
+aws sts assume-role \
+  --role-arn arn:aws:iam::222222222222:role/CrossAccountS3AccessRole \
+  --role-session-name S3BackupSession
+
+
+The response contains temporary credentials:
+- AccessKeyId
+- SecretAccessKey
+- SessionToken
+The AWS CLI can use these credentials through a configured role profile or environment variables. Do not expose or log them.
+
+Important distinction: In this second approach, the Account B role itself grants S3 permissions. You generally do not need a separate bucket policy granting the Account A role direct access, provided the bucket's other policies and controls do not deny access.
+5. Direct bucket policy vs AssumeRole
+Feature	Direct bucket policy	AssumeRole
+Permission location	Account A IAM + Account B bucket policy	Account B IAM role
+STS role switching	Not required	Required
+Centralized control	Less centralized	More centralized
+Temporary credentials	EC2 role credentials	Assumed role credentials
+Common use	Simple cross-account access	Enterprise multi-account access
+Interview point: Both approaches are valid. Choose direct bucket policy for straightforward access. Choose AssumeRole when the target account should centrally manage permissions and provide a controlled role for multiple external accounts.
+6. Production troubleshooting scenarios
+Scenario 1: AccessDenied when uploading to another account's bucket
+Possible causes:
+- IAM role in Account A lacks s3:PutObject.
+- Bucket policy in Account B does not trust the role.
+- Explicit Deny exists.
+- An organization SCP or permissions boundary blocks access.
+Troubleshooting:
+aws sts get-caller-identity
+
+aws s3 cp backup.sql s3://production-backups/
+
+
+Check both the IAM role policy and the bucket policy. Also inspect applicable SCPs and permissions boundaries.
+Scenario 2: Can upload but cannot download
+Possible cause: The IAM or bucket policy allows s3:PutObject but does not allow s3:GetObject.
+
+Solution: Add s3:GetObject to the object ARN.
+Scenario 3: Can upload but cannot list the bucket
+Possible cause: Missing s3:ListBucket permission on the bucket ARN.
+
+Solution: Add:
+{
+  "Effect": "Allow",
+  "Action": "s3:ListBucket",
+  "Resource": "arn:aws:s3:::production-backups"
+}
+
+
+Scenario 4: AccessDenied with SSE-KMS encryption
+Possible cause: The object is encrypted using a customer-managed KMS key, but the requesting principal lacks KMS permissions.
+
+Solution:
+
+For uploading, the principal generally needs:
+
+- kms:GenerateDataKey
+
+For downloading, it generally needs:
+
+- kms:Decrypt
+
+The KMS key policy must also allow the cross-account principal or role. Cross-account use of a customer-managed key requires appropriate key-policy and IAM permissions.
+Scenario 5: AssumeRole returns AccessDenied
+Possible causes:
+- Account B role trust policy does not trust Account A's role.
+- Account A role lacks sts:AssumeRole.
+- Incorrect target role ARN.
+- Explicit deny in an applicable policy.
+Solution: Verify both sides: the caller's permission to assume the role and the target role's trust policy.
+Scenario 6: Object uploaded successfully but another account cannot access it
+Possible cause: Object ownership or ACL-related configuration, particularly in legacy bucket configurations.
+
+Solution: Prefer S3 Object Ownership set to Bucket owner enforced, which disables ACLs and makes the bucket owner own uploaded objects. Verify the bucket policy and encryption permissions as well.
+
+126. . What is AWS Backup?
+AWS Backup is a centralized service that automates and manages backups across AWS services.
+
+It supports services such as:
+- Amazon S3
+- Amazon EBS
+- Amazon EFS
+- Amazon RDS
+- Amazon DynamoDB
+- Amazon FSx
+Instead of manually creating backups for each service, AWS Backup provides centralized backup policies, schedules, retention, and monitoring.
+geeksforgeeks.org
+
+
+2. Why do we need S3 backups?
+Consider a production application storing customer documents in S3.
+
+Possible failures:
+Problem	Risk
+Accidental deletion	Important files disappear
+Application bug	Files overwritten with incorrect data
+Ransomware	Data encrypted or corrupted
+Unauthorized access	Malicious object deletion
+AWS Region failure	Regional data access disruption
+Compliance requirements	Data must be retained for years
+S3 provides durability, versioning and replication, but these features do not automatically replace a properly designed backup and recovery strategy.
+3. AWS Backup architecture for S3
+aws.amazon.com
+
+
+Main components:
+1. Backup plan: Defines backup frequency, retention and lifecycle.
+2. Backup rule: Defines when backups happen.
+3. Backup vault: Stores recovery points.
+4. Recovery point: A backup that can be restored.
+5. IAM role: Allows AWS Backup to access the S3 resources.
+4. Prerequisites for S3 backup
+Before configuring AWS Backup for S3:
+- Enable S3 Versioning on the source bucket.
+- Enable AWS Backup support for S3 in the account and Region.
+- Configure the required IAM permissions.
+- Ensure the AWS Backup service role can access the source bucket.
+- Check supported backup features and limitations for your bucket configuration.
+Important: AWS Backup for S3 supports continuous and periodic backup options. Continuous backups can provide point-in-time recovery within the supported recovery window; periodic backups provide recovery points based on the backup schedule.
+5. Implementation – Configure S3 backup
+Step 1: Enable versioning
+aws s3api put-bucket-versioning \
+  --bucket production-backups \
+  --versioning-configuration Status=Enabled
+
+
+Verify:
+aws s3api get-bucket-versioning \
+  --bucket production-backups
+
+
+Expected:
+{
+  "Status": "Enabled"
+}
+
+
+Step 2: Enable S3 backup support
+Open AWS Backup console.
+1. Go to Settings.
+2. Open Service opt-in or resource configuration.
+3. Enable Amazon S3 backup support, where required.
+4. Verify the backup role and permissions.
+Step 3: Create a backup vault
+A backup vault is a logical container for recovery points.
+aws backup create-backup-vault \
+  --backup-vault-name production-s3-vault
+
+
+Verify:
+aws backup list-backup-vaults
+
+
+You can also configure encryption using a customer-managed KMS key.
+Step 4: Create a backup plan
+Example backup strategy:
+Configuration	Value
+Backup frequency	Daily
+Backup time	1 AM UTC
+Retention	30 days
+Backup vault	production-s3-vault
+Resource	Production S3 bucket
+AWS Backup supports backup plans using scheduled rules and lifecycle settings.
+
+Example backup plan JSON:
+{
+  "BackupPlanName": "S3-Production-Backup",
+  "Rules": [
+    {
+      "RuleName": "Daily-S3-Backup",
+      "TargetBackupVaultName": "production-s3-vault",
+      "ScheduleExpression": "cron(0 1 * * ? *)",
+      "StartWindowMinutes": 60,
+      "CompletionWindowMinutes": 180,
+      "Lifecycle": {
+        "DeleteAfterDays": 30
+      }
+    }
+  ]
+}
+
+
+Create the plan:
+aws backup create-backup-plan \
+  --backup-plan file://backup-plan.json
+
+
+This example creates a daily scheduled backup plan. Actual execution depends on resource assignment and the service's backup configuration.
+Step 5: Assign the S3 bucket to the backup plan
+Create a resource assignment that associates the bucket with the plan.
+
+Example:
+aws backup create-backup-selection \
+  --backup-plan-id <backup-plan-id> \
+  --backup-selection file://selection.json
+
+
+Example selection.json:
+{
+  "SelectionName": "Production-S3-Bucket",
+  "IamRoleArn": "arn:aws:iam::111111111111:role/AWSBackupDefaultServiceRole",
+  "Resources": [
+    "arn:aws:s3:::production-backups"
+  ]
+}
+
+
+The role must have the permissions required for S3 backup and restore.
+Step 6: Verify backup jobs
+aws backup list-backup-jobs
+
+
+Check job details:
+aws backup describe-backup-job \
+  --backup-job-id <backup-job-id>
+
+
+Look for:
+- State: COMPLETED
+- Resource ARN
+- Backup vault name
+- Recovery point ARN
+- Completion timestamp
+6. Restore S3 data from AWS Backup
+Assume a production application accidentally deletes important objects.
+
+The recovery process:
+1. Open AWS Backup.
+2. Select Backup vault.
+3. Select the required recovery point.
+4. Choose Restore.
+5. Select the restore destination and required settings.
+6. Start the restore job.
+7. Verify the restored objects.
+CLI:
+aws backup start-restore-job \
+  --recovery-point-arn <recovery-point-arn> \
+  --iam-role-arn <restore-role-arn> \
+  --metadata file://restore-metadata.json
+
+
+The restore metadata depends on the resource type and restore configuration. Do not assume the same metadata works for every AWS Backup resource.
+
+Check restore status:
+aws backup list-restore-jobs
+
+
+Production practice: Restore into a separate destination where appropriate, validate object integrity, and only then switch the application to the recovered data.
+7. S3 disaster recovery strategies
+Backup and disaster recovery are related but different.
+- Backup: Creates recoverable copies of data.
+- Disaster recovery: Restores application and data availability after a failure.
+There are four common DR strategies.
+Strategy 1 – Backup and Restore
+uk.insight.com
+
+
+- Back up S3 data.
+- Keep recovery points in a backup vault.
+- Restore data when disaster occurs.
+- Lowest infrastructure cost.
+- Recovery can take longer.
+Strategy 2 – Pilot Light
+aws.amazon.com
+
+
+- Maintain minimum infrastructure in the secondary Region.
+- Keep critical data replicated or backed up.
+- Scale application infrastructure when the primary Region fails.
+Strategy 3 – Warm Standby
+aws.amazon.com
+
+
+- Maintain a smaller working application environment in another Region.
+- Data is continuously or periodically synchronized.
+- Scale up during a disaster.
+Strategy 4 – Multi-Site Active-Active
+notes.kodekloud.com
+
+
+- Run application infrastructure in multiple Regions.
+- Both environments serve traffic.
+- Route users based on health and availability.
+- Higher cost and operational complexity.
+8. RTO and RPO – Critical interview topic
+Two important disaster recovery metrics:
+
+RTO – Recovery Time Objective
+
+Maximum acceptable time to restore the application after a disaster.
+
+RPO – Recovery Point Objective
+
+Maximum acceptable amount of data loss measured in time.
+
+Example:
+- RTO = 2 hours.
+- RPO = 15 minutes.
+This means the application should recover within two hours, and data loss should not exceed approximately 15 minutes of changes.
+DR strategy	Typical recovery speed	Cost
+Backup and Restore	Slowest	Lowest
+Pilot Light	Moderate	Low–medium
+Warm Standby	Faster	Medium–high
+Multi-Site Active-Active	Fastest potential recovery	Highest
+These are relative characteristics, not guaranteed AWS recovery times. Actual RTO and RPO depend on architecture, data replication, application dependencies, and tested procedures.
+9. Cross-Region S3 disaster recovery
+For critical production applications, consider S3 Cross-Region Replication (CRR).
+
+Example:
+000057.awsstudygroup.com
+
+
+Primary Region: ap-south-1
+
+Application
+    |
+    v
+S3 Primary Bucket
+    |
+    | Cross-Region Replication
+    v
+
+Secondary Region: ap-southeast-1
+
+S3 DR Bucket
+
+
+Example configuration:
+- Primary bucket: production-data-mumbai
+- Secondary bucket: production-data-singapore
+- Enable versioning on both buckets.
+- Configure CRR.
+- Configure the replication IAM role.
+- Monitor replication metrics and failures.
+Important: CRR is not a complete backup by itself. If an object is deleted, deletion behavior depends on replication configuration. Replication can also replicate corrupted or unwanted changes. Use versioning, protected backups and appropriate retention controls.
+10. Production troubleshooting scenarios
+Scenario 1: AWS Backup job failed
+Possible causes:
+- IAM role permissions missing.
+- Backup service not enabled for S3.
+- KMS permission issue.
+- Resource assignment incorrect.
+Troubleshooting:
+aws backup list-backup-jobs
+
+
+aws backup describe-backup-job \
+  --backup-job-id <backup-job-id>
+
+
+Check the job status message, IAM role and KMS key policy.
+Scenario 2: Backup completed, but restore failed
+Possible causes:
+- Restore role missing permissions.
+- KMS key inaccessible.
+- Destination configuration incorrect.
+- Recovery point or resource configuration issue.
+Solution: Inspect restore-job status, IAM permissions, encryption-key permissions and restore metadata.
+Scenario 3: S3 replication is delayed
+Possible causes:
+- Replication role permissions missing.
+- Destination bucket policy blocks replication.
+- KMS permissions missing.
+- Large number of objects or replication backlog.
+Solution:
+- Check replication metrics.
+- Inspect replication status on objects.
+- Verify source and destination bucket configuration.
+- Verify KMS permissions if using SSE-KMS.
+- Consider S3 Replication Time Control where a predictable replication SLA is required.
+Scenario 4: Production bucket objects were accidentally deleted
+Solution:
+1. Stop the process causing deletion.
+2. Identify the affected objects.
+3. Check S3 Versioning and available recovery points.
+4. Restore the required objects.
+5. Validate object contents and permissions.
+6. Investigate the deletion through CloudTrail data events.
+7. Fix the application or access policy responsible.
+Scenario 5: Primary AWS Region is unavailable
+Solution:
+1. Confirm the regional outage and activate the DR procedure.
+2. Verify that the secondary Region contains usable data.
+3. Restore or activate application infrastructure.
+4. Update DNS or traffic routing.
+5. Validate application functionality.
+6. Monitor the recovered environment.
+11. AWS Backup vs S3 Versioning vs CRR
+Feature	AWS Backup	Versioning	CRR
+Purpose	Managed backups	Object history	Cross-region copy
+Accidental deletion recovery	Yes	Yes, if versions remain	Depends on replication settings
+Regional protection	With cross-region backup configuration	No	Yes
+Scheduled recovery points	Yes	No	Replication is ongoing
+Independent backup retention	Yes, based on vault configuration	Lifecycle-dependent	Destination configuration-dependent
+Best use	Managed recovery	Object-level recovery	Regional resilience
+
+127. 1. S3 access and permission scenarios
+Scenario 1: Application suddenly receives AccessDenied while uploading files to S3
+Situation: Your application was uploading files successfully yesterday. Today, every upload fails with AccessDenied.
+
+Troubleshooting:
+
+Step 1: Verify the identity used by the application.
+aws sts get-caller-identity
+
+
+Step 2: Verify IAM permissions.
+
+Check whether the role has:
+{
+  "Effect": "Allow",
+  "Action": [
+    "s3:PutObject"
+  ],
+  "Resource": "arn:aws:s3:::production-bucket/*"
+}
+
+
+Step 3: Check the bucket policy.
+
+Look for explicit Deny statements, conditions involving aws:SourceVpce, and principal restrictions.
+
+Step 4: Check encryption permissions.
+
+If SSE-KMS is enabled, verify kms:GenerateDataKey and the KMS key policy.
+
+Step 5: Check SCPs and permissions boundaries if the IAM and bucket policies appear correct.
+
+Resolution: Correct the policy or encryption permissions that caused the denial.
+
+Prevention: Use least-privilege IAM roles and monitor permission changes using CloudTrail.
+
+Interview answer:
+
+"I would first identify the IAM principal used by the application, then inspect the IAM policy, bucket policy, KMS permissions and any organizational restrictions. I would use CloudTrail to identify the denied API operation and its principal before applying the minimum required permission."
+Scenario 2: EC2 cannot access S3 from a private subnet
+Situation: An EC2 instance is running in a private subnet. It cannot upload files to S3.
+
+Possible causes:
+- No NAT Gateway or S3 VPC endpoint.
+- Gateway endpoint is associated with the wrong route table.
+- Endpoint policy denies access.
+- IAM permissions are missing.
+- Bucket policy restricts the source endpoint.
+Troubleshooting:
+aws s3 ls s3://production-bucket
+
+
+Check the endpoint:
+aws ec2 describe-vpc-endpoints \
+  --filters Name=vpc-id,Values=vpc-123456
+
+
+Check the route table:
+aws ec2 describe-route-tables \
+  --route-table-ids rtb-123456
+
+
+Resolution:
+
+Create an S3 Gateway Endpoint, associate it with the route table used by the EC2 subnet, and verify the endpoint and bucket policies.
+
+Interview answer:
+
+"I would verify the subnet's route table and confirm that an S3 prefix-list route points to the Gateway Endpoint. Then I would check the endpoint policy, IAM role and bucket policy."
+Scenario 3: Cross-account S3 access is failing
+Situation: An EC2 instance in Account A needs to upload files to an S3 bucket in Account B.
+
+Possible causes:
+- IAM policy missing in Account A.
+- Bucket policy does not trust Account A.
+- AssumeRole trust policy is incorrect.
+- KMS key policy denies access.
+Resolution:
+
+Verify both sides of authorization:
+- Account A's identity policy.
+- Account B's bucket policy, or the target role's trust and permission policies when using AssumeRole.
+Validate:
+aws sts get-caller-identity
+aws s3 ls s3://production-bucket
+
+
+Interview answer:
+
+"I would verify the source account's IAM permissions and the destination account's resource policy. If using AssumeRole, I would validate both the caller's sts:AssumeRole permission and the target role's trust policy."
+2. Storage and data protection scenarios
+Scenario 4: S3 bucket storage suddenly increases
+Situation: Your S3 bucket storage increases from 500 GB to 2 TB within a day.
+
+Possible causes:
+- Application repeatedly uploads duplicate files.
+- Logs are accumulating.
+- Multipart uploads are incomplete.
+- Versioning retains old object versions.
+- Replication is creating additional stored data.
+Troubleshooting:
+
+Check bucket storage metrics in CloudWatch.
+
+Check object sizes:
+aws s3 ls s3://production-bucket \
+  --recursive \
+  --human-readable \
+  --summarize
+
+
+Check incomplete multipart uploads:
+aws s3api list-multipart-uploads \
+  --bucket production-bucket
+
+
+Check noncurrent versions:
+aws s3api list-object-versions \
+  --bucket production-bucket
+
+
+Resolution:
+- Identify which prefixes are growing.
+- Fix duplicate uploads.
+- Configure lifecycle rules for old versions.
+- Abort incomplete multipart uploads through lifecycle configuration.
+- Remove unnecessary objects only after confirming retention requirements.
+Prevention: Configure CloudWatch storage monitoring and lifecycle policies.
+Scenario 5: Application accidentally overwrites important S3 files
+Situation: A deployment script uploads incorrect configuration files and overwrites production objects.
+
+Root cause: The application uses the same object key for every upload, and versioning is not enabled or is not being used for recovery.
+
+Resolution:
+1. Enable versioning to protect future changes.
+2. Identify the previous object version.
+3. Restore the correct version.
+List object versions:
+aws s3api list-object-versions \
+  --bucket production-bucket \
+  --prefix config/application.json
+
+
+Download a previous version:
+aws s3api get-object \
+  --bucket production-bucket \
+  --key config/application.json \
+  --version-id <version-id> \
+  restored-config.json
+
+
+Prevention: Use S3 Versioning, deployment validation and controlled access to production object keys.
+Scenario 6: S3 replication is not working
+Situation: Objects uploaded to the primary bucket are not appearing in the secondary Region.
+
+Possible causes:
+- Versioning disabled on one bucket.
+- Replication role lacks permissions.
+- Destination bucket policy is incorrect.
+- KMS permissions missing.
+- Replication rule filters exclude the object.
+Troubleshooting:
+aws s3api get-bucket-replication \
+  --bucket primary-production-bucket
+
+
+Check object replication status:
+aws s3api head-object \
+  --bucket primary-production-bucket \
+  --key backup.zip
+
+
+Look for the replication status in the response.
+
+Resolution: Fix the replication role, bucket configuration, rule filters and KMS permissions.
+
+Important: Existing objects uploaded before replication configuration may require S3 Batch Replication to replicate them.
+3. CloudFront and application scenarios
+Scenario 7: CloudFront returns 403 when accessing S3 content
+Situation: Your static website is hosted through CloudFront with a private S3 origin. Users receive HTTP 403.
+
+Possible causes:
+- OAC not configured correctly.
+- Bucket policy does not allow the CloudFront distribution.
+- Incorrect origin configuration.
+- KMS permissions missing.
+- Requested object does not exist and the origin returns an access-related error.
+Troubleshooting:
+
+Check:
+1. CloudFront origin configuration.
+2. OAC association.
+3. S3 bucket policy.
+4. KMS key policy if SSE-KMS is enabled.
+5. CloudFront and S3 access logs.
+Resolution: Correct the origin authorization and permissions.
+
+Interview answer:
+
+"I would inspect the CloudFront origin and OAC configuration, then validate the bucket policy against the correct distribution ARN. If SSE-KMS is enabled, I would also check the KMS key policy."
+Scenario 8: Updated website files are not appearing after deployment
+Situation: You deploy a new React application to S3, but users continue seeing the old version.
+
+Possible causes:
+- CloudFront cache contains old objects.
+- Deployment uploaded files to the wrong prefix.
+- Browser cache.
+- Build process did not generate updated files.
+Resolution:
+
+Deploy:
+aws s3 sync dist/ s3://frontend-production/ \
+  --delete
+
+
+Invalidate CloudFront:
+aws cloudfront create-invalidation \
+  --distribution-id E123456789 \
+  --paths "/*"
+
+
+Prevention:
+
+Use hashed asset filenames and appropriate cache-control headers. Keep HTML caching short and static assets cached longer.
+Scenario 9: S3 download latency is high
+Situation: Users report slow downloads from your S3-hosted application.
+
+Possible causes:
+- Users are geographically distant from the bucket Region.
+- CloudFront is not enabled.
+- Cache hit ratio is low.
+- Large objects are downloaded without optimization.
+- Origin request latency is high.
+Troubleshooting:
+
+Check CloudWatch metrics:
+- FirstByteLatency
+- TotalRequestLatency
+- 4xxErrors
+- 5xxErrors
+Resolution:
+- Configure CloudFront.
+- Review cache policies.
+- Enable compression where applicable.
+- Use multipart upload for large object transfers.
+- Investigate origin and network latency.
+4. Security and monitoring scenarios
+Scenario 10: Someone deleted important production objects
+Situation: Critical customer files suddenly disappear from an S3 bucket.
+
+Troubleshooting:
+
+Step 1: Check CloudTrail S3 data events.
+
+Look for:
+- DeleteObject
+- DeleteObjects
+Step 2: Identify:
+- IAM principal.
+- Event timestamp.
+- Source IP.
+- Object key.
+- Request details.
+Step 3: Recover data using versioning or AWS Backup.
+
+Resolution: Restore the objects, disable or restrict the compromised principal, and investigate the cause.
+
+Prevention:
+- S3 Versioning.
+- S3 Object Lock where appropriate.
+- MFA Delete where supported and required.
+- Least-privilege IAM.
+- CloudTrail data event auditing.
+- Protected backups.
+Scenario 11: CloudWatch is not showing S3 request metrics
+Situation: You configured a CloudWatch dashboard, but S3 request metrics are missing.
+
+Possible causes:
+- Request metrics were not enabled.
+- Incorrect filter configuration.
+- Wrong bucket or Region selected.
+- Insufficient time for metric publication.
+Resolution:
+
+Enable request metrics through S3 bucket Metrics configuration.
+
+Verify metrics in CloudWatch under the AWS/S3 namespace.
+
+Remember:
+- Storage metrics are delivered daily.
+- Request metrics can provide one-minute granularity when enabled.
+Scenario 12: S3 objects are encrypted, but the application cannot download them
+Situation: An application receives AccessDenied while downloading SSE-KMS encrypted objects.
+
+Possible causes:
+- IAM role lacks kms:Decrypt.
+- KMS key policy does not allow the role.
+- Key is disabled or unavailable.
+- Cross-account KMS permissions are incomplete.
+Resolution:
+
+Check the role's permissions and KMS key policy.
+
+For a download, the role generally requires:
+{
+  "Effect": "Allow",
+  "Action": [
+    "kms:Decrypt"
+  ],
+  "Resource": "arn:aws:kms:ap-south-1:111111111111:key/<key-id>"
+}
+
+
+The key policy must also permit the principal's use of the key.
+5. Advanced production scenarios
+Scenario 13: Application uploads files, but S3 Lambda processing does not happen
+Possible causes:
+- S3 event notification misconfigured.
+- Lambda resource policy does not permit S3 invocation.
+- Incorrect prefix or suffix filter.
+- Lambda execution role lacks S3 permissions.
+- Event is delivered but processing fails.
+Troubleshooting:
+
+Check Lambda CloudWatch logs and invocation metrics.
+
+Verify the Lambda resource permission:
+aws lambda get-policy \
+  --function-name process-s3-files
+
+
+Resolution: Correct event notification filters, invocation permission and Lambda execution role.
+
+Prevention: Make processing idempotent and avoid recursive triggers by using separate input and output prefixes.
+Scenario 14: Ransomware encrypts files stored in S3
+Situation: A compromised application role overwrites customer documents with encrypted versions.
+
+Response:
+1. Isolate the compromised workload.
+2. Revoke or restrict the compromised role's access.
+3. Identify affected object keys and versions.
+4. Recover clean versions or protected backup recovery points.
+5. Validate restored files.
+6. Review CloudTrail events to establish the scope.
+7. Rotate affected credentials and investigate the compromise.
+Prevention:
+- Enable versioning.
+- Use S3 Object Lock where appropriate.
+- Protect backup vaults.
+- Apply least-privilege permissions.
+- Restrict delete-version permissions.
+- Monitor suspicious object operations.
+Scenario 15: Primary AWS Region is unavailable
+Situation: Your production S3 bucket is in Mumbai (ap-south-1) and the Region becomes unavailable.
+
+Response:
+1. Activate the DR plan.
+2. Verify secondary bucket availability.
+3. Check replication status and data consistency.
+4. Activate the application in the secondary Region.
+5. Update DNS or application configuration.
+6. Validate read and write operations.
+7. Monitor recovery and communicate service status.
+Prevention: Test the DR procedure regularly. Replication alone does not automatically switch application traffic.
+6. Quick troubleshooting command reference
+Task	AWS CLI command
+Check caller identity	aws sts get-caller-identity
+List bucket objects	aws s3 ls s3://bucket
+Check versioning	aws s3api get-bucket-versioning
+Check encryption	aws s3api get-bucket-encryption
+Check lifecycle	aws s3api get-bucket-lifecycle-configuration
+Check replication	aws s3api get-bucket-replication
+List object versions	aws s3api list-object-versions
+Check bucket policy	aws s3api get-bucket-policy
+Check notification configuration	aws s3api get-bucket-notification-configuration
+Check multipart uploads	aws s3api list-multipart-uploads
+
+
+

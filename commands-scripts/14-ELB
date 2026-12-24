@@ -1,0 +1,3240 @@
+1. What is AWS Elastic Load Balancing?
+Elastic Load Balancing (ELB) is an AWS service that automatically distributes incoming application traffic across multiple targets, such as:
+- EC2 instances
+- Containers
+- IP addresses
+- Lambda functions (ALB)
+It improves application availability, scalability and fault tolerance.
+Real-time production example
+Imagine you are hosting an e-commerce application on three EC2 instances.
+Without a load balancer:
+Users
+Single EC2 instance
+Single point of failure
+Problems:
+1. All traffic reaches one EC2 instance.
+2. If the instance crashes, the application becomes unavailable.
+3. If traffic increases, the instance may run out of CPU or memory.
+4. No automatic distribution of traffic.
+With AWS ELB:
+Users / Internet traffic
+Application Load Balancer
+Distributes incoming requests
+EC2-1
+Healthy
+AZ-1
+EC2-2
+Healthy
+AZ-2
+EC2-3
+Healthy
+AZ-2
+Now:
+1. ELB distributes requests across healthy targets.
+2. If EC2-1 becomes unhealthy, ELB stops routing new requests to it.
+3. Traffic continues through healthy instances.
+4. Auto Scaling can launch replacement instances when configured.
+Real-time example
+Suppose your application receives 9,000 requests per minute.
+With three equally capable, healthy EC2 instances, an illustrative distribution could be:
+EC2 instance	Requests/min
+EC2-1	3,000
+EC2-2	3,000
+EC2-3	3,000
+Total	9,000
+Actual distribution depends on the load balancer type, routing algorithm, connection behaviour and target health.
+
+2. Important ELB terminology
+Term	Explanation
+Listener	Checks incoming connections on a configured protocol and port.
+Listener rule	Determines how requests are routed.
+Target group	Logical group of backend targets.
+Target	EC2, IP, Lambda or other supported destination.
+Health check	Determines whether a target is healthy.
+Cross-zone load balancing	Distributes traffic across targets in multiple AZs.
+Connection draining	Allows existing connections to complete during deregistration.
+SSL termination	Decrypts HTTPS traffic at the load balancer.
+
+3. Types of AWS Load Balancers
+AWS provides four main types:
+1. Application Load Balancer (ALB)
+- Layer 7 (HTTP/HTTPS)
+- Path-based routing
+- Host-based routing
+- Microservices applications
+2. Network Load Balancer (NLB)
+- Layer 4 (TCP/UDP/TLS)
+- High-performance networking
+- Static IP support
+- Very low latency
+3. Gateway Load Balancer (GWLB)
+- Layer 3 network traffic
+- GENEVE protocol
+- Firewall appliances
+- Intrusion detection and prevention
+4. Classic Load Balancer (CLB)
+- Legacy load balancer
+- Layer 4 and limited Layer 7
+- Used in older architectures
+We will study each type in detail, including when to choose ALB versus NLB in production.
+
+4. Application Load Balancer (ALB)
+ALB operates at the application layer and understands HTTP and HTTPS requests.
+
+It can route traffic based on:
+- URL path
+- Hostname
+- HTTP headers
+- Query strings
+- HTTP methods
+- Source IP address
+Real-time production example
+Imagine you are managing an e-commerce application with three microservices:
+- Frontend service
+- Product service
+- Payment service
+You have deployed these services on different EC2 instances.
+
+Instead of creating separate public endpoints for every service, you configure one ALB.
+Example routing rules:
+Incoming request	Destination
+example.com/	Frontend target group
+example.com/products	Product target group
+example.com/payments	Payment target group
+example.com/orders	Orders target group
+Important ALB features
+1. Host-based routing
+2. Path-based routing
+3. HTTP-to-HTTPS redirection
+4. SSL/TLS termination
+5. WebSocket support
+6. Authentication integration
+7. Sticky sessions
+8. AWS WAF integration
+9. Lambda target support
+10. Container and Kubernetes integration
+
+5.When do we use ALB?
+Use ALB when:
+- Hosting web applications.
+- Running microservices.
+- Routing requests based on URL paths.
+- Routing multiple domains through one load balancer.
+- Deploying ECS or EKS applications using HTTP/HTTPS.
+
+6. Network Load Balancer (NLB)
+Layer 4 – Transport Layer
+notes.kodekloud.com
+NLB operates at the transport layer.
+It handles network connections using:
+- TCP
+- UDP
+- TLS
+Unlike ALB, NLB does not inspect HTTP URL paths or hostnames for routing.
+Real-time production example
+Imagine you are hosting a high-traffic application that handles millions of TCP connections.
+Your application requires:
+- Very low latency.
+- High throughput.
+- Static IP addresses.
+- TCP connection handling.
+In this situation, NLB is a suitable choice.
+Important NLB features
+1. Layer 4 load balancing.
+2. TCP, UDP and TLS listeners.
+3. Static IP addresses.
+4. Elastic IP association per enabled Availability Zone.
+5. High throughput and low latency.
+6. Source IP preservation in supported configurations.
+7. TLS termination support.
+8. Cross-zone load balancing support.
+9. Long-lived TCP connections.
+
+7. When do we use NLB?
+- Gaming applications.
+- Financial transaction systems.
+- TCP-based applications.
+- High-performance networking.
+- Applications requiring static IP addresses.
+- Applications where preserving client source IP is important.
+
+8.Gateway Load Balancer (GWLB)
+GWLB is used to deploy, scale and manage virtual network appliances.
+
+Examples:
+- Firewalls
+- Intrusion Detection Systems (IDS)
+- Intrusion Prevention Systems (IPS)
+- Deep packet inspection appliances
+It uses the GENEVE protocol on UDP port 6081 to transport traffic to and from appliances.
+Real-time production example
+Imagine your company hosts applications in AWS and wants to inspect incoming and outgoing network traffic using third-party firewalls.
+
+Instead of manually configuring traffic to individual firewall instances, GWLB distributes traffic across registered security appliances.
+
+9. Classic Load Balancer (CLB)
+Classic Load Balancer is the older generation of AWS load balancing.
+
+It supports:
+- Layer 4 TCP/SSL
+- Layer 7 HTTP/HTTPS
+It does not provide the advanced routing capabilities of ALB.
+When do we use CLB?
+Mostly in legacy applications that already use Classic Load Balancer.
+
+For new deployments, AWS recommends choosing ALB, NLB or GWLB based on the application requirements.
+
+10. Real-time interview scenarios
+Scenario 1:
+
+Your company hosts multiple microservices, and each service needs to receive traffic based on URL paths.
+
+Which load balancer will you choose?
+
+Answer: ALB, because it supports Layer 7 path-based routing.
+
+Scenario 2:
+
+Your application requires static IP addresses and handles millions of TCP connections.
+
+Which load balancer will you choose?
+
+Answer: NLB, because it supports static IP addresses and Layer 4 TCP load balancing.
+
+Scenario 3:
+
+Your organization wants to distribute network traffic across multiple firewall appliances.
+
+Which load balancer will you choose?
+
+Answer: GWLB, because it distributes traffic across virtual security appliances using GENEVE encapsulation.
+
+Scenario 4:
+
+An old application is already running behind Classic Load Balancer. Your company wants to modernize the infrastructure.
+
+What would you consider?
+
+Answer: Evaluate migrating to ALB or NLB depending on the application's traffic protocols, routing requirements and architecture.
+
+11. What is Application Load Balancer?
+Application Load Balancer is a Layer 7 load balancer that distributes incoming HTTP and HTTPS requests across multiple backend targets.
+
+It makes routing decisions based on application-level information.
+
+For example:
+- /api/users → User service
+- /api/products → Product service
+- /api/payments → Payment service
+ALB supports HTTP, HTTPS and WebSocket traffic.
+
+12. mportant architecture components:
+1. VPC – Network where ALB is deployed.
+2. Subnets – ALB requires subnets in at least two Availability Zones for standard multi-AZ deployment.
+3. Security groups – Control inbound and outbound traffic.
+4. Listener – Accepts incoming connections.
+5. Listener rules – Determine traffic routing.
+6. Target groups – Contain registered backend targets.
+7. Health checks – Monitor target availability
+
+13. What is a Listener?
+A listener checks incoming connection requests on a configured protocol and port.
+For example:
+Listener	Purpose
+HTTP :80	Accept HTTP requests
+HTTPS :443	Accept encrypted HTTPS requests
+Real-time example
+Your application is accessible at:
+
+https://www.example.com
+
+You configure:
+- Listener protocol: HTTPS
+- Port: 443
+- SSL certificate: ACM certificate
+- Default action: Forward to application target group
+When users access your website, ALB accepts the HTTPS connection and evaluates the listener rules.
+Can we configure multiple listeners?
+Yes.
+
+For example:
+- Port 80 → Redirect to HTTPS 443.
+- Port 443 → Forward requests to target groups.
+vinayakg.dev
+
+14. What are Listener Rules?
+Listener rules determine where incoming requests should go.
+ALB supports several conditions.
+
+15. A. Path-based routing
+Routes requests based on URL paths.
+
+Example:
+URL	Target group
+example.com/users	User-TG
+example.com/products	Product-TG
+example.com/payments	Payment-TG
+Production use case:
+
+You have three microservices deployed on different EC2 instances.
+
+Instead of creating three load balancers, you use one ALB and configure path-based routing.
+aws.amazon.com
+
+
+16. B. Host-based routing
+Routes requests based on the domain name.
+
+Example:
+Domain	Target group
+app.example.com	Frontend-TG
+api.example.com	Backend-TG
+admin.example.com	Admin-TG
+Production use case:
+
+Your organization hosts multiple applications under the same ALB.
+
+Each application has a separate domain or subdomain.
+
+17. C. HTTP header-based routing
+Routes traffic based on HTTP header values.
+
+Example:
+
+X-Environment: staging
+
+Requests containing this header can be routed to a staging target group.
+
+Useful for testing different application versions.
+D. Query string-based routing
+Routes requests based on query string parameters.
+
+Example:
+
+example.com/products?version=v2
+
+You can configure a rule to forward matching requests to a specific target group.
+
+18. E. Source IP-based routing
+Routes requests based on the client's source IP address or CIDR range.
+
+Useful for restricting or separating traffic from specific networks.
+
+19. What is a Target Group?
+A target group is a logical collection of backend destinations where ALB forwards requests.
+
+Supported target types include:
+Target type	Description
+Instance	EC2 instances
+IP	Private IP addresses
+Lambda	Lambda functions
+ALB	Another Application Load Balancer
+Real-time example
+You have deployed a Spring Boot application on three EC2 instances.
+You create a target group:
+springboot-prod-tg
+Configuration:
+- Target type: Instance
+- Protocol: HTTP
+- Port: 8080
+- Health check path: /actuator/health
+Then register all three EC2 instances.
+
+19. What are ALB Health Checks?
+Health checks help ALB identify whether backend targets can receive traffic.
+Suppose you have three EC2 instances.
+Instance	Health check	Status
+EC2-1	HTTP 200	Healthy
+EC2-2	HTTP 200	Healthy
+EC2-3	HTTP 500	Unhealthy
+ALB stops routing new requests to EC2-3 while it is unhealthy.
+Important health check configurations
+Parameter	Example
+Protocol	HTTP
+Port	Traffic port
+Path	/health
+Healthy threshold	3
+Unhealthy threshold	2
+Timeout	5 seconds
+Interval	30 seconds
+Success codes	200
+These are example values, not mandatory defaults.
+Interview question: What happens if all targets become unhealthy?
+By default, ALB can fail open and route traffic to all registered targets when all targets in a target group are unhealthy.
+This is an important interview point.
+It does not automatically mean that ALB will return 503 simply because every target is unhealthy.
+
+20. ALB Routing Algorithms
+An important distinction:
+ALB uses different routing behaviour from NLB.
+ALB supports:
+- Round-robin as the default routing algorithm.
+- Least outstanding requests.
+- Weighted random.
+You can configure the routing algorithm at the target group level.
+Example:
+Suppose three EC2 instances are registered.
+With round-robin, requests are distributed in turn across the available targets.
+With least outstanding requests, ALB prefers the target with the fewest outstanding requests.
+With weighted random, targets are selected using a weighted random distribution.
+
+21. Sticky Sessions (Session Affinity)
+Sticky sessions ensure that requests from the same client are directed to the same target for the duration of the configured stickiness.
+Example:
+A user logs into your shopping application.
+Their session information is stored locally on EC2-1.
+Without stickiness, subsequent requests might reach EC2-2, where the local session is unavailable.
+With ALB stickiness enabled, the client can continue reaching EC2-1.
+ALB supports duration-based and application-based cookie stickiness.
+Production recommendation: Prefer external session storage such as Redis or a shared session store when designing scalable applications. Do not depend unnecessarily on one EC2 instance's local session.
+
+22. SSL/TLS Termination in ALB
+SSL termination means ALB decrypts incoming HTTPS traffic before forwarding the request to the backend.
+cloudtechpro.com.hk
+Example:
+1. User sends HTTPS request to ALB on port 443.
+2. ALB uses an ACM certificate to establish TLS.
+3. ALB decrypts the request.
+4. ALB forwards it to EC2 over HTTP port 8080.
+Alternatively, you can configure HTTPS between ALB and backend targets for encryption in transit.
+Interview question: Why do we use SSL termination?
+It centralizes certificate management and reduces the TLS processing burden on backend servers.
+
+23. Deregistration Delay (Connection Draining)
+What is deregistration delay?
+
+Deregistration delay allows existing requests and connections to complete before a target is fully removed from a target group.
+
+This is important during application deployments and EC2 instance replacement.
+Real-time production scenario
+Imagine you have three EC2 instances running your Spring Boot application.
+
+You are deploying a new application version and removing EC2-1 from the target group.
+
+At that moment, EC2-1 is processing 20 active user requests.
+
+Without a proper draining period, existing requests could be interrupted.
+
+With deregistration delay:
+1. EC2-1 starts deregistration.
+2. ALB stops sending new requests to EC2-1.
+3. Existing requests are allowed to complete.
+4. After the draining period, EC2-1 is fully deregistered.
+
+24. What is slow start?
+
+Slow start gradually increases the amount of traffic sent to a newly registered target.
+
+It prevents a newly launched application instance from immediately receiving its full traffic share before it has warmed up.
+Real-time production scenario
+You have three EC2 instances:
+- EC2-1: Running for several days.
+- EC2-2: Running for several days.
+- EC2-3: Newly launched.
+EC2-3 needs time to:
+- Initialize the application.
+- Load configuration.
+- Establish database connections.
+- Warm up caches.
+- Initialize application dependencies.
+Without slow start, EC2-3 may receive a full share of traffic immediately after becoming healthy.
+
+With slow start, its traffic share gradually increases.
+
+25. Target Group Attributes
+Target group attributes control how ALB forwards traffic to backend targets.
+
+Important attributes:
+Attribute	Purpose
+deregistration_delay.timeout_seconds	Controls deregistration waiting period
+slow_start.duration_seconds	Gradually increases traffic to new targets
+stickiness.enabled	Enables sticky sessions
+stickiness.type	Cookie-based stickiness type
+load_balancing.algorithm.type	Controls target selection algorithm
+load_balancing.cross_zone.enabled	Controls cross-zone distribution
+health checks	Configures target health evaluation
+Real-time example
+Your production application uses:
+- Round-robin routing.
+- Sticky sessions.
+- 60-second deregistration delay.
+- 120-second slow start.
+You can configure these attributes at the target group level according to the application's requirements.
+
+26. What is cross-zone load balancing?
+
+Cross-zone load balancing allows a load balancer node in one Availability Zone to distribute traffic across targets in other enabled Availability Zones.
+Example
+Your application has two Availability Zones.
+Availability Zone	EC2 instances
+AZ-A	4
+AZ-B	2
+Without cross-zone distribution, each load balancer node distributes requests among targets in its own zone.
+
+With cross-zone distribution, requests can be distributed across targets in both zones.
+
+27. What is idle timeout?
+
+Idle timeout defines how long an idle connection can remain open before ALB closes it.
+
+Default: 60 seconds.
+
+Configurable range: 1–4000 seconds.
+Real-time production scenario
+Your application has a long-running API request.
+
+The backend takes 90 seconds to respond, but the ALB idle timeout is configured to 60 seconds.
+
+The connection may be closed before the response arrives.
+
+You might see connection failures or 504 errors depending on the failure mechanism.
+
+Solution:
+1. Investigate why the API takes 90 seconds.
+2. Optimize backend processing where possible.
+3. Adjust ALB idle timeout if the longer duration is intentional.
+4. Check application and downstream service timeouts.
+Remember: ALB idle timeout and target response timeout are not the same thing.
+
+28. HTTP/2 and WebSocket Support
+HTTP/2
+ALB supports HTTP/2 over HTTPS listeners.
+
+Benefits:
+- Multiple concurrent streams over one connection.
+- Header compression.
+- Reduced connection overhead.
+Production example: A modern frontend application communicates with backend services using HTTP/2.
+WebSocket
+ALB supports WebSocket connections.
+
+WebSocket provides persistent, bidirectional communication between clients and servers.
+
+Real-time use cases:
+- Chat applications.
+- Live notifications.
+- Online gaming.
+- Real-time dashboards.
+Example:
+
+A user opens a chat application. Instead of repeatedly polling the server, a WebSocket connection allows the server and client to exchange messages over an established connection.
+
+29. Desync Mitigation Mode
+ALB uses desync mitigation to protect applications against HTTP request parsing inconsistencies.
+
+These inconsistencies can potentially lead to HTTP request smuggling vulnerabilities.
+
+Three modes:
+Mode	Explanation
+Monitor	Monitors suspicious requests without blocking them
+Defensive	Blocks more dangerous requests while monitoring others
+Strictest	Blocks requests that do not comply with strict HTTP parsing requirements
+Production recommendation: Defensive is the default mode. Evaluate Strictest in testing before deploying it in production because legitimate traffic may be affected.
+
+30. What is SSL/TLS?
+
+SSL/TLS provides encrypted communication between clients and servers.
+
+TLS is the modern protocol; SSL is obsolete.
+
+Without HTTPS, application traffic may be transmitted without encryption.
+
+With HTTPS, communication is encrypted.
+Real-time production scenario
+Your company hosts an e-commerce website:
+
+https://www.example.com
+
+You want to secure:
+- Login credentials.
+- Customer information.
+- Payment-related requests.
+- API communication.
+You configure an HTTPS listener on ALB using an SSL/TLS certificate.
+cloudtechpro.com.hk
+Traffic flow:
+1. User sends HTTPS request.
+2. ALB receives traffic on port 443.
+3. ALB presents its TLS certificate.
+4. TLS connection is established.
+5. ALB decrypts the request.
+6. ALB forwards traffic to the backend.
+
+31. AWS Certificate Manager (ACM)
+What is ACM?
+
+AWS Certificate Manager (ACM) is an AWS service used to provision, manage and deploy SSL/TLS certificates.
+
+It simplifies certificate management for AWS services such as ALB.
+Real-time example
+Your domain is:
+
+www.example.com
+
+You need HTTPS enabled on ALB.
+
+Steps:
+1. Open AWS Certificate Manager.
+2. Request a public certificate.
+3. Enter www.example.com.
+4. Select DNS validation.
+5. Add the validation CNAME record to your DNS provider.
+6. Wait until the certificate status becomes Issued.
+7. Open ALB.
+8. Select the HTTPS listener on port 443.
+9. Attach the ACM certificate.
+
+32. A. SSL Termination
+ALB decrypts HTTPS traffic and forwards HTTP traffic to backend EC2 instances.
+Advantages:
+- Centralized certificate management.
+- Reduced TLS processing on backend instances.
+- Easier certificate renewal.
+Disadvantage:
+
+Traffic between ALB and EC2 is not encrypted.
+
+33. End-to-End Encryption
+ALB terminates the client TLS connection and establishes another TLS connection to the backend.
+Advantages:
+- Encrypted communication between ALB and backend.
+- Better security for sensitive workloads.
+- Useful for compliance requirements.
+Important distinction: ALB does not simply pass the original TLS session through to the backend. It terminates the client connection and establishes a separate backend connection.
+
+For backend HTTPS, configure the target group protocol as HTTPS and ensure the backend is configured correctly.
+
+34. What is AWS WAF?
+
+AWS Web Application Firewall (WAF) protects web applications against common web exploits and malicious HTTP requests.
+
+It can help protect against:
+- SQL injection.
+- Cross-site scripting (XSS).
+- Malicious bots.
+- Suspicious request patterns.
+- IP-based traffic restrictions.
+Real-time production scenario
+Your e-commerce application is receiving suspicious requests.
+
+Example:
+
+https://example.com/login?id=' OR 1=1
+
+You want to block malicious SQL injection patterns before they reach your application.
+
+You integrate AWS WAF with ALB.
+aws.akkodis.com
+
+
+Traffic flow:
+1. User sends HTTP/HTTPS request.
+2. Request reaches the ALB.
+3. Associated WAF web ACL evaluates the request.
+4. WAF checks configured rules.
+5. Allowed requests continue to the target group.
+6. Blocked requests are rejected.
+Important WAF components
+Component	Purpose
+Web ACL	Collection of security rules
+Rule	Defines traffic inspection conditions
+Rule group	Collection of reusable rules
+IP set	List of IP addresses or CIDR ranges
+Managed rules	AWS or third-party maintained security rules
+Rate-based rule	Detects and limits excessive requests
+Interview question: Does WAF replace Security Groups?
+No.
+
+Security Groups operate at the network level, whereas WAF inspects HTTP/HTTPS requests at the application layer.
+
+They provide complementary security.
+
+35. Internal ALB vs Internet-Facing ALB
+Another important production architecture question.
+Internet-facing ALB
+Accessible through the internet.
+
+Typical use cases:
+- Public websites.
+- E-commerce applications.
+- Public APIs.
+Internal ALB
+Accessible through private network connectivity rather than directly from the public internet.
+
+Typical use cases:
+- Internal microservices.
+- Private APIs.
+- Backend applications.
+- Internal corporate applications.
+Internet-facing ALB
+Public subnet, internet access through an Internet Gateway.
+Internal ALB
+Private network access through VPC connectivity.
+
+36. Real-time production example
+Your organization has:
+- Public frontend application.
+- Internal payment microservice.
+- Internal reporting application.
+Architecture:
+- Public ALB handles frontend requests.
+- Internal ALB handles backend microservice traffic.
+This reduces unnecessary public exposure of internal services.
+
+37. Restricting Direct EC2 Access
+Scenario:
+
+Your EC2 instance is accessible directly through its public IP, bypassing ALB.
+
+This is a security risk because users can bypass certain protections and routing policies implemented at ALB.
+How to solve it?
+1. Place backend EC2 instances in private subnets where appropriate.
+2. Remove unnecessary public IP addresses.
+3. Configure EC2 security group inbound rules to allow application traffic only from the ALB security group.
+4. Ensure the ALB security group allows traffic to the backend port.
+5. Configure network ACLs and routing appropriately.
+Example:
+Resource	Inbound rule
+ALB SG	HTTPS 443 from permitted clients
+EC2 SG	TCP 8080 from ALB SG only
+
+38. What are ALB Access Logs?
+Access logs capture detailed information about requests received by your Application Load Balancer.
+They help investigate:
+- Who accessed the application.
+- Which URL was requested.
+- Which backend target handled the request.
+- What HTTP response code was returned.
+- How long the request took.
+- Whether the request failed.
+ALB access logs are stored in an Amazon S3 bucket.
+dakshjat.medium.com
+Real-time production scenario
+Your application users report that the /payments API is intermittently returning 502 errors.
+CloudWatch tells you that errors are increasing, but it does not provide all the details of individual requests.
+You enable ALB access logs.
+You can then investigate:
+1. Request URL.
+2. Client IP address.
+3. ALB status code.
+4. Target status code.
+5. Target IP address.
+6. Request processing time.
+7. Target processing time.
+8. Response processing time.
+
+39. How to enable ALB Access Logs
+1. Create an S3 bucket.
+2. Configure the required bucket policy for ALB log delivery.
+3. Open EC2 Console.
+4. Select Load Balancers.
+5. Select your ALB.
+6. Open Attributes.
+7. Enable Access Logs.
+8. Enter the S3 bucket and optional prefix.
+9. Save the configuration.
+
+40. ALB Connection Logs
+Connection logs provide information about TLS connections established with the ALB.
+They are particularly useful when troubleshooting HTTPS connectivity.
+Information includes:
+- Client IP address.
+- TLS protocol.
+- Cipher suite.
+- TLS handshake details.
+- Connection establishment status.
+- Certificate-related details.
+Real-time production scenario
+Users report that HTTPS connections are failing intermittently.
+
+You suspect a TLS handshake problem.
+
+Connection logs can help investigate:
+- TLS negotiation failures.
+- Unsupported TLS versions.
+- Cipher compatibility issues.
+- Certificate selection and connection problems.
+
+41. Difference between access logs and connection logs:
+Access logs	Connection logs
+HTTP request details	TLS connection details
+Request and response codes	TLS handshake information
+Backend target information	Client connection information
+Application request troubleshooting	HTTPS connection troubleshooting
+Both are delivered to S3.
+
+42. CloudWatch Alarms for ALB
+A CloudWatch alarm monitors a metric and triggers an action when its configured condition is met.
+
+You can integrate alarms with Amazon SNS to send notifications.
+Important production alarms
+Alarm	Example condition	Purpose
+High 5xx errors	ELB 5xx above threshold	Detect load balancer errors
+High target latency	Response time above threshold	Detect slow backend
+Unhealthy targets	HealthyHostCount below minimum	Detect target failures
+High request count	Request count exceeds baseline	Detect traffic spikes
+Rejected connections	RejectedConnectionCount above zero	Investigate capacity issues
+Real-time example: Configure a 5xx alarm
+Suppose your production ALB normally receives very few 5xx errors.
+
+You want an alert whenever ELB-generated 5xx errors exceed 50 within a five-minute period.
+
+Configuration:
+Parameter	Value
+Metric	HTTPCode_ELB_5XX_Count
+Statistic	Sum
+Period	5 minutes
+Threshold	Greater than 50
+Evaluation periods	1
+Action	SNS notification
+aws.amazon.com
+When the condition is met, CloudWatch changes the alarm state to ALARM and triggers the configured SNS notification.
+Note: The threshold is an example. Production thresholds should be based on application traffic and error-rate objectives.
+
+43. CloudWatch Dashboard for ALB
+A dashboard gives you a centralized view of application load balancer health.
+
+For a production environment, I would monitor these metrics together:
+Recommended dashboard widgets:
+1. RequestCount.
+2. TargetResponseTime.
+3. HealthyHostCount.
+4. UnHealthyHostCount.
+5. HTTPCode_ELB_4XX_Count.
+6. HTTPCode_ELB_5XX_Count.
+7. HTTPCode_Target_5XX_Count.
+8. ActiveConnectionCount.
+
+44. Why integrate ALB with Auto Scaling?
+Consider a production application running on three EC2 instances.
+
+Initially:
+Instance	CPU utilization
+EC2-1	35%
+EC2-2	40%
+EC2-3	38%
+Suddenly, application traffic increases.
+Instance	CPU utilization
+EC2-1	95%
+EC2-2	92%
+EC2-3	98%
+Your application is becoming slow.
+
+You need more EC2 instances to handle the traffic.
+
+This is where Auto Scaling Group helps.
+
+ALB distributes traffic. ASG manages the number of EC2 instances.
+Users
+
+Application Load Balancer
+
+Distributes incoming requests
+Auto Scaling Group
+Min: 2 | Desired: 3 | Max: 6
+EC2-1
+EC2-2
+EC2-3
+
+45. Important components involved
+Component	Responsibility
+ALB	Distributes incoming traffic
+Target Group	Contains backend EC2 instances
+Auto Scaling Group	Maintains desired EC2 capacity
+Launch Template	Defines EC2 launch configuration
+AMI	Operating system and application image
+Security Group	Controls network access
+CloudWatch	Monitors metrics and scaling conditions
+Scaling Policy	Determines when to scale
+
+46. How ALB and ASG integration works
+Let's understand the complete workflow.
+Step 1: Create an ALB
+Create an internet-facing Application Load Balancer.
+
+Configure:
+- VPC.
+- Public subnets in at least two AZs.
+- ALB security group.
+- HTTP or HTTPS listener.
+Step 2: Create a Target Group
+Example:
+Parameter	Value
+Target group	production-tg
+Target type	Instance
+Protocol	HTTP
+Port	8080
+Health check path	/actuator/health
+Success code	200
+Initially, you can create the target group without manually registering EC2 instances.
+Step 3: Create a Launch Template
+Launch Template defines how new EC2 instances should be created.
+Example:
+Configuration	Value
+AMI	Amazon Linux
+Instance type	t3.medium
+Security group	EC2-SG
+Key pair	Production key
+User data	Application installation script
+IAM role	EC2 application role
+Example user data:
+#!/bin/bash
+
+dnf update -y
+
+dnf install -y java-17-amazon-corretto
+
+mkdir -p /opt/app
+
+# Application deployment
+# Copy application artifact here
+
+java -jar /opt/app/application.jar
+In production, use a properly built AMI or deployment mechanism and ensure the application starts reliably.
+Step 4: Create Auto Scaling Group
+Configure:
+Parameter	Value
+ASG name	production-asg
+Launch Template	production-template
+Minimum capacity	2
+Desired capacity	3
+Maximum capacity	6
+Subnets	Private subnet AZ-A and AZ-B
+Target Group	production-tg
+medium.com
+Important: Attach the target group to the ASG.
+Now, ASG automatically registers newly launched instances with the target group and deregisters instances when they are removed.
+You do not need to manually register every new EC2 instance.
+
+47. What happens when Auto Scaling launches a new EC2 instance?
+This is a frequently asked interview question.
+Imagine your ASG has three instances and scales out to four.
+The sequence is:
+1. CloudWatch detects the configured scaling condition.
+2. ASG determines that another EC2 instance is required.
+3. ASG launches a new EC2 instance using the Launch Template.
+4. The instance initializes.
+5. ASG registers it with the attached target group.
+6. ALB performs health checks.
+7. Once healthy, the instance becomes eligible to receive traffic.
+medium.com
+Interview answer:
+"When we attach an ALB target group to an Auto Scaling Group, newly launched instances are automatically registered with the target group. ALB performs health checks, and once the instances become healthy, it starts routing traffic to them."
+
+48. What happens when an EC2 instance becomes unhealthy?
+Consider this production environment:
+Instance	Status
+EC2-1	Healthy
+EC2-2	Healthy
+EC2-3	Unhealthy
+There are two important mechanisms.
+
+Mechanism 1: ALB health check
+
+ALB detects that EC2-3 is unhealthy and stops routing new requests to it.
+
+Mechanism 2: ASG health check integration
+
+When ELB health checks are enabled for the ASG, ASG can detect the unhealthy instance and replace it.
+
+Sequence:
+1. ALB health check fails.
+2. Target becomes unhealthy.
+3. ASG receives the ELB health status.
+4. ASG marks the instance unhealthy.
+5. ASG terminates and replaces it according to its health replacement process.
+6. New EC2 instance launches.
+7. New instance registers with the target group.
+8. ALB verifies health before routing traffic.
+aws.amazon.com
+Important interview distinction:
+
+ALB does not independently terminate or replace EC2 instances. ASG performs instance replacement when configured to use ELB health checks.
+
+49. EC2 health checks vs ELB health checks in ASG
+When configuring ASG, you can use different health check types.
+Health check	What it checks
+EC2	Instance-level status checks
+ELB	Health status reported by attached load balancers
+VPC Lattice	Health checks from supported VPC Lattice integration
+By default, ASG uses EC2 health checks.
+
+If you want ASG to replace instances based on ALB target health, enable ELB health checks.
+Real-time example
+Your EC2 instance is running successfully, but the Spring Boot application has crashed.
+- EC2 health check: Instance may still be healthy.
+- ALB health check: Application endpoint fails.
+- ASG with ELB health checks: Can identify the unhealthy instance and replace it.
+This is why ELB health checks are useful for application-level availability.
+
+50. Auto Scaling policies with ALB
+There are different ways to scale EC2 instances.
+A. Target Tracking Scaling
+Maintains a metric around a specified target value.
+Example:
+You configure average CPU utilization to 60%.
+- CPU above target: ASG scales out.
+- CPU below target: ASG can scale in.
+You can also use the ALB metric ALBRequestCountPerTarget.
+
+Example:
+
+You want approximately 1,000 requests per minute per target.
+
+ASG adjusts capacity based on the configured request-per-target target.
+B. Step Scaling
+Scales based on the severity of a CloudWatch alarm.
+
+Example:
+CPU utilization	Scaling action
+Above 60%	Add 1 instance
+Above 75%	Add 2 instances
+Above 90%	Add 3 instances
+C. Scheduled Scaling
+Scales capacity according to a predefined schedule.
+
+Example:
+
+Your application experiences high traffic every weekday between 9 AM and 11 AM.
+
+You schedule ASG to increase desired capacity before the traffic spike.
+D. Predictive Scaling
+Uses historical traffic patterns to forecast future capacity requirements.
+
+Useful when application traffic follows recurring patterns.
+
+51. What is ALBRequestCountPerTarget?
+This is particularly important when integrating ALB with ASG.
+
+It measures the average number of requests received per target during the configured measurement period.
+
+Example:
+Metric	Value
+Total requests	12,000
+Healthy targets	3
+Average requests per target	4,000
+If the target tracking policy is configured for 2,000 requests per target, ASG may scale out to add capacity.
+
+The metric is useful when CPU utilization alone does not accurately represent application load.
+
+52. What happens during scale-in?
+Suppose ASG currently has six EC2 instances.
+
+Traffic decreases and the desired capacity becomes three.
+
+ASG identifies instances to terminate.
+
+Sequence:
+1. ASG selects instances for termination.
+2. Selected instances enter the termination lifecycle.
+3. Instances are deregistered from the target group.
+4. ALB stops sending new requests to deregistering instances.
+5. Existing requests are allowed to complete within the configured draining period.
+6. EC2 instances are terminated.
+Important: Configure lifecycle hooks when additional application shutdown or cleanup tasks are required.
+
+53. What is Amazon ECS?
+Amazon Elastic Container Service (ECS) is a container orchestration service used to deploy, manage and scale Docker containers.
+
+ECS helps you:
+- Deploy Docker containers.
+- Manage container lifecycle.
+- Scale container applications.
+- Perform rolling deployments.
+- Integrate with ALB.
+- Run containers using EC2 or Fargate.
+Important ECS components
+Component	Responsibility
+Cluster	Logical grouping of ECS infrastructure
+Task Definition	Blueprint for container configuration
+Task	Running instance of a task definition
+Service	Maintains desired number of running tasks
+Container	Application packaged as an image
+ECR	Stores Docker container images
+Launch type	Determines where containers run
+
+54. Why integrate ECS with ALB?
+Consider a Spring Boot application packaged as a Docker image.
+You have pushed the image to Amazon ECR.
+Now you want to run three containers and distribute incoming requests across them.
+Instead of exposing each container separately, you integrate ECS with ALB.
+Internet users
+Application Load Balancer
+HTTPS :443
+ECS Service
+Desired tasks: 3
+Task 1
+Spring Boot
+Task 2
+Spring Boot
+Task 3
+Spring Boot
+ALB distributes incoming requests across healthy ECS tasks.
+If a task becomes unhealthy, ECS can replace it and ALB stops routing new requests to the unhealthy target.
+
+55. ECS Launch Types
+ECS supports two commonly used launch types.
+A. EC2 Launch Type
+You manage the underlying EC2 instances that provide compute capacity for containers.
+dev.classmethod.jp
+Example:
+- Create an ECS cluster.
+- Launch EC2 instances.
+- Install/configure the ECS container agent.
+- Register instances with the cluster.
+- Deploy containers as ECS tasks.
+- Connect ECS service to ALB.
+When do we use EC2 launch type?
+- When you need control over EC2 infrastructure.
+- When you want to manage instance types.
+- When you have workloads requiring specific host-level configurations.
+- When you want to manage container placement and underlying capacity.
+B. Fargate Launch Type
+Fargate is a serverless compute engine for ECS.
+
+You do not manage the underlying EC2 instances.
+aws.amazon.com
+Example:
+1. Create ECS cluster.
+2. Create task definition.
+3. Select Fargate launch type.
+4. Configure CPU and memory.
+5. Configure networking.
+6. Deploy ECS service.
+7. Connect service to ALB.
+When do we use Fargate?
+- When you do not want to manage EC2 infrastructure.
+- When you need simplified container deployment.
+- When you want AWS to manage the underlying compute infrastructure.
+EC2 vs Fargate
+Feature	ECS EC2	ECS Fargate
+Infrastructure	You manage EC2	AWS manages compute infrastructure
+Instance management	Required	Not required
+Host access	Available	Not available
+Scaling	Instance and task scaling	Task scaling
+Capacity management	Your responsibility	AWS managed
+Typical use	More infrastructure control	Simplified container operations
+Important: Both EC2 and Fargate can integrate with ALB.
+
+56. ECS Target Group Integration
+This is one of the most important concepts.
+
+When ECS runs containers behind ALB, you configure a target group.
+
+For ECS:
+- EC2 launch type commonly uses instance or IP targets, depending on networking mode.
+- Fargate requires IP target type.
+Why does Fargate require IP target type?
+
+Because Fargate tasks use their own elastic network interfaces and private IP addresses. They are not registered as EC2 container instances in the target group.
+Example configuration
+Parameter	Value
+Target group	ecs-production-tg
+Target type	IP
+Protocol	HTTP
+Port	8080
+Health check	/actuator/health
+VPC	Production VPC
+medium.com
+ECS automatically registers and deregisters task IP addresses as tasks are launched, replaced or stopped.
+You generally should not manually register ECS service tasks in the target group.
+
+57. What is Dynamic Port Mapping?
+Important interview question
+Dynamic port mapping is especially useful with ECS using the EC2 launch type and bridge networking mode.
+Imagine you have one EC2 instance running multiple containers.
+Each container listens on port 8080 internally.
+You cannot bind all containers to the same host port 8080.
+Dynamic port mapping allows ECS to assign different available host ports.
+Example
+Container	Container port	Host port
+Container 1	8080	32768
+Container 2	8080	32769
+Container 3	8080	32770
+ALB uses the registered instance and host port to route traffic to the correct container.
+viblo.asia
+Interview question: Is dynamic port mapping required for Fargate?
+No. Fargate uses awsvpc networking, where each task gets its own network interface and private IP. You normally configure the target group with IP targets and the task's container port.
+
+58. ECS Health Checks with ALB
+Health checks help ALB identify healthy ECS tasks.
+Example:
+Your Spring Boot application exposes:
+http://task-ip:8080/actuator/health
+You configure this as the target group health check path.
+Task	Health check	Status
+Task 1	HTTP 200	Healthy
+Task 2	HTTP 200	Healthy
+Task 3	HTTP 500	Unhealthy
+ALB stops routing new requests to Task 3.
+ECS service health integration can detect the unhealthy task and replace it to maintain desired capacity.
+Important distinction
+ALB health checks and ECS container health checks are different.
+ALB health check	ECS container health check
+Checks target through network	Checks container using configured command
+Uses HTTP/TCP or supported protocol	Commonly executes commands inside container
+Controls ALB routing eligibility	Reports container health to ECS
+Configured in target group	Configured in task definition
+You can configure both.
+
+59. ECS Service Auto Scaling
+Suppose your ECS service currently runs three tasks.
+Traffic suddenly increases.
+You want ECS to scale to six tasks.
+ECS Service Auto Scaling manages the number of running tasks.
+It integrates with CloudWatch and Application Auto Scaling.
+Important scaling policies
+A. Target Tracking
+Example:
+Maintain average CPU utilization at 60%.
+- CPU increases → Scale out.
+- CPU decreases → Scale in.
+B. ALB Request Count Per Target
+You can use the ALBRequestCountPerTarget metric to scale ECS service capacity according to traffic per target.
+C. Step Scaling
+Example:
+CPU utilization	Scaling action
+Above 60%	Add 1 task
+Above 75%	Add 2 tasks
+Above 90%	Add 3 tasks
+ECS task scaling vs EC2 capacity scaling
+This distinction matters when using the EC2 launch type.
+- ECS Service Auto Scaling increases or decreases the number of tasks.
+- EC2 Auto Scaling increases or decreases the number of EC2 container instances.
+With Fargate, you scale the number of tasks without managing EC2 container instances.
+
+60. ECS Deployment Strategies with ALB
+There are three important deployment approaches.
+A. Rolling Deployment
+ECS gradually replaces old tasks with new tasks.
+Example:
+You have three running tasks.
+You deploy a new application version.
+ECS starts new tasks and gradually replaces the old ones while respecting deployment configuration.
+aws.amazon.com
+Advantages:
+- Simple deployment.
+- No separate blue-green environment required.
+- Supports gradual replacement.
+B. Blue-Green Deployment
+Two application environments are maintained:
+- Blue – Current production version.
+- Green – New application version.
+After validating Green, traffic is shifted to the new version.
+capitalone.com
+AWS CodeDeploy can integrate with ECS and ALB to support blue-green deployments.
+Advantages:
+- Controlled traffic shifting.
+- Easier rollback to the previous environment.
+- Useful for critical production applications.
+C. Canary Deployment
+You gradually expose a new application version to a small portion of traffic.
+Example:
+- Version 1: 90%.
+- Version 2: 10%.
+You monitor errors and latency before increasing the new version's traffic.
+ALB weighted forwarding and appropriate ECS deployment mechanisms can support traffic-splitting patterns.
+
+61. Real-time production architecture
+Consider your e-commerce application:
+- Frontend: React.
+- Backend: Spring Boot.
+- Containers: Docker.
+- Registry: Amazon ECR.
+- Orchestration: Amazon ECS.
+- Compute: Fargate.
+- Load balancing: ALB.
+- Monitoring: CloudWatch.
+aws.amazon.com
+Component	Configuration
+Load balancer	ALB
+Listener	HTTPS 443
+Certificate	ACM
+Container registry	ECR
+Orchestration	ECS
+Compute	Fargate
+Target group	IP
+Container port	8080
+Health check	/actuator/health
+Desired tasks	3
+Auto Scaling	CPU / request count
+Logging	CloudWatch Logs
+Traffic flow:
+User → ALB → Listener → Target Group → ECS Fargate Task → Spring Boot Container
+
+62. Production troubleshooting scenarios
+Scenario 1: ECS task is running, but ALB shows it as unhealthy.
+Possible causes:
+- Incorrect health check path.
+- Incorrect container port.
+- Security group issue.
+- Application not listening on the expected interface or port.
+- Application startup is incomplete.
+Solution:
+1. Check target group health reason.
+2. Check ECS task networking.
+3. Verify container port mapping.
+4. Check task logs.
+5. Test the health endpoint.
+Scenario 2: ECS tasks are running, but users receive 503 errors.
+Investigate:
+- Whether healthy targets exist.
+- Whether ECS tasks registered successfully.
+- Whether health checks are passing.
+- Whether target group and listener rules are correct.
+Scenario 3: New ECS tasks repeatedly fail health checks.
+Investigate:
+- Application startup time.
+- Health check grace period.
+- Container health checks.
+- Incorrect environment variables.
+- Missing secrets or application dependencies.
+Scenario 4: ECS service is not scaling out.
+Investigate:
+- Application Auto Scaling configuration.
+- CloudWatch metric.
+- Scaling policy.
+- Maximum task count.
+- Fargate resource quotas or EC2 cluster capacity.
+Scenario 5: ALB cannot communicate with Fargate tasks.
+Check:
+- ALB security group outbound rules.
+- Task security group inbound rules.
+- Task IP registration.
+- Subnet routing and network ACLs.
+- Container port configuration.
+
+63. What is Amazon EKS?
+Amazon Elastic Kubernetes Service (EKS) is a managed Kubernetes service provided by AWS.
+It helps deploy, manage and scale containerized applications using Kubernetes.
+For example, you have a Spring Boot application packaged as a Docker image.
+You deploy it into an EKS cluster containing multiple Pods.
+You need an external entry point to access the application.
+This is where ALB integration comes into the picture.
+
+64. Why do we integrate ALB with EKS?
+Consider this architecture:
+- EKS cluster.
+- Three Kubernetes worker nodes.
+- Six application Pods.
+- One Application Load Balancer.
+Users access the application through ALB.
+aws.amazon.com
+Traffic flow:
+User → ALB → Kubernetes Service → Pods
+More precisely, with the AWS Load Balancer Controller using IP target mode:
+User → ALB → Pod IP
+The controller creates and configures ALB resources based on Kubernetes Ingress resources.
+
+65. What is Kubernetes Ingress?
+Ingress is a Kubernetes API resource that defines rules for routing external HTTP and HTTPS traffic to Kubernetes Services.
+Example:
+You have three microservices:
+Application	URL
+Frontend	app.example.com
+User API	api.example.com/users
+Payment API	api.example.com/payments
+You can configure one ALB with multiple routing rules.
+Application Load Balancer
+HTTPS :443
+Frontend
+Frontend Service
+Users
+User Service
+Payments
+Payment Service
+Each Kubernetes Service routes traffic to its corresponding Pods.
+Important interview question
+Is Ingress itself a load balancer?
+No. Ingress is a Kubernetes API resource that defines routing rules. An Ingress Controller implements those rules.
+In AWS, AWS Load Balancer Controller can provision and manage ALBs for Kubernetes Ingress resources.
+
+66. What is AWS Load Balancer Controller?
+AWS Load Balancer Controller is a Kubernetes controller that manages AWS load balancing resources.
+It integrates Kubernetes with AWS infrastructure.
+Its responsibilities include:
+1. Watching Kubernetes Ingress resources.
+2. Creating ALBs.
+3. Configuring listeners.
+4. Creating target groups.
+5. Registering backend targets.
+6. Updating ALB configuration when Ingress changes.
+7. Managing target registration as Pods change.
+dzone.com
+Real-time production example
+You create an Ingress resource in Kubernetes.
+The AWS Load Balancer Controller detects it and provisions an ALB with the required listener rules and target groups.
+You do not need to manually create every ALB rule through the AWS Console.
+Important: The controller requires suitable AWS IAM permissions, normally configured using EKS Pod Identity or IAM Roles for Service Accounts (IRSA).
+
+67. ALB Target Types in EKS
+This is one of the most important EKS interview topics.
+AWS Load Balancer Controller supports two important target types for ALB.
+A. Instance target type
+In instance mode, ALB forwards traffic to worker nodes using NodePort.
+Traffic flow:
+ALB → EC2 Worker Node → NodePort → Kubernetes Service → Pod
+medium.com
+Example:
+Component	Port
+ALB listener	443
+EC2 NodePort	30080
+Container port	8080
+ALB sends traffic to the worker node on port 30080.
+Kubernetes forwards the traffic to the appropriate Pod.
+B. IP target type
+In IP mode, ALB forwards traffic directly to Pod IP addresses.
+Traffic flow:
+ALB → Pod IP → Container
+sigridjin.medium.com
+Example:
+Component	Port
+ALB listener	443
+Pod IP	10.0.10.25
+Container port	8080
+The AWS Load Balancer Controller registers Pod IP addresses directly in the ALB target group.
+Instance vs IP target type
+Feature	Instance	IP
+Traffic destination	Worker node	Pod IP
+Uses NodePort	Yes	No
+Direct Pod registration	No	Yes
+Fargate support	No	Yes
+Target type	Instance	IP
+Additional hop	Yes	No
+Production recommendation: IP mode is commonly preferred for EKS workloads because it allows ALB to route directly to Pods and supports Fargate.
+
+68. Kubernetes Service vs Ingress
+A common interview question is the difference between Service and Ingress.
+Kubernetes Service
+A Service provides stable networking and access to a group of Pods.
+Common Service types:
+- ClusterIP
+- NodePort
+- LoadBalancer
+- ExternalName
+Kubernetes Ingress
+Ingress defines HTTP/HTTPS routing rules to Kubernetes Services.
+Example:
+Resource	Responsibility
+Deployment	Manages application Pods
+Pod	Runs application container
+Service	Provides stable access to Pods
+Ingress	Defines HTTP/HTTPS routing
+ALB	Implements external traffic distribution
+
+69. Configure ALB Ingress in EKS
+Let's understand a practical example.
+
+You have:
+- EKS cluster.
+- Spring Boot application.
+- Kubernetes Deployment.
+- Kubernetes Service.
+- AWS Load Balancer Controller.
+Step 1: Create Kubernetes Deployment
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: springboot-app
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: springboot
+  template:
+    metadata:
+      labels:
+        app: springboot
+    spec:
+      containers:
+        - name: springboot
+          image: ACCOUNT_ID.dkr.ecr.REGION.amazonaws.com/springboot:latest
+          ports:
+            - containerPort: 8080
+
+This creates three Pods.
+Step 2: Create Kubernetes Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: springboot-service
+spec:
+  type: ClusterIP
+  selector:
+    app: springboot
+  ports:
+    - port: 80
+      targetPort: 8080
+The Service exposes the application internally on port 80 and forwards traffic to container port 8080.
+Step 3: Create Kubernetes Ingress
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: springboot-ingress
+  annotations:
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTPS":443}]'
+    alb.ingress.kubernetes.io/certificate-arn: <ACM_CERTIFICATE_ARN>
+spec:
+  ingressClassName: alb
+  rules:
+    - host: api.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: springboot-service
+                port:
+                  number: 80
+Step 4: Apply Kubernetes configuration
+kubectl apply -f deployment.yaml
+
+kubectl apply -f service.yaml
+
+kubectl apply -f ingress.yaml
+
+
+Step 5: Verify ALB creation
+kubectl get ingress
+
+kubectl describe ingress springboot-ingress
+Check the AWS console:
+EC2 → Load Balancers.
+You should find the ALB created by the controller.
+Step 6: Verify target registration
+kubectl get pods -o wide
+kubectl get svc
+kubectl get ingress
+Check the ALB target group to verify that Pod IP addresses are registered and healthy.
+
+70. Important ALB Ingress Annotations
+Annotations allow you to customize ALB configuration through Kubernetes Ingress resources.
+Annotation	Purpose
+alb.ingress.kubernetes.io/scheme	Internet-facing or internal
+alb.ingress.kubernetes.io/target-type	Instance or IP
+alb.ingress.kubernetes.io/listen-ports	Listener configuration
+alb.ingress.kubernetes.io/certificate-arn	ACM certificate
+alb.ingress.kubernetes.io/healthcheck-path	Health check path
+alb.ingress.kubernetes.io/ssl-redirect	Redirect HTTP to HTTPS
+alb.ingress.kubernetes.io/group.name	Share an ALB across compatible Ingress resources
+alb.ingress.kubernetes.io/load-balancer-attributes	Configure ALB attributes
+alb.ingress.kubernetes.io/security-groups	Specify ALB security groups
+Important: These annotations must be supported by your installed AWS Load Balancer Controller version.
+
+71. Health Checks in EKS with ALB
+Suppose you have three Pods.
+Pod	Health check	Status
+Pod 1	HTTP 200	Healthy
+Pod 2	HTTP 200	Healthy
+Pod 3	HTTP 500	Unhealthy
+ALB marks Pod 3 unhealthy and stops sending new requests to it.
+
+Kubernetes and ECS are not the same:
+- Kubernetes liveness probes determine whether a container should be restarted.
+- Kubernetes readiness probes determine whether a Pod should receive Service traffic.
+- ALB health checks determine whether the registered target is eligible for ALB routing.
+For ALB integration, configure readiness probes and target group health checks consistently.
+
+Interview question: Does ALB restart an unhealthy Pod?
+
+No. ALB only controls traffic routing. Kubernetes manages Pod lifecycle and replacement through controllers such as Deployments.
+
+72. EKS Auto Scaling Integration
+There are two important scaling mechanisms.
+A. Horizontal Pod Autoscaler (HPA)
+HPA increases or decreases the number of Pods.
+
+Example:
+CPU utilization	Pod count
+30%	3
+65%	5
+85%	8
+HPA adjusts the replica count based on configured metrics.
+B. Cluster Autoscaler / Karpenter
+These mechanisms provide additional Kubernetes compute capacity when required.
+- Cluster Autoscaler adjusts node group capacity.
+- Karpenter provisions and manages compute capacity based on Pod scheduling requirements.
+Example:
+1. HPA increases the desired number of Pods.
+2. Existing worker nodes do not have enough capacity.
+3. Pods remain pending.
+4. Cluster Autoscaler or Karpenter provisions additional nodes.
+5. New Pods are scheduled.
+6. AWS Load Balancer Controller registers eligible Pod IPs with ALB.
+Important distinction:
+HPA scales Pods. Cluster Autoscaler and Karpenter scale or provision worker node capacity.
+
+73. Real-time EKS production architecture
+Imagine your organization runs a microservices application on EKS.
+Services:
+- Frontend
+- User API
+- Payment API
+- Order API
+You want one ALB to route traffic to these services.
+medium.com
+Component	Purpose
+Route 53	DNS management
+ALB	External traffic distribution
+AWS Load Balancer Controller	Manages ALB resources
+Ingress	Defines routing rules
+Kubernetes Service	Internal service networking
+Pods	Run application containers
+ECR	Stores Docker images
+HPA	Scales Pods
+Karpenter	Provisions worker nodes
+CloudWatch	Monitoring and logging
+Example routing:
+URL	Destination
+app.example.com	Frontend
+api.example.com/users	User API
+api.example.com/payments	Payment API
+api.example.com/orders	Order API
+12. Production troubleshooting scenarios
+Scenario 1: Ingress created, but ALB is not created.
+Possible causes:
+- AWS Load Balancer Controller is not installed.
+- Controller Pod is not running.
+- IAM permissions are missing.
+- Incorrect IngressClass.
+- Invalid Ingress annotations.
+Investigation:
+kubectl get pods -n kube-system
+
+kubectl get ingressclass
+
+kubectl logs deployment/aws-load-balancer-controller \
+  -n kube-system
+
+Scenario 2: ALB is created, but targets are unhealthy.
+Possible causes:
+- Incorrect health check path.
+- Incorrect target port.
+- Pod not ready.
+- Security group issue.
+- Application not listening on the expected port.
+Investigation:
+kubectl get pods -o wide
+kubectl describe pod <pod-name>
+kubectl describe ingress <ingress-name>
+Also inspect the target group health reason in AWS.
+Scenario 3: ALB returns 503.
+Investigate:
+1. Check target group health.
+2. Verify Pod IP registration.
+3. Check readiness probes.
+4. Check whether Pods are running.
+5. Verify Ingress backend service and port.
+6. Inspect controller logs.
+Scenario 4: Pods are running, but ALB cannot reach them.
+Possible causes:
+- Security group restrictions.
+- Incorrect target port.
+- Network ACL restrictions.
+- Incorrect VPC or subnet configuration.
+- Pod networking problems.
+Scenario 5: ALB is created repeatedly.
+Possible causes:
+- Ingress configuration changes.
+- Multiple controllers managing resources.
+- Controller reconciliation errors.
+- Incorrect Ingress group configuration.
+Investigate controller logs and Kubernetes events.
+
+74. What is AWS Lambda?
+AWS Lambda is a serverless compute service that executes code in response to events.
+You don't need to provision or manage EC2 instances.
+Lambda automatically manages the underlying compute infrastructure.
+Example:
+Your e-commerce application receives a request to calculate a discount.
+Instead of running a dedicated EC2 instance, you can execute a Lambda function to process the request.
+Why integrate ALB with Lambda?
+Consider an application with three APIs:
+- /users
+- /orders
+- /payments
+You want to execute different Lambda functions based on the requested URL.
+ALB can route requests to different Lambda target groups.
+Internet users
+Application Load Balancer
+HTTPS :443
+Users
+Lambda 1
+Orders
+Lambda 2
+Payments
+Lambda 3
+
+75. How does ALB integrate with Lambda?
+Unlike EC2 and ECS, Lambda does not run as a continuously running server.
+ALB invokes Lambda functions when matching requests arrive.
+Traffic flow:
+1. User sends an HTTP/HTTPS request.
+2. ALB receives the request.
+3. Listener evaluates routing rules.
+4. ALB forwards the request to a Lambda target group.
+5. ALB invokes the Lambda function.
+6. Lambda executes the application logic.
+7. Lambda returns a response.
+8. ALB sends the response back to the user.
+aws.amazon.com
+
+76. What is a Lambda Target Group?
+A target group is a logical collection of destinations.
+Normally, ALB target groups can contain:
+- EC2 instances.
+- IP addresses.
+- Lambda functions.
+- Another ALB.
+When integrating Lambda, select:
+Target type = Lambda
+Example:
+Configuration	Value
+Target group	user-lambda-tg
+Target type	Lambda
+Lambda function	user-service
+Listener	HTTPS 443
+Routing rule	/users/*
+ALB invokes the registered Lambda function when the routing rule matches.
+Important interview question
+Can we register EC2 instances and Lambda functions in the same target group?
+No. A target group has a specific target type. Lambda target groups are separate from instance and IP target groups.
+
+77. Real-time production example
+Imagine you are building an e-commerce application.
+You have the following architecture:
+API	Backend
+/users	Lambda User Service
+/orders	Lambda Order Service
+/payments	Lambda Payment Service
+Configure ALB listener rules:
+Condition	Action
+Path /users/*	Forward to User Lambda TG
+Path /orders/*	Forward to Order Lambda TG
+Path /payments/*	Forward to Payment Lambda TG
+This lets you use one ALB as the entry point for multiple serverless APIs.
+
+78. How to configure ALB with Lambda
+Let's understand the setup process.
+Step 1: Create a Lambda function
+Example Python function:
+import json
+def lambda_handler(event, context):
+
+    return {
+        "statusCode": 200,
+        "statusDescription": "200 OK",
+        "isBase64Encoded": False,
+        "headers": {
+            "Content-Type": "application/json"
+        },
+        "body": json.dumps({
+            "message": "Hello from Lambda",
+            "status": "success"
+        })
+    }
+This returns a response in the ALB Lambda integration format.
+Step 2: Create a Lambda target group
+Open:
+EC2 → Target Groups → Create Target Group.
+Configure:
+Parameter	Value
+Target type	Lambda
+Target group name	user-lambda-tg
+Lambda function	user-service
+Step 3: Register the Lambda function
+Select your Lambda function and register it with the target group.
+Step 4: Configure Lambda invocation permission
+This is extremely important.
+ALB requires permission to invoke the Lambda function.
+You need to grant the Elastic Load Balancing service permission using a Lambda resource-based policy.
+Example:
+aws lambda add-permission \
+  --function-name user-service \
+  --statement-id alb-invoke-permission \
+  --action lambda:InvokeFunction \
+  --principal elasticloadbalancing.amazonaws.com \
+  --source-arn <TARGET_GROUP_ARN> \
+  --source-account <AWS_ACCOUNT_ID>
+This allows the ALB service to invoke the specified function through the target group.
+Step 5: Configure ALB listener rule
+Example:
+Condition	Action
+Path /users/*	Forward to user-lambda-tg
+Step 6: Test the application
+curl -i https://example.com/users
+Expected response:
+{
+  "message": "Hello from Lambda",
+  "status": "success"
+}
+
+79. How does ALB pass requests to Lambda?
+ALB converts the incoming HTTP request into an event object.
+Lambda receives the event as input.
+Example event structure:
+{
+  "httpMethod": "GET",
+  "path": "/users",
+  "headers": {
+    "host": "example.com"
+  },
+  "queryStringParameters": {
+    "id": "101"
+  },
+  "body": null,
+  "isBase64Encoded": false
+}
+The Lambda function processes this event and returns an ALB-compatible response.
+Important: ALB Lambda event structure is different from API Gateway's event structure.
+Do not assume that an API Gateway Lambda integration can be switched to ALB without adapting the event and response handling.
+
+80. Lambda Health Checks with ALB
+This is an important difference compared with EC2 and ECS.
+For normal target groups, ALB performs network-based health checks against backend targets.
+For Lambda target groups, ALB supports health checks through Lambda invocation.
+You can enable health checks for Lambda target groups.
+When enabled, ALB periodically invokes the registered function with a health-check event.
+Your Lambda function should identify the health-check event and return a valid response.
+Example:
+def lambda_handler(event, context):
+
+    if event.get("user-agent", "").startswith("ELB-HealthChecker"):
+        return {
+            "statusCode": 200,
+            "statusDescription": "200 OK",
+            "body": "Healthy"
+        }
+
+    return {
+        "statusCode": 200,
+        "statusDescription": "200 OK",
+        "body": "Application response"
+    }
+
+Important: Lambda health checks are disabled by default. Configure the function and its health-check behaviour before enabling them.
+
+81. ALB Lambda Integration Limitations
+These are important interview points.
+Limitation	Explanation
+Request body size	Maximum 1 MB
+Response size	Maximum 1 MB
+Target type	Lambda
+Protocol	HTTP/HTTPS requests through ALB
+Invocation	Synchronous
+Multi-value headers	Supported when configured
+Lambda execution	Subject to Lambda timeout and quotas
+WebSocket	Lambda target integration is not a WebSocket backend
+Also, ALB does not provide the same direct target model as EC2 or ECS for Lambda concurrency management. Lambda concurrency and throttling must be managed separately.
+
+82. ALB vs API Gateway for Lambda
+This is a very common interview question.
+Both services can invoke Lambda functions, but their purposes differ.
+Feature	ALB	API Gateway
+Main purpose	Load balancing and HTTP routing	API management
+Lambda integration	Yes	Yes
+Path routing	Yes	Yes
+Host-based routing	Yes	API routing configuration
+Authentication	OIDC and Cognito actions	Multiple API authorization options
+API throttling	Not a primary feature	Yes
+API keys	No native API key management	Yes, depending on API type
+Usage plans	No	Supported for applicable API types
+WebSocket APIs	No Lambda WebSocket target	Dedicated WebSocket API
+Request transformations	More limited	More extensive API features
+When do we use ALB?
+When your application already uses ALB for HTTP routing and you want to integrate Lambda functions with existing infrastructure.
+When do we use API Gateway?
+When you need API-specific capabilities such as API keys, usage plans, API throttling, detailed request transformation and dedicated API lifecycle management.
+
+83. Production troubleshooting scenarios
+Scenario 1: ALB returns 502 when invoking Lambda.
+Possible causes:
+- Lambda invocation permission is missing.
+- Lambda returns an invalid response structure.
+- Lambda function throws an exception.
+- Function times out.
+- Response exceeds supported limits.
+Investigation:
+1. Check Lambda execution logs in CloudWatch.
+2. Verify Lambda resource-based permissions.
+3. Validate the response format.
+4. Check Lambda timeout.
+5. Check ALB access logs.
+Scenario 2: ALB returns 503.
+Possible causes:
+- No usable target is registered.
+- Target group has no registered Lambda function.
+- Listener forwards to the wrong target group.
+Investigation:
+- Check target group registration.
+- Check listener rules.
+- Check target group configuration.
+Scenario 3: Lambda is not invoked.
+Check:
+1. ALB listener rule.
+2. Target group association.
+3. Lambda invocation permissions.
+4. Lambda function ARN.
+5. CloudWatch Lambda invocation metrics.
+Scenario 4: Lambda execution takes too long.
+Possible causes:
+- Slow database queries.
+- External API delays.
+- Inefficient code.
+- Cold start or initialization overhead.
+Solution:
+1. Review Lambda Duration metrics.
+2. Review CloudWatch logs.
+3. Optimize function code.
+4. Review database connections.
+5. Adjust Lambda timeout and ALB idle timeout appropriately.
+Scenario 5: Lambda returns a successful response, but ALB reports an error.
+Investigate:
+- Response structure.
+- HTTP status description.
+- Header formatting.
+- Response size.
+- Base64 encoding configuration.
+
+84. Route 53 routing policies
+Route 53 supports several routing policies. These are useful when an application has multiple ALBs, regions, or deployment environments.
+Routing policy	Purpose	Production example
+Simple	Routes to one resource	One ALB
+Weighted	Distributes DNS responses by configured weights	90% production ALB, 10% new ALB
+Latency-based	Routes to the lowest-latency eligible Region	Mumbai or Singapore ALB
+Failover	Primary and secondary resources	Primary Mumbai, backup Singapore
+Geolocation	Routes based on user's geographic location	India users to India endpoint
+Geoproximity	Routes based on geographic distance and configured bias	Shift traffic toward a selected Region
+Multivalue answer	Returns multiple healthy resource records	Multiple application endpoints
+
+85. Weighted routing – DNS-level canary deployment
+Example:
+- ALB-1: existing production version.
+- ALB-2: new application version.
+- Route 53 record weights: 90 and 10.
+Route 53 – app.example.com
+Production ALB
+90%
+New version ALB
+10%
+Route 53 uses relative weights to select DNS responses. It does not guarantee that exactly 90% of HTTP requests reach ALB-1 and 10% reach ALB-2. DNS caching and resolver behavior affect the actual request distribution. 
+Amazon Route 53+1
+When to use: Gradually introduce a new application version hosted behind a separate ALB.
+
+86. Latency-based routing – Multi-region application
+Example:
+- Mumbai ALB: ap-south-1
+- Singapore ALB: ap-southeast-1
+Route 53 responds with the endpoint expected to provide the lowest latency for the user's location, based on AWS latency data.
+When to use: Global applications where users should reach a nearby deployment.
+
+87. Failover routing – Disaster recovery
+Example:
+- Primary: Mumbai ALB.
+- Secondary: Singapore ALB.
+If the primary resource is considered unhealthy, Route 53 can return the secondary endpoint.
+Configuration:
+1. Create a primary Alias record pointing to the Mumbai ALB.
+2. Set routing policy to Failover – Primary.
+3. Enable Evaluate Target Health.
+4. Create a secondary Alias record pointing to the Singapore ALB.
+5. Set routing policy to Failover – Secondary.
+6. Enable Evaluate Target Health.
+Amazon Route 53+1
+Important: DNS failover is not instantaneous. Resolver caching and TTL can delay when clients start using the secondary endpoint.
+
+88. Route 53 health checks vs ALB health checks
+This is a common interview question.
+Feature	ALB health check	Route 53 health check
+Checks	Individual registered targets	An endpoint, or a supported AWS resource's health
+Scope	Target group	DNS routing decision
+Example	EC2 /health endpoint	Primary application endpoint
+Main purpose	Stop routing to unhealthy targets	Route DNS queries to healthy resources
+Typical use	Remove unhealthy backend from ALB traffic	Multi-region DNS failover
+Evaluate Target Health
+When you enable Evaluate Target Health on an Alias record pointing to an ALB, Route 53 evaluates the health of the ALB's target groups.
+A target group with registered targets generally needs at least one healthy target to pass its health evaluation. An empty target group is considered unhealthy. There are additional target-group threshold settings to consider. 
+Elastic Load Balancing+1
+Important distinction: You generally do not need to create separate Route 53 health checks for every EC2 instance already registered with an ALB. The ALB target health checks provide the health information for this integration.
+
+89. Private hosted zone with an internal ALB
+For internal enterprise applications:
+- Create a Route 53 private hosted zone, such as internal.example.com.
+- Associate it with the required VPCs.
+- Create an Alias record pointing to an internal ALB.
+- Keep the ALB in private subnets.
+- Restrict access using security groups and network controls.
+Example:
+payments.internal.example.com → Internal ALB → Private ECS service.
+This makes the application resolvable within associated VPCs rather than publicly accessible through public DNS.
+
+90. AWS WAF fundamentals
+AWS WAF is a web application firewall. It protects HTTP and HTTPS applications against malicious requests.
+Common threats:
+Threat	Example
+SQL injection	Malicious SQL fragments in request parameters
+Cross-site scripting (XSS)	Script injection in input fields
+Malicious bots	Automated scraping or abusive requests
+IP-based attacks	Requests from known malicious IP addresses
+Application abuse	Excessive requests to login or search APIs
+Geographic restrictions	Blocking requests from selected countries
+WAF works at the application layer. It does not replace security groups, NACLs, or network firewalls.
+
+91. WAF components
+Component	Purpose
+Web ACL	Main collection of protection rules
+Rule	Defines a condition and action
+Rule group	Collection of reusable rules
+Managed rule group	AWS or third-party maintained protections
+IP set	List of IPv4/IPv6 addresses or ranges
+Rate-based rule	Limits excessive request rates
+Logging	Records inspected requests
+A Web ACL can be associated with an ALB. For an ALB, use a Regional Web ACL in the same AWS Region as the load balancer. 
+AWS Documentation+1
+
+92. WAF rule types
+A. AWS Managed Rules
+Instead of writing every security rule manually, you can use AWS-managed rule groups.
+
+Examples:
+- AWSManagedRulesCommonRuleSet – common web application attack patterns.
+- AWSManagedRulesKnownBadInputsRuleSet – known malicious request patterns.
+- AWSManagedRulesAmazonIpReputationList – IP addresses associated with malicious activity.
+These provide a baseline, but production teams should tune them for their application's traffic. 
+Elastic Load Balancing+1
+
+B. IP set rule
+Suppose your application should block a known malicious IP range.
+1. Create an IP set.
+2. Add the IP addresses or CIDR ranges.
+3. Create a Web ACL rule referencing that IP set.
+4. Set the action to Block.
+5. Associate the Web ACL with the ALB.
+You can also create an allow-list for trusted corporate IP ranges.
+C. Rate-based rule
+Example: A login endpoint receives an unusually high number of requests from the same source IP.
+A rate-based rule counts requests over its configured evaluation window and applies the configured action when the request rate exceeds the limit. 
+AWS Documentation
+Example policy:
+- Scope: /login
+- Aggregation: source IP
+- Threshold: 1,000 requests
+- Action: Block
+The threshold is illustrative, not a universal recommended value. Tune it using actual application traffic. Rate-based rules can also use aggregation options other than source IP.
+D. Geo-match rule
+Example:
+- Allow traffic from India and Singapore.
+- Block traffic from selected countries.
+Use this only when the application's business and compliance requirements justify geographic restrictions. Geo-match is not a substitute for authentication.
+E. SQL injection and XSS rules
+WAF can inspect request components such as:
+- URI path
+- Query string
+- Headers
+- Request body
+It can detect patterns associated with SQL injection and cross-site scripting. This is an additional security layer, not a replacement for parameterized SQL queries, input validation, or secure coding.
+
+93. WAF rule actions and priority
+Action	Meaning
+Allow	Allow the request
+Block	Reject the request
+Count	Count matches without blocking
+CAPTCHA	Require a CAPTCHA challenge
+Challenge	Require a browser challenge
+Rules are evaluated in priority order. A terminating action such as Allow or Block stops further evaluation. Count is non-terminating, so evaluation can continue.
+Production recommendation: Initially run new or uncertain rules in Count mode, inspect logs and sampled requests, tune false positives, then move to Block when validated. 
+AWS Documentation+1
+
+94. WAF logging and monitoring
+Enable WAF logging to understand which requests are allowed, blocked, or counted.
+Logging destinations include:
+- CloudWatch Logs
+- Amazon S3
+- Amazon Data Firehose
+You can also inspect sampled requests and CloudWatch metrics to identify which rules are matching traffic. 
+AWS Documentation+1
+Useful monitoring metrics:
+Metric	What it tells you
+AllowedRequests	Requests allowed by WAF
+BlockedRequests	Requests blocked by WAF
+CountedRequests	Requests matching Count rules
+CaptchaRequests	Requests requiring CAPTCHA
+PassedRequests	Requests that passed rule evaluation
+Production troubleshooting: legitimate users are blocked
+Scenario: Users report that they cannot log in after enabling WAF.
+
+Troubleshooting:
+1. Check the WAF Web ACL metrics.
+2. Inspect WAF logs for blocked requests.
+3. Identify the terminating rule and matched request component.
+4. Determine whether it is a false positive.
+5. Temporarily change the problematic rule to Count mode or configure a narrowly scoped exclusion.
+6. Test legitimate and malicious requests.
+7. Restore blocking after validation.
+Do not disable the entire Web ACL just because one rule creates false positives.
+
+95. Important WAF integration behavior: Fail-open vs fail-closed
+By default, if an ALB cannot obtain a response from AWS WAF, it returns HTTP 500 and does not forward the request to targets.
+You can enable the WAF fail-open setting if your availability requirements favor forwarding traffic when WAF is unreachable. However, this means requests may reach your application without WAF inspection. 
+Elastic Load Balancing
+Setting	Behavior
+Default behavior	Fail closed – do not forward uninspected requests
+WAF fail-open enabled	Forward requests when WAF cannot be reached
+Interview point: Fail-open improves availability during a WAF connectivity issue but reduces security enforcement during that failure.
+
+96. Real-time production scenario
+Scenario: Your company hosts an e-commerce application in AWS. It has customers in India and Singapore. The application is deployed in two regions.
+Architecture:
+- Route 53: shop.example.com
+- Mumbai ALB: primary region
+- Singapore ALB: disaster recovery region
+- AWS WAF: protects both ALBs
+- ECS: runs application containers
+- RDS: application database
+Production requirements:
+1. Users should access the application through one domain.
+2. Malicious requests should be blocked.
+3. Excessive login requests should be rate-limited.
+4. Traffic should use the primary region.
+5. If the primary region becomes unhealthy, DNS should fail over to the secondary region.
+Implementation:
+Requirement	AWS configuration
+Domain resolution	Route 53 Alias A record
+Regional deployment	ALB in each region
+Web protection	Regional WAF Web ACL for each ALB
+SQL injection protection	AWS Managed Rules
+Login rate limiting	WAF rate-based rule
+Primary/secondary routing	Route 53 failover policy
+Health evaluation	Alias Evaluate Target Health
+Application availability	ECS service across multiple AZs
+Important production consideration: Route 53 DNS failover does not replicate application data. Database replication, data consistency, failover readiness, and recovery procedures must be designed separately.
+
+97. What is Network Load Balancer?
+AWS Network Load Balancer (NLB) is a Layer 4 load balancer that distributes incoming network connections across multiple healthy targets.
+
+It operates primarily at the transport layer and supports:
+- TCP
+- UDP
+- TLS
+- TCP_UDP
+Unlike ALB, which understands HTTP requests and routes based on URLs or HTTP headers, NLB distributes connections based on network-level information.
+
+Real-time example:
+
+Suppose an application runs on three EC2 instances:
+- EC2-1: 10.0.1.10
+- EC2-2: 10.0.2.10
+- EC2-3: 10.0.3.10
+Users connect to one NLB endpoint. NLB distributes their connections across healthy EC2 instances.
+
+98. How NLB works
+Consider a banking application with TCP traffic on port 443.
+1. A client establishes a TCP connection to the NLB.
+2. NLB receives the connection on its listener.
+3. NLB selects a healthy registered target.
+4. Traffic is forwarded to that target.
+5. The target processes the connection and sends the response.
+6. NLB handles the connection flow between the client and target.
+NLB operates at Layer 4. It does not inspect HTTP URL paths such as /login or /payment for routing decisions.
+4. Why use NLB instead of ALB?
+Requirement	Suitable load balancer
+HTTP path-based routing	ALB
+Host-based routing	ALB
+TCP application	NLB
+UDP application	NLB
+Static IP requirement	NLB
+Very high connection throughput and low latency	NLB
+TLS listener at Layer 4	NLB
+WebSocket HTTP application routing	ALB
+Production example: A company operates a TCP-based payment gateway that needs static IP addresses for partner firewall allow-listing. NLB is a suitable choice because it supports static IP addresses per enabled Availability Zone.
+
+99. NLB vs ALB – fundamental difference
+Feature	NLB	ALB
+OSI layer	Layer 4	Layer 7
+Protocols	TCP, UDP, TLS, QUIC	HTTP, HTTPS
+Routing	Flow-based	Request-based
+Static IP	Yes	Not by default
+Path-based routing	No	Yes
+Host-based routing	No	Yes
+Source IP preservation	Supported	Client IP available through headers
+Typical use	TCP applications, gaming, payment gateways	Web applications, microservices
+
+100. Important production concepts
+A. Flow-based routing
+NLB uses a flow hash to select a target. Each TCP connection remains associated with one target for its lifetime. Different connections from the same client can reach different targets. 
+Elastic Load Balancing+1
+B. Availability Zones
+NLB creates a load balancer node in each enabled AZ. By default, each node routes to targets in its own AZ. Cross-zone load balancing can allow traffic to reach targets in other enabled AZs. 
+Elastic Load Balancing+1
+C. Static IP addresses
+NLB provides a static IP address per enabled AZ. For an internet-facing NLB, you can associate an Elastic IP with each subnet.
+This is useful when external banking or payment partners need to allow-list your application's IP addresses. 
+Elastic Load Balancing+1
+
+101. What is Layer 4 networking?
+Layer 4 is the Transport Layer of the OSI model.
+
+It mainly deals with:
+- TCP connections.
+- UDP communication.
+- Source and destination ports.
+- Connection management.
+- Data delivery between endpoints.
+NLB operates at Layer 4 and distributes network connections without inspecting HTTP paths or headers.
+javarevisited.substack.com
+
+102. TCP – Transmission Control Protocol
+TCP is a connection-oriented protocol.
+
+Before exchanging application data, the client and server establish a connection using a three-way handshake.
+TCP three-way handshake
+Client
+Server
+SYN
+SYN-ACK
+ACK
+TCP connection established
+
+103. Real-time example:
+A banking application communicates with a payment processing service using TCP port 443.
+1. Client connects to the NLB.
+2. NLB establishes the connection flow with a selected target.
+3. TCP traffic is forwarded to that target.
+4. Application processes the request.
+5. Response travels back to the client through the NLB.
+When to use TCP with NLB:
+- Banking applications.
+- Payment gateways.
+- Database connectivity.
+- Backend microservices using TCP.
+- Applications requiring reliable, ordered delivery.
+
+104. UDP – User Datagram Protocol
+UDP is a connectionless protocol.
+Unlike TCP, UDP does not establish a connection using a three-way handshake.
+It sends datagrams without guaranteeing delivery, ordering or retransmission.
+Real-time example: Online gaming
+A multiplayer gaming application sends frequent position updates between players.
+Using UDP helps reduce communication overhead and latency. The application can tolerate occasional lost updates because newer position updates arrive shortly afterward.
+When to use UDP with NLB:
+- Online gaming.
+- DNS services.
+- Voice communication.
+- Video streaming protocols using UDP.
+- Real-time telemetry.
+
+105. TCP vs UDP
+Feature	TCP	UDP
+Connection	Connection-oriented	Connectionless
+Reliability	Reliable delivery	No delivery guarantee
+Ordering	Maintains order	No ordering guarantee
+Handshake	Three-way handshake	No handshake
+Overhead	Higher	Lower
+Speed/latency	More overhead	Generally lower overhead
+Use case	Banking, databases	Gaming, DNS, real-time media
+Interview question: Why would you choose UDP over TCP?
+Answer: When low latency is more important than guaranteed delivery, and the application can handle lost or out-of-order packets itself.
+
+106. TLS – Transport Layer Security
+TLS provides encryption and authentication for network communication.
+Example:
+A client connects to an NLB using HTTPS/TLS on port 443.
+TLS protects data exchanged between the client and the TLS endpoint.
+NLB supports two relevant listener types:
+- TLS listener: NLB terminates TLS and can forward decrypted traffic to targets using TCP.
+- TCP listener: NLB passes encrypted TLS traffic through to the backend, where TLS termination happens.
+exampleloadbalancer.com
+TLS termination at NLB
+Example:
+Client
+  |
+  | HTTPS / TLS :443
+  |
+  v
+NLB TLS Listener :443
+  |
+  | TCP :8080
+  |
+  v
+EC2 Application :8080
+Here:
+1. Client establishes encrypted TLS communication with NLB.
+2. NLB decrypts the traffic.
+3. NLB forwards the traffic to EC2 over TCP.
+4. EC2 processes the request.
+The NLB needs a suitable certificate, typically from ACM or an imported certificate.
+TLS pass-through
+Client
+  |
+  | TLS encrypted traffic :443
+  |
+  v
+NLB TCP Listener :443
+  |
+  | TLS encrypted traffic
+  |
+  v
+EC2 :443
+Here, the NLB does not terminate TLS. The backend server handles TLS decryption.
+Feature	TLS listener	TCP listener
+TLS termination	At NLB	At backend
+Certificate	Configured on NLB	Configured on backend
+Traffic to backend	Can be TCP or TLS	Remains encrypted TLS
+Use case	Centralized TLS termination	Backend-controlled encryption
+
+107. Important NLB listener protocol types
+Listener	Function	Example
+TCP	TCP connection forwarding	Port 3306
+UDP	UDP datagram forwarding	Port 53
+TLS	TLS termination	Port 443
+TCP_UDP	Supports TCP and UDP	Shared application port
+
+108. Production interview scenarios
+Scenario 1: Banking application requires reliable communication. Which protocol?
+
+Use TCP because banking transactions require reliable, ordered delivery.
+
+Scenario 2: Gaming application needs low-latency communication. Which protocol?
+
+Use UDP when the application is designed to handle occasional packet loss.
+
+Scenario 3: Your company needs centralized TLS certificate management. What will you configure?
+
+Configure an NLB TLS listener and attach an appropriate certificate.
+
+Scenario 4: Security team requires encryption all the way to backend EC2 instances. What will you do?
+
+Use a TCP listener for TLS pass-through, or configure TLS from the NLB to backend targets using a TLS target group. The latter terminates client TLS at NLB and establishes a separate TLS connection to the backend.
+
+Scenario 5: NLB must forward encrypted traffic without decrypting it. What will you use?
+
+A TCP listener forwarding the encrypted connection to the backend.
+
+109. . What is an NLB listener?
+A listener checks for incoming connection requests on a configured protocol and port.
+
+For example:
+- TCP port 80
+- TCP port 443
+- TLS port 443
+- UDP port 53
+When traffic reaches the listener, NLB forwards it to the associated target group.
+Real-time example
+Your application runs on EC2 instances using port 8080.
+
+You configure:
+- NLB listener: TCP 80
+- Target group: TCP 8080
+- Targets: EC2 instances
+
+110. NLB listener protocols
+Protocol	Description	Example
+TCP	Forwards TCP connections	TCP 3306
+UDP	Forwards UDP traffic	UDP 53
+TLS	Terminates TLS at NLB	TLS 443
+TCP_UDP	Handles both TCP and UDP	Port 53
+Interview point: An NLB listener is configured with a protocol and port. Unlike ALB, NLB does not support HTTP path-based or host-based listener rules.
+
+111. What is a target group?
+A target group is a collection of backend resources that receive traffic from the NLB.
+
+A target group defines:
+- Target type.
+- Backend protocol.
+- Backend port.
+- Health check configuration.
+- Registered targets.
+
+112. Target group health checks
+NLB continuously checks whether registered targets are healthy.
+
+Supported health check protocols include:
+- TCP
+- HTTP
+- HTTPS
+Example configuration:
+Setting	Value
+Protocol	HTTP
+Port	Traffic port
+Path	/health
+Interval	30 seconds
+Timeout	6 seconds
+Healthy threshold	3
+Unhealthy threshold	3
+Suppose EC2-2 stops responding.
+1. NLB performs health checks.
+2. EC2-2 fails the configured unhealthy threshold.
+3. NLB marks the target unhealthy.
+4. NLB stops routing new connections to that unhealthy target, subject to NLB fail-open behavior if all targets are unhealthy.
+5. Healthy targets continue receiving traffic.
+Important: NLB does not terminate or restart an unhealthy EC2 instance. That is handled by Auto Scaling or another infrastructure management mechanism.
+
+113. Multiple listeners and target groups
+One NLB can have multiple listeners.
+
+Example:
+Listener	Target group	Backend
+TCP 80	web-tg	EC2 port 8080
+TCP 3306	database-tg	EC2 port 3306
+TLS 443	secure-tg	EC2 port 8443
+UDP 53	dns-tg	EC2 port 53
+This allows different network services to be exposed through one NLB.
+
+Note: The listener protocol and target group protocol must be compatible. For example, a TLS listener can forward to TCP or TLS targets.
+
+114. Real-time production scenario
+Scenario: Your company runs a payment application across three EC2 instances.
+
+Requirements:
+- External clients connect using TCP port 443.
+- Backend application listens on port 8443.
+- Traffic should only reach healthy instances.
+- The application should be available across two AZs.
+Configuration:
+Component	Configuration
+NLB	Internet-facing
+Listener	TCP 443
+Target group	TCP 8443
+Target type	Instance
+Health check	HTTPS /health
+Availability Zones	Two
+Targets	Three EC2 instances
+The listener uses TCP, so the backend receives the encrypted TLS connection if the client is using HTTPS. The backend handles TLS termination in this example.
+
+115. Target Types (Instance, IP and ALB)
+NLB supports three important target types:
+1. Instance
+2. IP
+3. Application Load Balancer (ALB)
+Understanding these is important for ECS, EKS and production networking interviews.
+
+116. Instance target type
+In this mode, you register EC2 instances directly with the target group.
+
+NLB forwards traffic to the registered EC2 instances using the configured target port.
+Example:
+EC2	Private IP	Application port
+EC2-1	10.0.1.10	8080
+EC2-2	10.0.2.10	8080
+Real-time usage:
+
+Your Spring Boot application runs directly on three EC2 instances. You register those instances in an NLB target group.
+
+When using an instance target group, the target is identified by its EC2 instance ID.
+
+117. IP target type
+In this mode, you register backend private IP addresses directly.
+
+These IPs can belong to:
+- EC2 instances.
+- ECS tasks.
+- Containers.
+- On-premises servers reachable through supported private connectivity.
+- Other supported private network resources.
+Real-time usage: ECS Fargate
+
+Suppose your application runs on ECS Fargate.
+- ECS launches multiple tasks.
+- Each task receives its own private IP address through awsvpc networking.
+- NLB registers these task IPs in an IP target group.
+- Traffic goes directly to the task.
+This is why IP target groups are important for ECS Fargate.
+
+118. ALB target type
+An NLB can also register an Application Load Balancer as a target.
+
+This allows you to combine the capabilities of both load balancers.
+Real-time usage:
+
+Your company requires:
+- Static IP addresses for external partners.
+- Host-based routing for multiple applications.
+- Path-based routing for microservices.
+Solution:
+1. NLB provides static IP addresses.
+2. NLB forwards traffic to an ALB.
+3. ALB performs host-based and path-based routing.
+4. ALB forwards requests to backend services.
+This architecture combines Layer 4 and Layer 7 capabilities.
+
+119. Why do we need static IP addresses?
+Normally, an application hosted behind a load balancer needs a stable endpoint.
+
+Consider this production scenario:
+
+A banking company integrates with your payment application.
+
+The banking security team asks you to provide fixed public IP addresses so they can allow-list your application in their firewall.
+
+If your application uses changing IP addresses, the bank's firewall configuration becomes difficult to maintain.
+
+Solution: AWS Network Load Balancer.
+
+NLB provides static IP addresses for its enabled Availability Zones.
+
+120. How NLB provides static IP addresses
+NLB supports:
+- Static IP addresses per enabled Availability Zone.
+- Elastic IP association for internet-facing NLBs.
+- Private IP addresses for internal NLBs.
+Example:
+Availability Zone	NLB IP address
+ap-south-1a	13.200.10.10
+ap-south-1b	13.200.20.20
+These addresses remain stable for the lifetime of the NLB, subject to its configuration and lifecycle.
+
+121. What is Elastic IP?
+An Elastic IP (EIP) is a static public IPv4 address allocated to your AWS account.
+
+You can associate it with an internet-facing NLB when creating or configuring its subnet mappings.
+
+Example:
+
+Your application has an NLB in two Availability Zones.
+
+You allocate two Elastic IPs:
+- EIP-1: 13.200.10.10
+- EIP-2: 13.200.20.20
+Associate one EIP with each NLB subnet mapping.
+
+Now external partners can allow-list these IP addresses.
+
+122. Real-time DevOps interview scenario
+Question: An external payment gateway requires your application's fixed public IP addresses for firewall allow-listing. Your application is hosted on EC2 instances across two AZs. What architecture would you implement?
+
+Answer:
+
+I would deploy an internet-facing Network Load Balancer across two Availability Zones and associate an Elastic IP with each enabled subnet mapping.
+
+I would register the EC2 instances in an instance-type target group, configure health checks, and share the NLB's static IP addresses with the payment gateway team.
+
+This provides stable public IP addresses and high availability across Availability Zones.
+
+123. What is TLS termination?
+TLS termination means decrypting encrypted client traffic at the load balancer instead of at the backend application server.
+
+When a client accesses your application over HTTPS, the connection is encrypted using TLS.
+
+An NLB can terminate this TLS connection using a TLS listener on port 443.
+
+124. What is an SSL/TLS certificate?
+A certificate establishes the identity of a server and enables encrypted communication.
+
+Example:
+
+Your application domain is:
+
+app.example.com
+
+You need a certificate covering this domain.
+
+The certificate contains information such as:
+- Domain name.
+- Public key.
+- Certificate issuer.
+- Validity period.
+- Digital signature.
+The private key must remain protected.
+
+Important: Modern HTTPS uses TLS. SSL is the older protocol, but people commonly use the phrase SSL certificate.
+
+125. AWS Certificate Manager (ACM)
+AWS Certificate Manager (ACM) manages SSL/TLS certificates used by AWS services.
+
+For NLB TLS listeners, ACM certificates can be attached directly.
+
+Main benefits:
+- Request public certificates.
+- DNS validation.
+- Automatic renewal for eligible ACM-issued certificates.
+- Centralized certificate management.
+- Integration with NLB TLS listeners.
+How to create a certificate
+Example domain: app.example.com
+1. Open AWS Certificate Manager.
+2. Select Request a certificate.
+3. Choose Request a public certificate.
+4. Enter app.example.com.
+5. Choose DNS validation.
+6. Create the required DNS validation record in Route 53.
+7. Wait until ACM shows the certificate as Issued.
+aws.amazon.com
+Interview point: DNS validation proves domain ownership. It does not automatically configure the NLB listener.
+
+126. TLS termination vs TLS pass-through vs re-encryption
+These are three different production architectures.
+A. TLS termination – encrypted client to NLB
+Client
+  |
+  | HTTPS :443
+  v
+NLB TLS Listener
+  | Decrypts traffic
+  |
+  | TCP :8080
+  v
+EC2 Application
+
+- Client-to-NLB communication is encrypted.
+- NLB decrypts the traffic.
+- NLB forwards unencrypted TCP traffic to EC2.
+Use this when backend encryption is not required and the internal network security design permits it.
+B. TLS pass-through – encrypted client to backend
+Client
+  |
+  | TLS :443
+  v
+NLB TCP Listener :443
+  |
+  | Encrypted TLS traffic
+  v
+EC2 :443
+  | Decrypts traffic
+  v
+Application
+- NLB does not decrypt client traffic.
+- Backend EC2 handles the TLS handshake.
+- The certificate and private key are configured on the backend.
+Use this when the application team must control TLS termination.
+C. TLS re-encryption – encrypted on both connections
+Client
+  |
+  | HTTPS :443
+  v
+NLB TLS Listener
+  | Decrypts client traffic
+  |
+  | New TLS connection
+  v
+EC2 :8443
+  | Decrypts backend TLS
+  v
+Application
+- NLB terminates the client TLS connection.
+- NLB establishes a separate TLS connection to the backend.
+- Backend servers also require TLS certificates and private keys.
+For this architecture, configure a TLS listener and a TLS target group. AWS does not validate the backend certificates, so do not assume this provides certificate identity verification between NLB and targets. 
+Elastic Load Balancing+1
+
+Comparison
+Feature	Termination	Pass-through	Re-encryption
+Listener	TLS	TCP	TLS
+Target group	TCP	TCP	TLS
+Client-to-NLB encrypted	Yes	Yes	Yes
+NLB decrypts client traffic	Yes	No	Yes
+NLB-to-target encrypted	No	Yes, original TLS connection	Yes, new TLS connection
+Backend certificate	Not required for TLS	Required	Required
+Interview question: Which approach provides encryption between the load balancer and backend?
+
+Answer: TLS re-encryption using a TLS listener and TLS target group, or TLS pass-through using a TCP listener with backend TLS termination.
+
+127. Security policies
+A security policy defines the TLS protocols and cipher suites that NLB supports when negotiating connections with clients.
+
+For example:
+- TLS 1.2
+- TLS 1.3
+- Supported cipher suites
+- Key exchange algorithms
+When a client connects, NLB negotiates a mutually supported protocol and cipher.
+
+Production recommendation: Use a modern AWS-supported TLS security policy compatible with your clients. Avoid obsolete TLS versions and weak ciphers. 
+Elastic Load Balancing
+
+128. SNI – Server Name Indication
+SNI allows one NLB TLS listener to serve multiple domain names using different certificates.
+
+Example:
+- app.example.com
+- api.example.com
+- payments.example.com
+All three domains can use the same NLB and port 443.
+NLB – TLS listener :443
+Certificate selection using SNI
+app.example.com
+Certificate A
+api.example.com
+Certificate B
+payments.example.com
+Certificate C
+How it works:
+1. Client starts a TLS handshake.
+2. Client sends the requested hostname using SNI.
+3. NLB selects the matching certificate.
+4. TLS handshake continues using that certificate.
+NLB supports a default certificate and an optional certificate list. SNI is automatically enabled when multiple certificates are associated with the listener. 
+Elastic Load Balancing+1
+
+129. Certificate renewal and expiration
+ACM public certificates issued by ACM can renew automatically when renewal requirements are met.
+For DNS-validated certificates, ACM checks whether the required validation records remain available.
+Production practices:
+- Use ACM-issued certificates where possible.
+- Keep DNS validation records in place.
+- Monitor certificate expiration and renewal status.
+- Avoid manually deleting certificates attached to active listeners.
+- Test certificate changes before production deployment.
+Important: Imported certificates do not receive ACM-managed automatic renewal. You must renew and import updated certificates yourself. 
+Elastic Load Balancing
+
+130. Mutual TLS (mTLS) – Important additional concept
+Normal TLS authenticates the server to the client.
+Mutual TLS authenticates both sides:
+- Client verifies the server certificate.
+- Server verifies the client certificate.
+NLB supports mTLS in verify mode using a configured trust store.
+
+Production example: A banking API accepts requests only from partner systems that present trusted client certificates.
+
+This is useful for B2B APIs and high-security environments. 
+Elastic Load Balancing+1
+
+131. Configure an NLB TLS listener
+Assume:
+Configuration	Value
+NLB	payment-nlb
+Listener	TLS 443
+Certificate	ACM certificate
+Target group	payment-tg
+Target protocol	TCP
+Backend port	8080
+
+132. Real-World Production Scenarios and Troubleshooting
+
+1. NLB target suddenly becomes unhealthy
+High priority
+Production scenario:
+
+Your application runs on three EC2 instances behind an NLB.
+
+Suddenly, one EC2 instance becomes unhealthy. Application traffic starts going to the remaining healthy instances.
+
+Possible root causes:
+- Application process stopped.
+- Backend port is not listening.
+- Health check port is incorrect.
+- Security group or NACL blocks health-check traffic.
+- Application health endpoint returns an error.
+- CPU or memory exhaustion makes the application unresponsive.
+Troubleshooting steps:
+
+Step 1: Check target health.
+aws elbv2 describe-target-health \
+  --target-group-arn <TARGET_GROUP_ARN>
+
+
+Step 2: Check application service.
+sudo systemctl status springboot
+
+
+Step 3: Check whether the application port is listening.
+sudo ss -lntp | grep 8080
+
+
+Step 4: Test the health endpoint locally.
+curl -i http://localhost:8080/health
+
+
+Step 5: Check application logs.
+sudo journalctl -u springboot -n 100
+
+
+Step 6: Check security group and NACL rules, including NLB health-check traffic.
+
+Resolution:
+- Restart the failed application if necessary.
+- Correct the health-check path or port.
+- Fix network access rules.
+- Resolve application resource exhaustion.
+- If using an Auto Scaling Group, verify that ELB health checks are enabled so unhealthy instances can be replaced.
+Interview answer:
+
+"I would first inspect the NLB target health reason code, then verify application availability, listening port, health-check endpoint and network access. After identifying the root cause, I would restore the backend and verify that the target returns to healthy status."
+2. NLB is receiving traffic, but the application is not responding
+High priority
+Production scenario:
+
+Your NLB is active, its listener is configured correctly, and targets appear healthy. However, users report connection timeouts.
+
+Possible root causes:
+- Application is listening on a different port.
+- Backend security group blocks traffic.
+- NACL blocks inbound or return traffic.
+- Route table is incorrect.
+- Application accepts connections but does not respond.
+- Backend connection limits are exhausted.
+Troubleshooting:
+# Check application port
+sudo ss -lntp
+
+# Test backend locally
+curl -v http://localhost:8080/health
+
+# Check connectivity from a test instance in the VPC
+nc -vz <TARGET_PRIVATE_IP> 8080
+
+# Check application logs
+sudo journalctl -u springboot -f
+
+
+Also inspect:
+- NLB listener port.
+- Target group port.
+- Target health.
+- Security group rules.
+- Subnet NACL rules.
+- VPC route tables.
+Resolution: Correct the backend port or network rules and restore the application service.
+
+Important: NLB health checks succeeding does not prove that every application endpoint is functioning correctly.
+3. NLB is distributing traffic unevenly
+Production scenario:
+
+You have three healthy EC2 instances:
+Instance	Observed connections
+EC2-1	800
+EC2-2	150
+EC2-3	50
+The team assumes the NLB is not distributing traffic correctly.
+
+Possible causes:
+- Clients maintain long-lived TCP connections.
+- A small number of clients generate most of the traffic.
+- Different flows hash to different targets.
+- Connection distribution and request distribution are different.
+- Cross-zone load balancing configuration affects distribution.
+Troubleshooting:
+1. Check active and new connection metrics.
+2. Compare backend connection counts.
+3. Check whether clients maintain persistent connections.
+4. Check target health and enabled Availability Zones.
+5. Inspect application traffic patterns.
+Resolution:
+- Review client connection pooling.
+- Adjust connection lifetime where appropriate.
+- Scale backend capacity.
+- Enable cross-zone balancing if the architecture requires it.
+Interview point: NLB distributes connections, not individual HTTP requests. Uneven connection counts do not automatically indicate an NLB fault.
+4. NLB TLS handshake failure
+High priority
+Production scenario:
+
+Your company configured an NLB TLS listener on port 443. Users suddenly receive:
+SSL_ERROR_HANDSHAKE_FAILURE
+
+
+The application was working previously.
+
+Possible root causes:
+- ACM certificate expired or was replaced incorrectly.
+- Certificate does not cover the requested domain.
+- TLS security policy is incompatible with the client.
+- SNI certificate configuration is incorrect.
+- Backend TLS connection fails when using a TLS target group.
+- Incorrect listener configuration.
+Troubleshooting:
+
+Step 1: Inspect the listener.
+aws elbv2 describe-listeners \
+  --load-balancer-arn <NLB_ARN>
+
+
+Step 2: Check the certificate.
+aws acm describe-certificate \
+  --certificate-arn <CERTIFICATE_ARN>
+
+
+Step 3: Test the TLS handshake.
+openssl s_client \
+  -connect app.example.com:443 \
+  -servername app.example.com
+
+
+Step 4: Check:
+- Certificate status.
+- Domain name and SAN.
+- Certificate expiry.
+- TLS security policy.
+- SNI certificate list.
+- Target group protocol.
+Resolution:
+- Attach the correct certificate.
+- Correct the security policy if clients are incompatible.
+- Fix SNI configuration.
+- If backend TLS is used, investigate the backend TLS service separately.
+Interview answer:
+
+"I would inspect the NLB listener and certificate configuration first. Then I would use OpenSSL to examine the presented certificate and TLS negotiation. If the NLB terminates TLS successfully but the backend connection fails, I would investigate the target group TLS configuration and backend service."
+5. NLB target connections are getting reset
+Production scenario:
+
+Users can establish connections, but some connections terminate unexpectedly.
+
+Application logs show connection reset errors.
+
+Possible root causes:
+- Backend application closes connections unexpectedly.
+- Backend server reaches its connection limit.
+- Application process restarts.
+- Target becomes unhealthy.
+- Idle connection timeout or application-level timeout.
+- Network device or firewall resets connections.
+Troubleshooting:
+
+Check NLB CloudWatch metrics:
+Metric	Meaning
+TCP_Client_Reset_Count	Connections reset by clients
+TCP_Target_Reset_Count	Connections reset by targets
+TCP_ELB_Reset_Count	Connections reset by NLB
+ActiveFlowCount	Active connections/flows
+NewFlowCount	New connections/flows
+Check application logs:
+sudo journalctl -u springboot --since "30 minutes ago"
+
+
+Check connection statistics:
+ss -s
+
+
+Check established connections:
+ss -ant state established
+
+
+Resolution:
+- Fix application crashes or connection exhaustion.
+- Review connection pooling.
+- Investigate backend timeouts.
+- Check whether targets are being removed during deployments.
+- Scale backend capacity where necessary.
+Interview point: The reset metrics help identify whether the client, target or NLB is generating connection resets. Correlate them with backend logs before deciding the root cause.
+6. One Availability Zone fails
+High priority
+Production scenario:
+
+Your NLB operates across two AZs.
+
+Suddenly, targets in AZ-1 become unavailable. Users report application failures.
+
+Possible causes:
+- EC2 instances in AZ-1 are down.
+- Application failure in AZ-1.
+- Subnet routing problems.
+- NACL or security group changes.
+- AZ-specific infrastructure problems.
+Troubleshooting:
+1. Check target health grouped by Availability Zone.
+2. Check HealthyHostCount and UnHealthyHostCount.
+3. Check whether AZ-2 has sufficient healthy capacity.
+4. Review NLB cross-zone load-balancing configuration.
+5. Check backend application and network logs.
+Resolution:
+- Restore healthy targets in AZ-1.
+- Ensure AZ-2 can handle the additional traffic.
+- Enable cross-zone balancing if appropriate.
+- Use Auto Scaling to restore backend capacity.
+- Maintain adequate capacity across AZs.
+Important: NLB cross-zone load balancing is disabled by default. When disabled, an NLB node normally routes to targets in its own AZ. Cross-zone balancing allows it to route to targets across enabled AZs. 
+Elastic Load Balancing+1
+
+7. All NLB targets become unhealthy
+Critical scenario
+Production scenario:
+
+All registered EC2 instances fail their health checks. You expect NLB to stop all traffic, but users still reach backend instances.
+
+Why does this happen?
+
+NLB supports a behavior called fail-open.
+
+When all targets across all enabled Availability Zones are unhealthy, NLB can route traffic to all registered targets, including unhealthy targets.
+
+This is designed to preserve availability when health checks may be incorrectly identifying targets as unhealthy.
+
+Troubleshooting:
+1. Check target health reason codes.
+2. Verify application availability.
+3. Check health-check port and protocol.
+4. Check health-check endpoint response.
+5. Inspect NACL and security group rules.
+6. Verify whether health checks are failing because of a shared configuration issue.
+Resolution:
+
+Fix the actual backend failure or incorrect health-check configuration.
+
+Do not assume NLB will always block traffic when every target is unhealthy. 
+Elastic Load Balancing+1
+
+8. NLB is not preserving the original client IP
+Production scenario:
+
+Your application logs show the NLB or an intermediate address instead of the actual client IP.
+
+Your security team needs the original client IP for auditing.
+
+Possible causes:
+- Client IP preservation is disabled for the target group.
+- The target type or protocol has different preservation behavior.
+- Traffic passes through another proxy or load balancer.
+- The application is reading the wrong source-address field.
+Troubleshooting:
+1. Check target group attributes.
+2. Verify target type and protocol.
+3. Check the source address using packet capture.
+4. Inspect application and proxy logs.
+5. Verify whether a proxy protocol configuration is being used.
+Example:
+aws elbv2 describe-target-group-attributes \
+  --target-group-arn <TARGET_GROUP_ARN>
+
+
+For supported target groups, the preserve_client_ip.enabled attribute controls client IP preservation.
+
+Resolution:
+
+Configure client IP preservation appropriately for the target type and protocol, or use Proxy Protocol v2 where supported and required by the application.
+
+Important: Proxy Protocol v2 requires the backend application or proxy to understand and parse its header. Enabling it without backend support can break traffic.
+9. NLB traffic suddenly increases and application becomes slow
+Production scenario:
+
+Your application normally receives 5,000 connections, but suddenly connection volume increases significantly. EC2 instances become overloaded.
+
+Possible root causes:
+- Sudden traffic spike.
+- DDoS or abusive traffic.
+- Client connection pooling problems.
+- Application bottleneck.
+- Insufficient backend capacity.
+Troubleshooting:
+
+Check these CloudWatch metrics:
+Metric	What to investigate
+NewFlowCount	Sudden increase in new connections
+ActiveFlowCount	Large number of active connections
+ProcessedBytes	Increased traffic volume
+HealthyHostCount	Backend capacity
+TCP_Target_Reset_Count	Backend connection failures
+Resolution:
+- Enable or adjust Auto Scaling.
+- Investigate the source and pattern of traffic.
+- Optimize application connection handling.
+- Increase backend instance capacity.
+- Use AWS Shield and appropriate upstream protections where relevant.
+10. NLB target does not register automatically during deployment
+Production scenario:
+
+Your Auto Scaling Group launches two new EC2 instances, but they are not receiving NLB traffic.
+
+Possible root causes:
+- Target group is not attached to the ASG.
+- Instances are registered but unhealthy.
+- Wrong target group configured.
+- Application is not ready when health checks start.
+- Launch template uses the wrong application port.
+Troubleshooting:
+aws autoscaling describe-auto-scaling-groups \
+  --auto-scaling-group-names <ASG_NAME>
+
+
+aws elbv2 describe-target-health \
+  --target-group-arn <TARGET_GROUP_ARN>
+
+
+Resolution:
+1. Verify target group attachment to ASG.
+2. Check EC2 launch template and user data.
+3. Confirm application starts successfully.
+4. Check health-check configuration.
+5. Verify that new instances become healthy.
+Interview point: An ASG can automatically register and deregister instances with an attached target group. For automatic replacement based on NLB health, configure ELB health checks in the ASG.
+11. NLB security group blocks backend traffic
+Production scenario:
+
+The NLB is active, but backend targets cannot receive connections after a security group change.
+
+Troubleshooting:
+
+Check:
+- NLB security group inbound rules.
+- NLB security group outbound rules.
+- Target EC2 security group.
+- NACL inbound and outbound rules.
+- Return traffic and routing.
+Important NLB security group detail:
+
+An NLB can have security groups associated with it when created. You cannot add security groups later to an NLB that was created without any security groups.
+
+When an NLB has an associated security group, you can reference that NLB security group in the target's security group to allow traffic from the load balancer.
+
+Health-check traffic must also be permitted by the applicable rules.
+
+133. AWS ALB vs NLB – Final Comparison and Interview Preparation
+
+1. Fundamental difference
+- ALB (Application Load Balancer): Layer 7 load balancer. Understands HTTP/HTTPS requests and routes based on application-level information.
+- NLB (Network Load Balancer): Layer 4 load balancer. Distributes network connections using TCP, UDP and TLS protocols.
+
+
+ALB
+Layer 7
+HTTP/HTTPS · Path routing · Host routing
+
+
+
+NLB
+Layer 4
+TCP/UDP/TLS · Static IP · Connection routing
+
+
+2. Complete ALB vs NLB comparison
+Feature	ALB	NLB
+OSI layer	Layer 7	Layer 4
+Main purpose	Application routing	Network connection distribution
+Protocols	HTTP, HTTPS	TCP, UDP, TLS, TCP_UDP
+Path-based routing	Yes	No
+Host-based routing	Yes	No
+HTTP header routing	Yes	No
+Query string routing	Yes	No
+Static IP	Not directly	Yes
+Elastic IP	No	Yes, internet-facing
+TLS termination	Yes	Yes
+TLS pass-through	No	Yes, through TCP listener
+WebSocket	Yes	Can pass TCP connections
+Target types	Instance, IP, Lambda, ALB	Instance, IP, ALB
+Sticky sessions	Yes	No equivalent ALB-style application cookie stickiness
+Health checks	HTTP, HTTPS, gRPC	TCP, HTTP, HTTPS
+WAF integration	Yes	No direct AWS WAF association
+Authentication	Cognito/OIDC	No native ALB-style authentication
+Connection handling	HTTP request routing	Flow/connection-based routing
+Cross-zone	Enabled by default	Disabled by default
+Typical use	Web applications	TCP services, payment gateways, gaming
+3. Architecture comparison
+ALB architecture – Microservices
+Suppose your company has three services:
+- User service
+- Payment service
+- Order service
+ALB can route requests based on URL paths.
+Users – HTTPS :443
+
+ALB – Listener rules
+
+/users/*
+
+User TG
+
+/payments/*
+
+Payment TG
+
+/orders/*
+
+Order TG
+
+
+
+Why ALB?
+
+Because it understands HTTP requests and can route based on the URL path.
+NLB architecture – Banking application
+Suppose your company operates a payment processing system using TCP.
+
+The external banking partner requires fixed IP addresses.
+Banking partner
+
+NLB – Static IP
+
+TCP :443
+
+AZ-1
+
+Payment EC2-1
+
+AZ-2
+
+Payment EC2-2
+
+
+
+Why NLB?
+
+Because the application requires static IP addresses and Layer 4 TCP connection handling.
+4. When to use ALB vs NLB – production scenarios
+Production requirement	Choose	Reason
+Spring Boot REST API	ALB	HTTP routing
+React frontend with backend APIs	ALB	Host/path-based routing
+Microservices architecture	ALB	Route requests to services
+Banking application requiring static IP	NLB	Static IP support
+TCP-based payment gateway	NLB	TCP connection handling
+UDP gaming application	NLB	UDP support
+External partner firewall allow-listing	NLB	Fixed IP addresses
+HTTP application with AWS WAF	ALB	Direct WAF integration
+TLS pass-through	NLB	TCP listener
+HTTP header-based routing	ALB	Layer 7 inspection
+Multiple applications behind static IPs	NLB + ALB	Combine Layer 4 and Layer 7
+5. Can we use NLB in front of ALB?
+Important interview question
+Yes. This is a common production architecture when an application needs both static IP addresses and advanced HTTP routing.
+External clients
+
+NLB
+
+Static IP · Layer 4
+
+ALB
+
+Host-based and path-based routing
+
+Users
+
+Payments
+
+Orders
+
+
+
+Real-time example:
+
+Your company has multiple microservices and an external partner requires fixed public IP addresses.
+
+Implementation:
+1. Deploy an internet-facing NLB.
+2. Associate Elastic IP addresses with its enabled AZs.
+3. Create an ALB target group for the ALB.
+4. Register the ALB as a target.
+5. Configure ALB listener rules.
+6. Route requests to the relevant microservice target groups.
+Important: NLB-to-ALB integration requires compatible VPC, Availability Zone, listener and target group configurations. NLB uses TCP when forwarding to an ALB target.
+6. Important differences in health checks
+Feature	ALB	NLB
+TCP health check	No	Yes
+HTTP health check	Yes	Yes
+HTTPS health check	Yes	Yes
+Path-based health check	Yes	Yes
+gRPC health check	Supported	Not supported
+Fail-open when all targets unhealthy	Yes	Yes
+Real-time example:
+
+Your EC2 instance is running, but the Spring Boot application has crashed.
+- ALB HTTP health check to /actuator/health fails.
+- NLB TCP health check may still pass if the configured port is listening, even though the application is not functioning correctly.
+This is why application-level health checks matter.
+7. Important production troubleshooting comparison
+Problem	ALB investigation	NLB investigation
+HTTP 502	Backend response, protocol mismatch, connection errors	TCP resets, TLS/backend connection and target health
+HTTP 503	No usable targets or ALB-generated unavailable response	Check target health and NLB fail-open behavior
+HTTP 504	Backend response timeout	Connection/target timeout and backend response
+Uneven traffic	Routing algorithm, stickiness, target health	Flow hashing, long-lived connections
+TLS failure	Certificate, listener and security policy	TLS listener, certificate and security policy
+Client IP issue	X-Forwarded-For header	Client IP preservation and Proxy Protocol v2
+Backend unhealthy	HTTP/HTTPS health check	TCP/HTTP/HTTPS health check
+AZ failure	Cross-zone routing and target health	Cross-zone setting and AZ target availability
+
+
+
+
+
+
