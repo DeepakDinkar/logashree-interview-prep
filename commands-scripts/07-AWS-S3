@@ -1767,7 +1767,7 @@ Check:
 The KMS key policy must allow the CloudFront service principal to decrypt objects, scoped to the distribution where appropriate.
 Scenario 5: CloudFront is slow
 Check:
-- Cache hit ratio.
+- Cache hit ratio.\
 - Origin latency.
 - Cache policy.
 - Object sizes.

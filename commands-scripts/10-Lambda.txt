@@ -1,0 +1,2933 @@
+1. What is AWS Lambda?
+AWS Lambda is a serverless compute service provided by AWS that allows us to execute code without provisioning or managing servers.
+You upload your code, configure the Lambda function, and AWS automatically handles the underlying infrastructure.
+Example: Real-time production scenario
+Imagine you have an e-commerce application.
+Whenever a customer uploads a product image to an S3 bucket:
+1. Customer uploads an image.
+2. S3 generates an event notification.
+3. That event triggers a Lambda function.
+4. Lambda executes Python code.
+5. The code resizes the image.
+6. The resized image gets stored in another S3 bucket.
+You don't need to maintain an EC2 instance to process these images.
+nupmanyu.medium.com
+
+2. Why do we use AWS Lambda?
+Traditional EC2	AWS Lambda
+Manage servers	AWS manages infrastructure
+Configure OS	No OS management
+Install runtime	Select supported runtime
+Manage scaling	Automatic scaling
+Pay for provisioned instance time	Pay based on requests and execution duration
+Server maintenance required	No server maintenance
+
+3. Important Lambda characteristics
+1. Serverless: No server provisioning or management.
+2. Event-driven: Executes when an event triggers it.
+3. Automatic scaling: Scales according to incoming requests.
+4. Pay-per-use: Charged based on requests and execution duration, subject to pricing details.
+5. Stateless execution: Do not depend on local execution environment storage for persistent application data.
+6. Multiple runtimes: Supports Python, Node.js, Java, .NET and other runtimes.
+7. High availability: AWS manages the infrastructure across Availability Zones.
+
+4. Where do we use Lambda in production?
+Use case	Real-time example
+File processing	Process uploaded S3 files
+Automation	Start or stop EC2 instances
+API backend	Backend API using API Gateway
+Monitoring	Respond to CloudWatch alarms
+Notifications	Send notifications through SNS
+Data processing	Process SQS messages
+Security	Automatically respond to security events
+Scheduled jobs	Execute scripts periodically
+
+5. AWS Lambda architecture
+AWS Lambda execution involves the following components:
+1. Event source: Generates an event that triggers Lambda.
+2. Lambda service: Receives the invocation request.
+3. Execution environment: Provides the isolated environment to execute your function.
+4. Runtime: Runs your application code.
+5. Handler: Entry point where Lambda starts executing your code.
+6. Response: Returns the result or execution status.
+Real-time example
+Consider an application where a customer places an order.
+Customer places an order
+API Gateway
+Receives HTTP request
+AWS Lambda
+Invokes the order-processing function
+Lambda execution environment
+Runtime + handler execute code
+Amazon RDS / DynamoDB
+Order information is stored
+Response returned to customer
+
+7. Lambda invocation process
+When an event triggers a Lambda function, the following process takes place.
+1. Event source sends an invocation request.
+2. Lambda service identifies the function and its configuration.
+3. AWS allocates an execution environment if one is needed.
+4. Runtime initializes the environment.
+5. Lambda loads your function code.
+6. Lambda invokes the configured handler.
+7. Handler processes the incoming event.
+8. Function returns a response or execution status.
+9. The execution environment may be reused for subsequent invocations.
+Important: AWS does not necessarily create a new execution environment for every request.
+
+8. Lambda execution environment
+An execution environment is an isolated runtime environment where your Lambda function executes.
+
+It contains:
+- Operating system environment managed by AWS.
+- Language runtime.
+- Function code.
+- Configured memory and CPU resources.
+- Temporary /tmp storage.
+- Environment variables.
+speakerdeck.com
+
+Execution environment lifecycle
+There are three important phases.
+
+Phase 1: Initialization
+- AWS creates or prepares an execution environment.
+- Runtime starts.
+- Function code is loaded.
+- Global variables and initialization code execute.
+Phase 2: Invocation
+- Lambda invokes the handler.
+- Event data is passed to the handler.
+- Application logic executes.
+- Response is generated.
+Phase 3: Shutdown
+- When an environment is no longer needed, AWS may shut it down.
+- Runtime resources are eventually released.
+Note: Lambda can freeze and reuse an environment after invocation. Shutdown is not guaranteed to happen immediately after a function completes.
+
+9. Lambda handler – practical example
+Let's understand using Python.
+
+Suppose you create a Lambda function named order_processor.
+import json
+
+def lambda_handler(event, context):
+
+    order_id = event.get("order_id")
+
+    print(f"Processing order: {order_id}")
+
+    return {
+        "statusCode": 200,
+        "body": json.dumps({
+            "message": "Order processed successfully",
+            "order_id": order_id
+        })
+    }
+
+
+Understand the important components
+Component	Explanation
+lambda_handler	Handler function
+event	Incoming event data
+context	Runtime information about invocation
+return	Function response
+What is event?
+Event contains input data passed to Lambda.
+
+Example:
+{
+  "order_id": "ORD1001",
+  "customer": "John",
+  "amount": 2500
+}
+
+10. What is context?
+Context provides information about the current invocation.
+
+Important context attributes:
+Attribute	Purpose
+context.function_name	Lambda function name
+context.aws_request_id	Unique invocation request ID
+context.memory_limit_in_mb	Configured memory
+context.invoked_function_arn	Function ARN
+context.get_remaining_time_in_millis()	Remaining execution time
+
+11. Cold start vs warm start
+cloudash.dev
+This is one of the most frequently asked Lambda interview questions.
+Cold start
+Cold start happens when Lambda needs to prepare a new execution environment before executing your function.
+Process:
+1. Create execution environment.
+2. Initialize runtime.
+3. Load application code.
+4. Execute handler.
+This adds initialization latency.
+
+12. Warm start
+Warm start happens when Lambda reuses an existing initialized execution environment.
+
+Process:
+1. Reuse existing environment.
+2. Execute handler directly.
+This generally reduces latency.
+Cold start	Warm start
+New environment required	Existing environment reused
+Initialization required	Initialization generally skipped
+Higher initial latency	Lower initial latency
+Happens when new environment is needed	Happens when an initialized environment is reused
+Production example:
+
+Your e-commerce API normally receives 100 requests per minute.
+
+Suddenly, a marketing campaign generates 10,000 requests.
+
+AWS may create additional execution environments to handle the increased concurrency. New environments can experience cold starts.
+How to reduce cold starts?
+- Use smaller deployment packages.
+- Avoid unnecessary dependencies.
+- Optimize initialization code.
+- Use Provisioned Concurrency when predictable low latency is required.
+- Choose an appropriate runtime.
+- Avoid unnecessary network calls during initialization.
+
+13. Memory configuration
+Memory determines how much RAM is allocated to a Lambda function.
+- Minimum memory: 128 MB
+- Maximum memory: 10,240 MB (10 GB)
+- Memory can be configured in 1 MB increments.
+Important: CPU allocation also increases proportionally when you increase Lambda memory.
+
+14. Real-time production scenario
+Suppose your Lambda function processes large CSV files from S3.
+
+Initially, you configured:
+- Memory: 128 MB
+- Execution time: 25 seconds
+After some days, processing becomes slow because the function requires more CPU and memory.
+
+You increase memory to 1024 MB.
+
+Now:
+- More memory is available.
+- More CPU capacity is allocated.
+- Processing time may decrease.
+- Execution cost may increase or even decrease depending on the reduction in execution duration.
+Interview question
+Q: If we increase Lambda memory, will CPU also increase?
+
+Yes. AWS allocates CPU proportionally to the configured memory. Increasing memory can improve CPU-intensive workloads.
+
+15. 2. Timeout configuration
+Timeout defines the maximum time Lambda is allowed to execute before AWS terminates the invocation.
+Maximum: 15 minutes
+- Minimum: 1 second.
+- Maximum: 900 seconds.
+Real-time production scenario
+Your Lambda function connects to RDS and processes customer records.
+
+You configured a timeout of 10 seconds.
+
+But database processing takes 20 seconds.
+
+Result:
+
+Lambda execution gets terminated when it reaches the configured timeout.
+
+CloudWatch logs may show:
+Task timed out after 10.00 seconds
+
+How to troubleshoot?
+1. Check CloudWatch logs.
+2. Identify which operation is taking more time.
+3. Check database response time.
+4. Check network connectivity.
+5. Optimize application code and database queries.
+6. Increase timeout if the workload legitimately requires it.
+Important: Increasing timeout without identifying the root cause is not a proper production fix.
+Interview question
+Q: Can we configure Lambda timeout to 30 minutes?
+No. The maximum execution timeout for a single Lambda invocation is 15 minutes.
+
+16. Ephemeral storage (/tmp)
+medium.com
+Ephemeral storage is temporary local storage available inside the Lambda execution environment.
+It is mounted at:
+/tmp
+
+Configuration:
+- Default: 512 MB
+- Minimum: 512 MB
+- Maximum: 10,240 MB (10 GB)
+
+17. Real-time production scenario
+Suppose a Lambda function downloads a 2 GB video from S3 and compresses it.
+The function needs temporary disk space to download and process the video.
+Default /tmp storage is only 512 MB.
+The operation fails because the available temporary storage is insufficient.
+Solution:
+Increase ephemeral storage to 3072 MB or another appropriate value based on the workload.
+Example Python:
+import boto3
+s3 = boto3.client('s3')
+def lambda_handler(event, context):
+
+    bucket = "my-source-bucket"
+    key = "videos/sample.mp4"
+
+    local_path = "/tmp/sample.mp4"
+
+    s3.download_file(bucket, key, local_path)
+
+    print("File downloaded successfully")
+
+    return {
+        "statusCode": 200,
+        "body": "Processing completed"
+    }
+
+Important interview point:
+/tmp is temporary storage. It is not a permanent storage solution. Its contents can survive execution environment reuse, but you must not depend on persistence across invocations.
+
+18. Environment variables
+Environment variables allow us to pass configuration values to Lambda without hardcoding them inside application code.
+codewithyoha.com
+Real-time production scenario
+Your Lambda function connects to an RDS database.
+Instead of hardcoding the database hostname:
+DB_HOST = "mydb.abcdef.ap-south-1.rds.amazonaws.com"
+Configure an environment variable:
+Key	Value
+DB_HOST	RDS endpoint
+DB_NAME	ecommerce
+DB_PORT	5432
+ENVIRONMENT	production
+Python implementation:
+import os
+
+def lambda_handler(event, context):
+
+    db_host = os.environ['DB_HOST']
+    db_name = os.environ['DB_NAME']
+
+    print(f"Connecting to {db_host}")
+    print(f"Database: {db_name}")
+
+    return {
+        "statusCode": 200,
+        "body": "Configuration loaded"
+    }
+Important security consideration
+Never store sensitive credentials directly in environment variables unless you have a specific security design for doing so.
+For production:
+- AWS Secrets Manager – store database credentials and retrieve them securely.
+- Systems Manager Parameter Store – manage configuration parameters and secrets.
+- IAM execution role – grant Lambda permission to retrieve the required secrets.
+Environment variables have a combined size limit of 4 KB.
+Interview question
+Q: Why do we use environment variables in Lambda?
+
+To separate application code from configuration, allowing the same function code to run across development, staging and production environments with different settings.
+
+19. IAM execution role
+Very important for DevOps interviews
+IAM execution role defines what AWS resources and services a Lambda function can access.
+
+For example:
+Your Lambda function needs to:
+- Read files from S3.
+- Write logs to CloudWatch.
+- Read database credentials from Secrets Manager.
+You must attach an IAM execution role with the required permissions.
+aws.amazon.com
+How does it work?
+1. Create an IAM role.
+2. Select Lambda as the trusted service.
+3. Attach required IAM policies.
+4. Assign the role to your Lambda function.
+5. Lambda assumes this role during execution.
+6. AWS provides temporary credentials to the execution environment.
+7. Lambda uses these credentials to access authorized AWS services.
+Example: S3 read permission
+Suppose your Lambda function needs to read objects from an S3 bucket.
+
+Example IAM policy:
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject"
+      ],
+      "Resource": [
+        "arn:aws:s3:::my-source-bucket/*"
+      ]
+    }
+  ]
+}
+Attach this policy to the Lambda execution role.
+Now the Lambda function can read objects from that bucket.
+Important distinction: Execution role vs Resource-based policy
+Execution role	Resource-based policy
+Defines what Lambda can access	Defines who can invoke Lambda or access a resource
+Assumed by Lambda	Attached to a resource
+Example: S3 GetObject permission	Example: Allow S3 to invoke Lambda
+Interview question:
+Q: What happens if Lambda doesn't have permission to access S3?
+Lambda receives an AccessDenied error when it attempts the unauthorized operation.
+
+20. Quick configuration revision
+Configuration	Default	Maximum
+Memory	128 MB	10,240 MB
+Timeout	3 seconds	900 seconds
+Ephemeral storage	512 MB	10,240 MB
+Environment variables	No default values	4 KB total
+Execution role	Basic execution role commonly configured	Depends on IAM permissions
+
+20. Production troubleshooting scenarios
+Scenario	Root cause	Solution
+Lambda runs slowly	Insufficient CPU/memory	Increase memory and optimize code
+Lambda times out	Long-running operation	Investigate and adjust timeout
+File processing fails	Insufficient /tmp storage	Increase ephemeral storage
+Database connection fails	Incorrect configuration or networking	Verify endpoint, credentials and connectivity
+S3 AccessDenied	Missing IAM permission	Update execution role
+Secrets retrieval fails	Missing Secrets Manager permission	Grant required access
+
+21. What is a Lambda Layer?
+A Lambda Layer is a package containing additional libraries, dependencies, custom runtimes or other reusable code that can be shared across multiple Lambda functions.
+Instead of packaging the same dependencies separately with every Lambda function, we can maintain them in a common Layer.
+Real-time production scenario
+Imagine you have three Lambda functions:
+- order-processing
+- payment-processing
+- notification-service
+All three functions require the same Python libraries:
+- Requests
+- Pandas
+- NumPy
+Without Lambda Layers:
+You need to package these dependencies separately with every Lambda function.
+With Lambda Layers:
+1. Create one Lambda Layer.
+2. Package the required Python libraries.
+3. Publish the Layer.
+4. Attach the Layer to all three Lambda functions.
+5. All functions can use the shared dependencies.
+How Lambda Layers work
+Shared Lambda Layer
+Requests, Pandas, NumPy
+Order
+Lambda
+Payment
+Lambda
+Notification
+Lambda
+
+22. How to create a Lambda Layer
+Example: Create a Python Layer containing the Requests library.
+Step 1: Create directory structure
+mkdir -p python
+Step 2: Install dependencies
+pip install requests -t python/
+Step 3: Create ZIP package
+zip -r requests-layer.zip python/
+Step 4: Publish the Layer
+Using AWS CLI:
+aws lambda publish-layer-version \
+  --layer-name common-python-dependencies \
+  --zip-file fileb://requests-layer.zip \
+  --compatible-runtimes python3.12
+Step 5: Attach Layer to Lambda
+aws lambda update-function-configuration \
+  --function-name order-processing \
+  --layers arn:aws:lambda:ap-south-1:123456789012:layer:common-python-dependencies:1
+The ARN above is an illustrative example.
+Important Lambda Layer facts
+Feature	Details
+Maximum layers per function	5
+Maximum unzipped deployment package including layers	250 MB
+Layer storage	ZIP archive
+Versioning	Each published layer gets a version
+Reusability	Multiple functions can use the same layer
+Interview question: Why do we use Lambda Layers?
+To separate dependencies from application code, reduce duplicated packages and share common libraries across multiple Lambda functions.
+
+23. AWS Lambda Versions
+aws.amazon.com
+What is a Lambda Version?
+A Lambda Version is a snapshot of your Lambda function configuration and code at a particular point in time.
+Once you publish a numbered version, it becomes immutable.
+This means you cannot modify the code or configuration of that published version.
+Real-time production scenario
+Suppose you deploy an e-commerce application.
+Initially, your Lambda function contains:
+def lambda_handler(event, context):
+    return "Application Version 1"
+You publish the function.
+AWS creates:
+Version: 1
+Later, you update the code:
+def lambda_handler(event, context):
+    return "Application Version 2"
+You publish again.
+
+AWS creates:
+Version: 2
+Now you have two independent published versions.
+Lambda function: order-processing
+Version 1
+Published – immutable
+Original order-processing code
+Version 2
+Published – immutable
+Updated order-processing code
+
+24. How to publish a Lambda version
+AWS CLI:
+aws lambda publish-version \
+  --function-name order-processing
+To invoke a specific version:
+aws lambda invoke \
+  --function-name order-processing \
+  --qualifier 2 \
+  response.json
+Here, --qualifier 2 means invoke published version 2.
+Important concept: $LATEST
+Every Lambda function has a $LATEST version.
+- When you update function code, $LATEST gets updated.
+- $LATEST is mutable.
+- Published numbered versions are immutable.
+Interview question: Can we modify a published Lambda version?
+No. Published versions are immutable. To make changes, update $LATEST and publish a new version.
+
+25. AWS Lambda Aliases
+medium.com
+What is a Lambda Alias?
+An alias is a named pointer to a specific published Lambda version.
+Instead of directly referencing version numbers, we can use meaningful names.
+Common aliases:
+- dev
+- staging
+- production
+Real-time production scenario
+Your e-commerce application currently uses Lambda Version 1.
+You publish Version 2 with new functionality.
+Your production environment should continue using Version 1 until testing is completed.
+You can configure aliases:
+Alias	Points to
+dev	Version 2
+staging	Version 2
+production	Version 1
+After successful testing, update production to Version 2.
+
+26. How to create an alias
+aws lambda create-alias \
+  --function-name order-processing \
+  --name production \
+  --function-version 1
+How to update an alias
+After Version 2 is tested:
+aws lambda update-alias \
+  --function-name order-processing \
+  --name production \
+  --function-version 2
+Now the production alias points to Version 2.
+Important difference
+Version	Alias
+Snapshot of function code/configuration	Pointer to a published version
+Immutable	Can be updated
+Identified by number	Identified by name
+Example: 1, 2, 3	Example: dev, staging, production
+
+27. Advanced: Weighted alias routing
+Important for production deployments
+Weighted alias routing allows us to distribute traffic between two Lambda versions.
+This is useful for canary deployments.
+Real-time production scenario
+You deployed Version 1, which is currently serving production traffic.
+You developed Version 2 and want to release it gradually.
+Instead of sending all traffic to Version 2 immediately, configure:
+- Version 1: 90%
+- Version 2: 10%
+If Version 2 works correctly, gradually increase its traffic.
+aws.amazon.com
+AWS CLI implementation
+aws lambda update-alias \
+  --function-name order-processing \
+  --name production \
+  --function-version 1 \
+  --routing-config AdditionalVersionWeights={\"2\"=0.1}
+This configuration sends approximately:
+- 90% of traffic to Version 1.
+- 10% of traffic to Version 2.
+After successful monitoring, move the alias fully to Version 2.
+Important: Weighted routing applies to supported invocation patterns using the alias. It is not a guarantee of an exact traffic percentage over small request samples.
+
+28. Real-time DevOps deployment workflow
+Consider a deployment using GitHub Actions and AWS Lambda.
+Developer pushes code
+GitHub repository
+GitHub Actions pipeline
+Build, test and package
+Deploy to Lambda $LATEST
+Publish Version 2
+Update staging alias
+Run integration tests
+Update production alias
+Release Version 2
+This workflow helps avoid directly changing the version currently used by production.
+
+29. What is Lambda concurrency?
+Concurrency means the number of Lambda function invocations running simultaneously at a particular point in time.
+Let's understand with an example.
+Your e-commerce application receives 100 customer requests.
+- 10 requests arrive simultaneously.
+- Lambda starts executing 10 invocations concurrently.
+- If another 20 requests arrive while those executions are still running, Lambda may start 20 additional concurrent executions, subject to available concurrency.
+docs.aws.amazon.com
+Real-time example
+Suppose:
+- Incoming requests: 100
+- Average execution duration: 2 seconds
+- All requests arrive together.
+Approximately 100 concurrent executions may be required to process all requests immediately.
+Important formula:
+\[
+\text{Concurrency} = \text{Requests per second} \times \text{Average duration in seconds}
+\]
+
+Example:
+- Requests per second = 50
+- Average execution duration = 2 seconds
+\[
+50 \times 2 = 100
+\]
+Required concurrency = 100
+This formula estimates average concurrency for a steady request rate. Traffic bursts may require additional capacity.
+
+30. What is Reserved Concurrency?
+Reserved concurrency allows us to reserve a specific amount of concurrency for a particular Lambda function.
+It also establishes the maximum concurrent executions that function can use.
+Real-time production scenario
+Imagine you have three Lambda functions:
+Lambda function	Reserved concurrency
+Order processing	100
+Payment processing	50
+Notification service	20
+You configure reserved concurrency:
+- Order processing can use up to 100.
+- Payment processing can use up to 50.
+- Notification service can use up to 20.
+Other functions cannot consume the concurrency reserved for these functions.
+docs.aws.amazon.com
+
+31.Why do we use Reserved Concurrency?
+1. Prevent one Lambda function from consuming all available account concurrency.
+2. Guarantee concurrency capacity for critical functions.
+3. Control how many simultaneous requests reach downstream services.
+4. Protect databases from excessive concurrent connections.
+Important interview point
+If you configure reserved concurrency to 100, that Lambda function cannot execute more than 100 concurrent invocations.
+If additional requests arrive, they can be throttled or handled according to the invocation source's retry and buffering behavior.
+
+32. What is Provisioned Concurrency?
+Provisioned Concurrency keeps a specified number of Lambda execution environments initialized and ready to respond to requests.
+Its main purpose is to reduce cold-start latency.
+Real-time production scenario
+Your payment application receives high traffic during business hours.
+You need fast response times because customers are completing payments.
+You configure Provisioned Concurrency to 50.
+AWS prepares 50 execution environments in advance.
+When customers send requests, Lambda can use these initialized environments without waiting for normal initialization.
+medium.com
+
+33. Why do we use Provisioned Concurrency?
+- Reduce cold-start latency.
+- Improve application responsiveness.
+- Support predictable traffic patterns.
+- Improve latency consistency for critical APIs.
+Example
+aws lambda put-provisioned-concurrency-config \
+  --function-name payment-processing \
+  --qualifier production \
+  --provisioned-concurrent-executions 50
+Here:
+- Function: payment-processing
+- Alias: production
+- Provisioned environments: 50
+Important: Provisioned Concurrency incurs additional charges, including when the initialized environments are not actively processing requests.
+
+34. Reserved Concurrency vs Provisioned Concurrency
+Very important interview comparison
+Reserved concurrency	Provisioned concurrency
+Reserves concurrency capacity	Pre-initializes execution environments
+Sets a concurrency limit	Helps reduce cold starts
+Protects critical functions from capacity starvation	Improves startup latency
+Does not eliminate cold starts	Reduces cold starts for provisioned capacity
+No separate provisioned-capacity charge	Additional charges apply
+When should we use each?
+Scenario 1:
+Your Lambda function connects to RDS.
+Your database supports only 100 simultaneous connections, and you need to limit Lambda's concurrency to protect the database.
+Use Reserved Concurrency.
+Scenario 2:
+Your payment API requires consistently low latency during business hours.
+Use Provisioned Concurrency.
+Scenario 3:
+You need both database protection and reduced cold-start latency.
+Use both Reserved and Provisioned Concurrency, ensuring the provisioned amount does not exceed the reserved amount.
+
+35. What is Lambda throttling?
+Throttling happens when Lambda cannot accept additional concurrent executions because a concurrency limit has been reached.
+Real-time production scenario
+Your Lambda function has:
+- Reserved concurrency: 100
+- Current concurrent executions: 100
+- Incoming additional requests: 50
+Lambda cannot immediately execute those additional requests.
+The excess invocations may receive throttling errors or be retried/buffered depending on the invocation type and event source.
+docs.aws.amazon.com
+
+36. How to identify throttling?
+Check CloudWatch metrics.
+Metric	Purpose
+ConcurrentExecutions	Number of concurrent invocations
+Throttles	Number of throttled invocation attempts
+Invocations	Total invocation requests
+Duration	Execution duration
+Errors	Failed invocations
+How to troubleshoot throttling?
+1. Open CloudWatch.
+2. Check the Lambda Throttles metric.
+3. Check ConcurrentExecutions.
+4. Identify whether reserved or account-level concurrency is exhausted.
+5. Review incoming traffic patterns.
+6. Increase available concurrency if justified and permitted.
+7. Optimize function execution duration.
+8. Configure appropriate retry and buffering mechanisms.
+Production tip: Do not blindly increase concurrency if Lambda is overwhelming RDS, DynamoDB or another downstream dependency.
+
+37. Account-level concurrency
+AWS Lambda has an account-level concurrency quota per Region.
+The default regional concurrency quota is commonly 1,000 concurrent executions, though quotas can be increased.
+Example:
+Suppose your account has 1,000 available concurrency units.
+You have:
+Function	Reserved concurrency
+Function A	200
+Function B	300
+Function C	100
+Total reserved concurrency = 600.
+The remaining 400 is available for unreserved functions, subject to Lambda's regional concurrency allocation rules and other applicable limits.
+Important: Reserved concurrency is allocated from the account's regional concurrency quota; it is not additional capacity on top of that quota.
+
+38. Real-time production troubleshooting scenarios
+Scenario 1: Lambda throttling suddenly increases
+Problem: Your application receives more requests, and Lambda throttling increases.
+Investigation:
+- Check Throttles.
+- Check ConcurrentExecutions.
+- Check reserved concurrency.
+- Check account-level concurrency utilization.
+Solution:
+Increase available concurrency where appropriate, optimize execution duration and consider buffering requests using SQS.
+Scenario 2: Lambda is slow during the first request
+Problem: Your API experiences high latency during initial requests.
+Possible reason: Cold starts.
+Solution: Configure Provisioned Concurrency for latency-sensitive workloads.
+Scenario 3: Lambda creates too many database connections
+Problem: RDS connections reach their maximum because many Lambda execution environments connect simultaneously.
+Solution:
+- Configure Reserved Concurrency.
+- Reuse database connections where appropriate.
+- Consider RDS Proxy.
+- Optimize database connection lifecycle.
+Scenario 4: One Lambda function affects other functions
+Problem: A high-traffic function consumes most of the account's concurrency.
+Solution: Configure Reserved Concurrency for critical functions and manage account-level capacity.
+
+39. AWS Lambda Invocation Types
+High-priority interview topic
+Lambda invocation determines how an event source calls a Lambda function and how Lambda handles the response, errors and retries.
+AWS Lambda has three important invocation models:
+1. Synchronous invocation
+2. Asynchronous invocation
+3. Event source mapping (poll-based invocation)
+
+40. Synchronous invocation
+rainoraphel.medium.com
+In synchronous invocation, the caller sends a request to Lambda and waits for the function to finish executing.
+Lambda returns the execution result directly to the caller.
+Real-time production scenario
+Imagine an e-commerce application.
+A customer clicks Place Order.
+1. Customer sends an HTTP request.
+2. API Gateway receives the request.
+3. API Gateway invokes Lambda synchronously.
+4. Lambda validates the order.
+5. Lambda stores order details in RDS.
+6. Lambda returns a response to API Gateway.
+7. Customer receives the order confirmation.
+Flow
+Customer
+   |
+   v
+API Gateway
+   |
+   v
+AWS Lambda
+   |
+   v
+Validate Order
+   |
+   v
+Store in Database
+   |
+   v
+Return Response
+   |
+   v
+Customer
+Important characteristics
+- Caller waits for execution to complete.
+- Lambda returns response directly.
+- No automatic Lambda retry for function errors in the synchronous invocation model.
+- The caller or integration may implement its own retry mechanism.
+AWS CLI example
+aws lambda invoke \
+  --function-name order-processing \
+  --invocation-type RequestResponse \
+  response.json
+RequestResponse indicates synchronous invocation.
+Where do we use it?
+- API Gateway integrations.
+- Application backend APIs.
+- Real-time data validation.
+- User authentication.
+- Payment processing APIs.
+Interview question: What happens if a synchronous Lambda invocation fails?
+The caller receives an error response. The caller or integration must decide whether to retry.
+
+41. Asynchronous invocation
+serverlesssam.com
+In asynchronous invocation, the caller submits an event to Lambda and does not wait for the function to finish executing.
+Lambda accepts the event, queues it internally and processes it asynchronously.
+Real-time production scenario
+Imagine a customer uploads an image to S3.
+The application doesn't need to wait until image processing finishes.
+1. Customer uploads an image.
+2. S3 generates an event.
+3. S3 invokes Lambda asynchronously.
+4. Lambda receives the event.
+5. Lambda processes and resizes the image.
+6. Processed image is stored in another S3 bucket.
+The upload operation does not need to wait for image processing to finish.
+Flow
+Customer
+   |
+   v
+Upload Image
+   |
+   v
+Amazon S3
+   |
+   v
+Lambda Event Queue
+   |
+   v
+AWS Lambda
+   |
+   v
+Image Processing
+   |
+   v
+Store Processed Image
+Important characteristics
+- Caller does not wait for function execution.
+- Lambda queues the event internally.
+- Lambda retries failed function executions by default.
+- Failed events can eventually be sent to a dead-letter queue or an on-failure destination, depending on configuration.
+Retry behaviour
+For standard asynchronous invocation:
+- By default, Lambda retries function errors twice after the initial attempt.
+- Function errors normally receive retries after approximately one minute and then two minutes.
+- Maximum event age is configurable, from 60 seconds to 6 hours.
+Example:
+Event received
+     |
+     v
+First execution
+     |
+     v
+Function fails
+     |
+     v
+Retry 1
+     |
+     v
+Function fails
+     |
+     v
+Retry 2
+     |
+     v
+Function fails
+     |
+     v
+Event discarded or sent to configured failure destination
+Important: Throttling and system errors have different retry behaviour from ordinary function errors.
+AWS CLI example
+aws lambda invoke \
+  --function-name image-processing \
+  --invocation-type Event \
+  response.json
+Event indicates asynchronous invocation.
+Where do we use it?
+- S3 file processing.
+- Sending email notifications.
+- Background jobs.
+- Image processing.
+- Report generation.
+- Event-driven automation.
+Interview question: What happens if an asynchronous Lambda function fails?
+Lambda retries the invocation according to its asynchronous invocation configuration. If processing continues to fail or the event expires, it can be routed to a configured failure destination or dead-letter queue.
+
+42. Event Source Mapping (Poll-based invocation)
+Very important for SQS interviews
+Event Source Mapping is a Lambda feature that reads events from supported event sources and invokes Lambda with batches of records.
+Instead of the event source directly pushing every event to Lambda, Lambda polls the event source.
+Supported services
+- Amazon SQS
+- Amazon Kinesis Data Streams
+- Amazon DynamoDB Streams
+- Amazon MSK
+- Self-managed Apache Kafka
+Real-time production scenario: SQS + Lambda
+Imagine an e-commerce application receives thousands of orders.
+Processing every order directly inside the API request could increase API response time.
+Instead, we introduce SQS.
+1. Customer places an order.
+2. Application sends the order to SQS.
+3. Lambda polls the SQS queue.
+4. Lambda receives a batch of messages.
+5. Lambda processes the orders.
+6. Successfully processed messages are deleted from SQS.
+dev.to
+Flow
+Customer
+   |
+   v
+Application
+   |
+   v
+Amazon SQS Queue
+   |
+   v
+Lambda Event Source Mapping
+   |
+   v
+Lambda Function
+   |
+   v
+Process Orders
+   |
+   v
+Delete Successfully Processed Messages
+
+
+43. How does Event Source Mapping work?
+1. Configure an SQS queue as an event source.
+2. Enable event source mapping.
+3. Lambda polls the queue.
+4. Lambda receives messages in batches.
+5. Lambda executes the function with the batch.
+6. Successfully processed messages are removed from the queue.
+7. Failed messages remain available for retry after the visibility timeout.
+Example: Create Event Source Mapping
+aws lambda create-event-source-mapping \
+  --function-name order-processing \
+  --event-source-arn arn:aws:sqs:ap-south-1:123456789012:orders-queue \
+  --batch-size 10 \
+  --enabled
+This configures Lambda to process up to 10 SQS messages per batch.
+Important interview question
+Q: What happens if one message fails in an SQS batch?
+By default, if the function reports a batch failure, the entire batch can become available for retry after the visibility timeout.
+To avoid reprocessing successfully processed messages, configure Partial Batch Response using ReportBatchItemFailures.
+With this configuration, Lambda can retry only the failed messages.
+
+44. Synchronous vs Asynchronous vs Event Source Mapping
+Must remember this comparison
+Feature	Synchronous	Asynchronous	Event Source Mapping
+Invocation	Direct	Internal Lambda queue	Lambda polls source
+Caller waits?	Yes	No	No
+Response	Direct response	Accepted event	Source-dependent
+Automatic retries	No automatic function-error retries	Yes	Depends on source
+Batch processing	Usually no	Not standard	Yes
+Examples	API Gateway	S3 events	SQS, Kinesis
+Easy way to remember
+- Synchronous: Request → Response.
+- Asynchronous: Send event → Process later.
+- Event Source Mapping: Lambda polls → Fetch batch → Process.
+
+45. Important production scenarios
+Scenario 1: API Gateway invokes Lambda
+Your application requires an immediate response after validating a customer login.
+Answer: Synchronous invocation.
+Reason: The application needs the Lambda response immediately.
+Scenario 2: S3 uploads trigger Lambda
+A customer uploads a PDF and Lambda extracts its contents.
+Answer: Asynchronous invocation.
+Reason: PDF processing can happen in the background.
+Scenario 3: Thousands of messages are stored in SQS
+You need Lambda to consume messages in batches.
+Answer: Event Source Mapping.
+Reason: Lambda polls SQS and processes batches.
+Scenario 4: Lambda processes SQS messages repeatedly
+Problem: Messages are being processed multiple times.
+Possible reasons:
+- Function execution failed.
+- Visibility timeout is insufficient.
+- Messages are not deleted after successful processing.
+- Duplicate delivery occurred.
+Solutions:
+- Configure an appropriate visibility timeout.
+- Implement idempotent processing.
+- Use partial batch failure reporting.
+- Configure a dead-letter queue.
+Scenario 5: Lambda receives too many SQS messages
+Problem: The database is overwhelmed by concurrent Lambda executions.
+Solutions:
+- Configure event source maximum concurrency.
+- Configure Lambda reserved concurrency.
+- Tune batch size.
+- Use database connection pooling or RDS Proxy.
+
+46. Important concepts to remember
+Concept	Meaning
+Invocation type	Defines how Lambda is invoked
+Batch size	Number of records delivered in a batch
+Visibility timeout	Time an SQS message stays hidden after being received
+Retry policy	Defines how failed events are retried
+DLQ	Stores failed events/messages for later investigation
+Partial batch response	Reports only failed batch records
+Event Source Mapping	Connects Lambda to a poll-based event source
+
+47. AWS Lambda Integrations
+Very important for DevOps interviews
+AWS Lambda becomes powerful when integrated with other AWS services. In production, Lambda is rarely used alone. It usually works as part of an event-driven architecture.
+We will cover five important integrations:
+1. Lambda + API Gateway
+2. Lambda + S3
+3. Lambda + SQS
+4. Lambda + SNS
+5. Lambda + EventBridge
+1. Lambda + API Gateway
+rainoraphel.medium.com
+
+48. What is API Gateway?
+Amazon API Gateway is a managed service used to create, publish and manage APIs.
+It acts as an entry point between clients and backend services.
+Real-time production scenario
+Imagine you are developing an e-commerce application.
+A customer wants to retrieve order details.
+Architecture flow:
+1. Customer sends an HTTP GET request.
+2. API Gateway receives the request.
+3. API Gateway invokes Lambda synchronously.
+4. Lambda executes Python or Java code.
+5. Lambda retrieves order details from DynamoDB or RDS.
+6. Lambda returns the response.
+7. API Gateway sends the response to the customer.
+Customer / Mobile Application
+HTTP request
+
+API Gateway
+
+API endpoint and request routing
+
+AWS Lambda
+
+Business logic execution
+
+RDS / DynamoDB
+
+Data retrieval
+
+Response returns to customer
+
+49. Why do we use this integration?
+- Build serverless REST APIs.
+- Avoid managing backend servers.
+- Automatically handle API traffic.
+- Integrate authentication and authorization.
+- Connect frontend applications with backend logic.
+Interview question
+Q: How does API Gateway invoke Lambda?
+API Gateway normally invokes Lambda synchronously using the RequestResponse invocation model. It waits for the Lambda result and returns the response to the client.
+
+50. Lambda + S3 integration
+dev.to
+What is the integration?
+Amazon S3 can automatically trigger Lambda when certain bucket events occur.
+Examples:
+- Object uploaded.
+- Object deleted.
+- Object restored.
+- Object created through specific operations.
+Real-time production scenario
+Your company stores customer documents in S3.
+Whenever a customer uploads a PDF:
+1. Customer uploads a PDF to S3.
+2. S3 generates an object-created event.
+3. S3 invokes Lambda asynchronously.
+4. Lambda downloads the PDF.
+5. Lambda extracts document information.
+6. Lambda stores extracted information in DynamoDB.
+Architecture
+Customer
+   |
+   v
+Upload PDF
+   |
+   v
+S3 Source Bucket
+   |
+   | ObjectCreated Event
+   v
+AWS Lambda
+   |
+   v
+Extract PDF Information
+   |
+   v
+DynamoDB
+Important configuration
+To configure S3 and Lambda integration:
+1. Create an S3 bucket.
+2. Create a Lambda function.
+3. Add an S3 event notification.
+4. Select the required event type.
+5. Configure the Lambda destination.
+6. Ensure Lambda's resource-based policy allows S3 to invoke it.
+Example permission:
+aws lambda add-permission \
+  --function-name document-processor \
+  --statement-id AllowS3Invoke \
+  --action lambda:InvokeFunction \
+  --principal s3.amazonaws.com \
+  --source-arn arn:aws:s3:::my-document-bucket \
+  --source-account 123456789012
+Important production issue: Recursive invocation
+Suppose your Lambda is triggered whenever a file is uploaded to an S3 bucket.
+The Lambda function processes the file and uploads the output to the same bucket.
+That output upload triggers Lambda again.
+This can create an infinite invocation loop.
+Solution:
+- Use separate input and output buckets.
+- Configure event notification prefix/suffix filters.
+- Ensure Lambda output files do not match the trigger filter.
+Interview question
+Q: How do you prevent recursive Lambda invocation with S3?
+Use separate source and destination buckets or configure event filters to prevent processed files from triggering the same function again.
+
+51. Lambda + SQS integration
+dev.to
+What is SQS?
+Amazon Simple Queue Service (SQS) is a fully managed message queuing service.
+It allows different application components to communicate without directly depending on each other.
+Real-time production scenario
+Imagine an e-commerce application receives 10,000 orders during a sale.
+If the application processes every order immediately, the backend database might become overloaded.
+Instead, use SQS.
+Architecture flow:
+1. Customer places an order.
+2. Application sends the order message to SQS.
+3. SQS stores the message.
+4. Lambda polls SQS using Event Source Mapping.
+5. Lambda receives messages in batches.
+6. Lambda processes the orders.
+7. Successfully processed messages are deleted.
+Architecture
+Customer
+   |
+   v
+E-commerce Application
+   |
+   v
+SQS Queue
+   |
+   v
+Lambda Event Source Mapping
+   |
+   v
+Lambda Function
+   |
+   v
+Process Order
+   |
+   v
+Database
+Why do we use SQS with Lambda?
+- Decouple application components.
+- Handle traffic spikes.
+- Buffer messages during high traffic.
+- Process messages asynchronously.
+- Improve application reliability.
+
+52. Important SQS concepts
+
+A. Visibility Timeout
+When Lambda receives an SQS message, that message becomes temporarily invisible to other consumers.
+If processing succeeds, the message is deleted.
+If processing fails, the message can become visible again after the visibility timeout.
+
+B. Dead Letter Queue (DLQ)
+If a message repeatedly fails processing, it can eventually move to a configured DLQ after reaching the maximum receive count.
+
+C. Batch Size
+Defines how many messages Lambda receives in one batch.
+
+D. Maximum Concurrency
+Event Source Mapping can limit the maximum concurrent Lambda executions used to process messages from an SQS queue.
+Production troubleshooting
+Problem: SQS messages are repeatedly processed.
+
+Possible reasons:
+- Lambda execution fails.
+- Visibility timeout is too short.
+- Database operation fails.
+- Messages are not processed successfully.
+Solutions:
+1. Check CloudWatch logs.
+2. Verify Lambda execution role permissions.
+3. Increase visibility timeout appropriately.
+4. Implement idempotency.
+5. Configure DLQ and partial batch response.
+Interview question
+Q: What is the difference between SQS and Lambda?
+SQS is a message queue that stores messages. Lambda is a compute service that executes application code. Lambda can consume messages from SQS using Event Source Mapping.
+
+53. Lambda + SNS integration
+spaceraccoon.dev
+What is SNS?
+Amazon Simple Notification Service (SNS) is a managed publish-subscribe messaging service.
+It allows one publisher to send a message to multiple subscribers.
+Real-time production scenario
+Imagine an e-commerce application.
+Whenever a customer places an order, different departments need to perform different activities.
+- Inventory service updates stock.
+- Notification service sends confirmation.
+- Analytics service records order information.
+Instead of directly invoking all three services, publish one message to SNS.
+Architecture
+Order Application
+       |
+       v
+    SNS Topic
+       |
+       |------ Lambda 1: Inventory Update
+       |
+       |------ Lambda 2: Email Notification
+       |
+       |------ Lambda 3: Analytics
+
+
+54. How does it work?
+1. Create an SNS topic.
+2. Create Lambda functions.
+3. Subscribe Lambda functions to the SNS topic.
+4. Application publishes a message.
+5. SNS delivers the message to subscribers.
+6. Each Lambda function independently processes the notification.
+Example: Create SNS topic
+aws sns create-topic \
+  --name order-events
+Subscribe Lambda to SNS
+aws sns subscribe \
+  --topic-arn arn:aws:sns:ap-south-1:123456789012:order-events \
+  --protocol lambda \
+  --notification-endpoint arn:aws:lambda:ap-south-1:123456789012:function:notification-service
+You must also grant SNS permission to invoke the Lambda function.
+Why do we use SNS with Lambda?
+- Send notifications to multiple consumers.
+- Build event-driven applications.
+- Implement pub-sub architecture.
+- Decouple microservices.
+- Fan out messages to different services.
+Important interview question
+Q: What is the difference between SNS and SQS?
+SNS	SQS
+Pub-sub messaging	Message queuing
+Push-based delivery	Consumers poll messages
+One message can reach multiple subscribers	Messages are consumed from a queue
+Used for notifications and fan-out	Used for buffering and decoupling
+Real-time example:
+SNS sends an order notification to three subscribers.
+SQS stores order messages until a consumer processes them.
+
+55. Lambda + EventBridge integration
+speakerdeck.com
+What is EventBridge?
+Amazon EventBridge is a serverless event bus service that routes events from AWS services, applications and SaaS integrations to different targets.
+It uses event rules to determine where events should be delivered.
+Real-time production scenario
+Imagine your company runs EC2 instances.
+You want to automatically detect when an EC2 instance changes state.
+For example:
+- EC2 instance starts.
+- EC2 instance stops.
+- EC2 instance terminates.
+You can configure EventBridge to detect these events and invoke Lambda.
+Architecture
+EC2 Instance
+     |
+     v
+EC2 State Change Event
+     |
+     v
+Amazon EventBridge
+     |
+     v
+Event Rule
+     |
+     v
+AWS Lambda
+     |
+     v
+Send Notification
+
+56. How does it work?
+1. AWS service generates an event.
+2. EventBridge receives the event.
+3. EventBridge evaluates configured rules.
+4. Matching rules identify the target.
+5. EventBridge invokes Lambda.
+6. Lambda executes the required business logic.
+Important use cases
+Use case	Example
+Scheduled automation	Run Lambda every day
+EC2 monitoring	Detect instance state changes
+Security automation	Respond to security events
+Application integration	Route application events
+Backup automation	Trigger scheduled backup jobs
+Example: Scheduled Lambda execution
+Suppose you need to execute a Lambda function every day at midnight.
+Create an EventBridge Scheduler schedule.
+Example AWS CLI:
+aws scheduler create-schedule \
+  --name daily-lambda-job \
+  --schedule-expression "cron(0 0 * * ? *)" \
+  --flexible-time-window '{"Mode":"OFF"}' \
+  --target '{
+    "Arn":"arn:aws:lambda:ap-south-1:123456789012:function:daily-report",
+    "RoleArn":"arn:aws:iam::123456789012:role/EventBridgeSchedulerRole"
+  }'
+
+This example uses a UTC schedule. For midnight India time, configure the schedule timezone as Asia/Kolkata.
+Important distinction
+EventBridge rules and EventBridge Scheduler are related but different capabilities.
+- EventBridge rules route matching events and can also support scheduled rules.
+- EventBridge Scheduler is designed for flexible one-time and recurring schedules, including timezone-aware schedules.
+
+57. AWS Lambda with VPC, RDS and RDS Proxy
+High-priority DevOps interview topic
+This topic is particularly important because many production applications use Lambda as their backend and RDS as their relational database.
+We will cover:
+1. Lambda and VPC networking.
+2. Public vs private subnet placement.
+3. Lambda connecting to RDS.
+4. Security groups and connectivity.
+5. RDS Proxy.
+6. Production troubleshooting scenarios.
+
+58. Why do we connect Lambda to a VPC?
+By default, Lambda functions run in an AWS-managed networking environment.
+They can access publicly available services and AWS services through their configured network access.
+However, when Lambda needs to access resources inside your private VPC, such as:
+- Private RDS databases.
+- Internal EC2 instances.
+- Private application servers.
+- Internal Redis clusters.
+You configure Lambda with VPC networking.
+Real-time production scenario
+Imagine your company has an e-commerce application.
+Your architecture contains:
+- API Gateway.
+- Lambda.
+- RDS PostgreSQL.
+- VPC.
+- Private subnets.
+Your RDS database is deployed in private subnets.
+Your Lambda function must connect to this database to retrieve customer information.
+dzone.com
+
+Architecture flow
+Customer
+   |
+   v
+API Gateway
+   |
+   v
+AWS Lambda
+   |
+   v
+VPC Networking
+   |
+   v
+Private Subnet
+   |
+   v
+Amazon RDS
+
+59. How does it work?
+1. Customer sends a request.
+2. API Gateway invokes Lambda.
+3. Lambda uses its configured VPC network interfaces.
+4. Lambda connects to the private RDS endpoint.
+5. RDS processes the query.
+6. Lambda returns the response.
+Important interview point: Attaching Lambda to a VPC does not automatically provide internet access.
+If Lambda needs internet access, configure appropriate routing, typically through a NAT Gateway for private subnets. For AWS services, VPC endpoints can often avoid NAT Gateway traffic.
+
+60. Can we place Lambda in a public subnet?
+This is a frequently asked interview question.
+Answer: Lambda does not receive a public IP address simply because you select a public subnet.
+Therefore, placing Lambda in a public subnet does not automatically provide internet access.
+Recommended architecture
+- Lambda: Private subnet.
+- RDS: Private subnet.
+- NAT Gateway: Public subnet, if outbound internet access is needed.
+- Internet Gateway: Attached to the VPC.
+freecodecamp.org
+Understand the network components
+Component	Purpose
+VPC	Isolated virtual network
+Public subnet	Subnet with route to Internet Gateway
+Private subnet	Subnet without direct Internet Gateway route
+NAT Gateway	Allows private subnet resources to initiate outbound IPv4 internet connections
+Internet Gateway	Provides internet connectivity for eligible public subnet resources
+Security Group	Controls inbound and outbound traffic
+Interview question
+Q: Why do we place Lambda and RDS in private subnets?
+To keep the database and backend processing resources away from direct public internet access and reduce the external attack surface.
+
+61. Lambda connecting to RDS
+docs.aws.amazon.com
+Let's understand the actual connectivity requirements.
+Suppose:
+- Lambda security group: sg-lambda
+- RDS security group: sg-rds
+- Database: PostgreSQL
+- Port: 5432
+Security group configuration
+Lambda security group
+Allow outbound traffic to RDS on TCP port 5432.
+
+62. RDS security group
+Allow inbound traffic:
+Type	Port	Source
+PostgreSQL	5432	sg-lambda
+This means only resources associated with the Lambda security group can connect to the database through this rule.
+Connectivity flow
+Lambda Function
+      |
+      |
+      | TCP 5432
+      v
+RDS Security Group
+      |
+      v
+PostgreSQL Database
+Python example
+import os
+import psycopg2
+def lambda_handler(event, context):
+
+    connection = psycopg2.connect(
+        host=os.environ["DB_HOST"],
+        database=os.environ["DB_NAME"],
+        user=os.environ["DB_USER"],
+        password=os.environ["DB_PASSWORD"],
+        port=5432,
+        connect_timeout=5
+    )
+
+    cursor = connection.cursor()
+
+    cursor.execute("SELECT version();")
+
+    result = cursor.fetchone()
+
+    cursor.close()
+    connection.close()
+
+    return {
+        "statusCode": 200,
+        "body": str(result)
+    }
+
+For production, retrieve credentials securely from Secrets Manager rather than storing passwords directly in environment variables.
+
+63. What is AWS RDS Proxy?
+Very important interview topic
+medium.com
+RDS Proxy is a fully managed database proxy service that sits between your application and RDS database.
+It manages database connections and helps applications reuse existing database connections instead of creating new connections for every request.
+Why do we need RDS Proxy?
+Consider this production scenario.
+Your Lambda function receives 5,000 simultaneous requests.
+Each Lambda execution environment tries to establish a separate database connection.
+Your RDS database supports only 500 simultaneous connections.
+Result:
+- Database connections become exhausted.
+- New connections are rejected.
+- Application requests fail.
+- Lambda executions may time out.
+Without RDS Proxy
+Lambda 1  ---------> RDS Connection 1
+Lambda 2  ---------> RDS Connection 2
+Lambda 3  ---------> RDS Connection 3
+Lambda 4  ---------> RDS Connection 4
+...
+Lambda 5000 -------> RDS
+
+
+This can overwhelm the database.
+With RDS Proxy
+Lambda 1  ----\
+Lambda 2  -----\
+Lambda 3  ------> RDS Proxy
+Lambda 4  -----/       |
+Lambda 5  ----/        |
+                       v
+                 Connection Pool
+                       |
+                       v
+                    Amazon RDS
+
+RDS Proxy maintains a pool of database connections and shares them across application connections where possible.
+
+64. Benefits of RDS Proxy
+1. Connection pooling.
+2. Reduces database connection overhead.
+3. Helps handle Lambda traffic spikes.
+4. Improves database availability during certain failover scenarios.
+5. Supports IAM authentication and Secrets Manager integration.
+6. Reduces the risk of database connection exhaustion.
+Interview question
+Q: Why do we use RDS Proxy with Lambda?
+Lambda can scale rapidly and create many simultaneous database connections. RDS Proxy manages and reuses database connections, reducing connection overhead and protecting the database from excessive connection creation.
+
+65. How to configure Lambda with RDS Proxy
+Let's understand the production implementation.
+Step 1: Create RDS database
+Create an RDS PostgreSQL instance inside your VPC.
+Configure:
+- Private subnet group.
+- Database security group.
+- Database credentials.
+Step 2: Create RDS Proxy
+Open AWS RDS Console.
+Navigate to:
+RDS → Proxies → Create Proxy
+Configure:
+- Engine: PostgreSQL.
+- Database: Your RDS instance.
+- Secrets Manager credentials.
+- VPC and subnets.
+- Proxy security group.
+Step 3: Configure security groups
+Resource	Inbound	Outbound
+Lambda SG	As required	RDS Proxy port 5432
+Proxy SG	Port 5432 from Lambda SG	Port 5432 to RDS SG
+RDS SG	Port 5432 from Proxy SG	As required
+Security groups are stateful, so response traffic is automatically allowed.
+Step 4: Configure Lambda
+Configure:
+- VPC.
+- Private subnets.
+- Lambda security group.
+- Proxy endpoint as database hostname.
+Example environment variable:
+DB_HOST=my-proxy.proxy-xxxx.ap-south-1.rds.amazonaws.com
+DB_PORT=5432
+DB_NAME=ecommerce
+Step 5: Connect Lambda to RDS Proxy
+Your Lambda application uses the RDS Proxy endpoint instead of the direct RDS endpoint.
+import os
+import psycopg2
+
+def lambda_handler(event, context):
+
+    connection = psycopg2.connect(
+        host=os.environ["DB_HOST"],
+        database=os.environ["DB_NAME"],
+        user=os.environ["DB_USER"],
+        password=os.environ["DB_PASSWORD"],
+        port=5432
+    )
+
+    cursor = connection.cursor()
+
+    cursor.execute("SELECT COUNT(*) FROM orders")
+
+    result = cursor.fetchone()
+
+    cursor.close()
+    connection.close()
+
+    return {
+        "statusCode": 200,
+        "body": str(result)
+    }
+For production, retrieve credentials from Secrets Manager and configure the necessary IAM permissions. Also use appropriate connection timeouts and error handling.
+
+66. Important: Lambda VPC networking and ENI
+What is ENI?
+ENI stands for Elastic Network Interface.
+It is a virtual network interface associated with a subnet and security group.
+When Lambda is configured to access your VPC, AWS manages network interfaces to provide access to VPC resources.
+Important points:
+- Lambda uses Hyperplane ENIs for VPC connectivity.
+- These interfaces are managed by AWS.
+- They are associated with selected subnet and security group combinations.
+- They allow Lambda to communicate with resources inside the VPC.
+Interview question:
+Q: Does Lambda create an ENI every time a function executes?
+No. Lambda manages and reuses Hyperplane ENIs. It does not create a new ENI for every invocation.
+
+67. Real-time production troubleshooting
+These scenarios are particularly important for DevOps interviews.
+Scenario 1: Lambda cannot connect to RDS
+Problem: Lambda execution fails with a database connection timeout.
+Possible root causes:
+1. Lambda is not configured with the correct VPC.
+2. Incorrect subnet selection.
+3. Security group blocks traffic.
+4. Incorrect RDS endpoint.
+5. Incorrect database port.
+6. Network ACL restrictions.
+7. Database is unavailable.
+Troubleshooting:
+- Verify Lambda VPC configuration.
+- Check Lambda and RDS security groups.
+- Verify the RDS endpoint and port.
+- Check subnet route tables and network ACLs.
+- Check RDS availability.
+- Review CloudWatch logs.
+Scenario 2: Lambda gets AccessDenied while connecting to RDS Proxy
+Problem: Lambda cannot authenticate to RDS Proxy.
+
+Possible causes:
+- Missing Secrets Manager permissions.
+- Incorrect database credentials.
+- IAM authentication not configured correctly.
+- Proxy authentication configuration is incorrect.
+Solution:
+
+Verify:
+- Lambda execution role.
+- Secrets Manager permissions.
+- Proxy authentication settings.
+- Database user permissions.
+Scenario 3: Database connection exhaustion
+Problem: RDS reaches its maximum connection limit.
+
+Solution:
+1. Introduce RDS Proxy.
+2. Configure Lambda Reserved Concurrency.
+3. Reuse connections appropriately.
+4. Optimize database queries.
+5. Monitor database connection count.
+Scenario 4: Lambda connects to RDS but cannot access the internet
+Problem: Lambda can access RDS but cannot call an external API.
+
+Root cause: Lambda is attached to private subnets without an appropriate outbound internet route.
+
+Solution:
+- Configure a NAT Gateway in a public subnet.
+- Configure the private subnet route table to use the NAT Gateway.
+- Verify security group egress and network ACLs.
+Alternatively, use appropriate VPC endpoints when accessing supported AWS services.
+Scenario 5: Lambda execution takes too long after VPC configuration
+Possible causes:
+- Network connectivity issues.
+- DNS resolution problems.
+- NAT Gateway bottlenecks.
+- Database connection latency.
+- Slow initialization or application code.
+Solution: Investigate CloudWatch logs, networking configuration, database performance and connection establishment latency.
+
+68. Lambda vs Lambda + RDS Proxy
+Feature	Direct RDS connection	RDS Proxy
+Database connection	Direct	Through proxy
+Connection pooling	Application-managed	Proxy-managed
+Connection reuse	Application-dependent	Supported by proxy
+Lambda traffic spikes	Can exhaust DB connections	Helps manage connections
+Additional cost	No proxy cost	Proxy charges apply
+Architecture complexity	Lower	Higher
+Important: RDS Proxy is not a replacement for concurrency control. You still need to manage Lambda concurrency and database capacity.
+
+AWS Lambda Error Handling, Retry Mechanisms, DLQ and Destinations
+Very high-priority interview topic
+This is one of the most important Lambda topics for production DevOps interviews.
+
+In production, Lambda functions can fail because of:
+- Application code errors.
+- Database connection failures.
+- Network issues.
+- API timeouts.
+- Insufficient IAM permissions.
+- Invalid input data.
+- Downstream service failures.
+We need mechanisms to detect failures, retry processing and prevent data loss.
+
+We will cover:
+1. Lambda error types.
+2. Retry mechanisms.
+3. Dead Letter Queues (DLQ).
+4. Lambda Destinations.
+5. SQS visibility timeout.
+6. Error handling using Python.
+7. Production troubleshooting.
+
+69. Types of Lambda errors
+There are two important categories.
+A. Function errors
+These occur when your application code fails during execution.
+Examples:
+- Python exception.
+- Invalid input.
+- Database connection failure.
+- Missing environment variable.
+- Application logic failure.
+Example:
+def lambda_handler(event, context):
+
+    result = 10 / 0
+
+    return {
+        "statusCode": 200,
+        "body": "Success"
+    }
+This produces:
+ZeroDivisionError:
+division by zero
+Lambda execution fails.
+
+70. B. Invocation errors
+These occur when Lambda cannot successfully accept or execute an invocation.
+Examples:
+- Throttling.
+- Insufficient concurrency.
+- Invalid invocation permissions.
+- Service-side failures.
+Interview question
+Q: What is the difference between function errors and invocation errors?
+Function errors occur during application code execution. Invocation errors occur when the invocation itself cannot be successfully handled, such as throttling or permission failures.
+
+71. Lambda retry mechanisms
+Retry behaviour depends on the invocation model.
+linkedin.com
+A. Synchronous invocation retry
+Example:
+API Gateway invokes Lambda.
+If Lambda throws an exception:
+- Lambda returns the error to the caller.
+- Lambda does not automatically retry ordinary function errors.
+- The caller or application can retry.
+Example:
+API Gateway
+     |
+     v
+Lambda
+     |
+     v
+Function Error
+     |
+     v
+Error Response
+     |
+     v
+Caller decides whether to retry
+
+72. Asynchronous invocation retry
+Example:
+S3 triggers Lambda after an image upload.
+If the Lambda function fails:
+- Lambda retries twice by default for ordinary function errors.
+- The event can be retried after approximately one minute and then two minutes.
+- You can configure maximum retry attempts.
+- You can configure maximum event age.
+Default configuration:
+Setting	Default
+Additional retries for function errors	2
+Maximum event age	6 hours
+Retry attempts	Initial attempt + up to 2 retries
+Example:
+S3 Event
+   |
+   v
+Lambda Invocation
+   |
+   v
+Function fails
+   |
+   v
+Retry 1
+   |
+   v
+Function fails
+   |
+   v
+Retry 2
+   |
+   v
+Function fails
+   |
+   v
+Failure handling
+Important: Throttling and system errors have different retry behaviour. Lambda can retry these until the event reaches its configured maximum age.
+
+73. Event Source Mapping retry
+Example:
+SQS invokes Lambda through Event Source Mapping.
+If processing fails:
+1. Message remains in SQS.
+2. Message becomes visible again after visibility timeout.
+3. Lambda polls the message again.
+4. Processing is retried.
+5. After the configured maximum receive count, the message can move to the SQS DLQ.
+
+74. What is a Dead Letter Queue (DLQ)?
+Important interview concept
+A Dead Letter Queue is a separate queue used to store messages or events that could not be processed successfully.
+It helps us investigate failures and recover failed events.
+Real-time production scenario
+Imagine your e-commerce application processes customer orders.
+Your Lambda function receives an order event.
+However, the database is unavailable.
+Lambda attempts processing multiple times, but the operation continues to fail.
+Instead of losing the event, we configure failure handling to preserve it for investigation.
+aws.amazon.com
+Architecture
+Order Event
+     |
+     v
+AWS Lambda
+     |
+     v
+Processing Failed
+     |
+     v
+Retry Attempts
+     |
+     v
+Failure
+     |
+     v
+Dead Letter Queue
+     |
+     v
+DevOps Investigation
+Supported DLQ destinations
+For Lambda asynchronous invocation, supported DLQ destinations are:
+- Amazon SQS.
+- Amazon SNS.
+
+75. How to configure DLQ?
+Example:
+aws lambda update-function-configuration \
+  --function-name order-processing \
+  --dead-letter-config TargetArn=arn:aws:sqs:ap-south-1:123456789012:order-dlq
+
+76. Why do we use DLQ?
+1. Preserve failed events.
+2. Investigate application failures.
+3. Avoid losing important messages.
+4. Support controlled reprocessing.
+5. Improve application reliability.
+Interview question
+Q: What happens when Lambda fails repeatedly?
+Depending on the invocation model and configuration, Lambda retries processing and may send failed events to a configured DLQ or failure destination.
+
+77. What are Lambda Destinations?
+Lambda Destinations allow us to route the result of an asynchronous invocation to another AWS service.
+They can route events based on execution outcome.
+There are two types:
+1. On-success destination.
+2. On-failure destination.
+storage.googleapis.com
+
+78. On-success destination
+When Lambda execution succeeds, the event information is sent to the configured destination.
+
+Example:
+Order Event
+    |
+    v
+Lambda
+    |
+    v
+Processing Successful
+    |
+    v
+SNS Success Topic
+    |
+    v
+Send Confirmation
+
+
+79. On-failure destination
+When Lambda execution fails after its configured retry policy or event age limit, the event information is sent to the configured failure destination.
+
+Example:
+Order Event
+    |
+    v
+Lambda
+    |
+    v
+Processing Failed
+    |
+    v
+Retry Attempts
+    |
+    v
+SQS Failure Queue
+
+80. Supported Lambda destination types
+Destination	On-success	On-failure
+SQS	Yes	Yes
+SNS	Yes	Yes
+EventBridge	Yes	Yes
+Another Lambda function	Yes	Yes
+Difference between DLQ and Destinations
+Frequently asked interview question
+DLQ	Destinations
+Primarily stores failed events	Routes execution outcomes
+Supports SQS and SNS	Supports SQS, SNS, EventBridge and Lambda
+Stores the original event	Provides invocation information and response details
+Failure handling	Success and failure handling
+Important: DLQ and Destinations are configured for asynchronous invocation. They are not universal failure handlers for every Lambda invocation type.
+
+81. SQS visibility timeout and Lambda retry
+This is an important production troubleshooting topic.
+When Lambda consumes messages from SQS, the visibility timeout determines how long a message stays hidden after being received.
+Real-time example
+Suppose:
+- Lambda execution timeout = 30 seconds.
+- SQS visibility timeout = 30 seconds.
+Lambda receives a message and starts processing it.
+If the function takes longer than expected, the message may become visible again while processing is still happening.
+Another Lambda invocation may receive the same message.
+This can cause duplicate processing.
+Recommended configuration
+AWS recommends setting the SQS visibility timeout to at least six times the Lambda function timeout, plus the maximum batching window when one is configured, subject to the relevant service limits and requirements.
+Example:
+- Lambda timeout = 30 seconds.
+- Batching window = 0 seconds.
+- Recommended visibility timeout = at least 180 seconds.
+Lambda Timeout:       30 seconds
+SQS Visibility:      180 seconds
+
+82. What is Maximum Receive Count?
+It defines how many times an SQS message can be received before SQS moves it to the configured DLQ.
+Example:
+Maximum Receive Count = 3
+After repeated unsuccessful receives, the message is moved to the DLQ.
+Important: This SQS redrive policy is separate from Lambda's asynchronous retry configuration.
+
+83. Error handling using Python
+Let's understand how to handle errors inside Lambda.
+Example without exception handling
+def lambda_handler(event, context):
+
+    amount = event["amount"]
+
+    result = 100 / amount
+
+    return {
+        "statusCode": 200,
+        "body": str(result)
+    }
+If amount is zero or missing, the function fails.
+Example with exception handling
+import json
+def lambda_handler(event, context):
+
+    try:
+
+        amount = event["amount"]
+
+        result = 100 / amount
+
+        return {
+            "statusCode": 200,
+            "body": json.dumps({
+                "result": result
+            })
+        }
+
+    except KeyError:
+        return {
+            "statusCode": 400,
+            "body": "Amount is missing"
+        }
+
+    except ZeroDivisionError:
+        return {
+            "statusCode": 400,
+            "body": "Amount cannot be zero"
+        }
+
+    except Exception as e:
+
+        print(f"Unexpected error: {str(e)}")
+
+        raise
+
+84. Important production point
+Why do we use raise in the unexpected exception block?
+Because swallowing an unexpected exception and returning a normal response can make Lambda consider the invocation successful.
+If the event source needs to retry the failed operation, the function must correctly report the failure.
+For example, asynchronous invocation retries depend on the function returning an error rather than swallowing it.
+For API Gateway, expected validation errors can be returned as appropriate HTTP responses, while unexpected server errors should be handled distinctly.
+
+85. Production troubleshooting scenarios
+Scenario	Root cause	Solution
+Lambda fails repeatedly	Application exception	Fix code and inspect logs
+S3 event processing fails	Downstream service unavailable	Configure retries and failure destination
+SQS message repeatedly returns	Processing failure	Check visibility timeout and DLQ
+Duplicate order processing	At-least-once delivery	Implement idempotency
+Failed events disappear	No failure handling or event expiration	Configure DLQ/destination and monitoring
+Lambda returns success despite failure	Exception swallowed	Raise unexpected exceptions
+DLQ receives many messages	Persistent processing failure	Investigate logs and downstream services
+
+86. AWS Lambda Security and Best Practices
+High-priority DevOps interview topic
+Security is important because Lambda functions frequently access databases, S3 buckets, APIs, payment systems and other sensitive resources.
+We will cover the following topics:
+1. IAM execution role and least privilege.
+2. Resource-based policies.
+3. Secrets Manager.
+4. Environment variable encryption.
+5. VPC security.
+6. Lambda code and dependency security.
+7. Encryption at rest and in transit.
+8. Monitoring and auditing.
+9. Production security scenarios.
+
+87. 1. IAM execution role – Least privilege access
+aws.amazon.com
+What is the principle of least privilege?
+Give a Lambda function only the permissions it needs to perform its specific task.
+Real-time production scenario
+You have three Lambda functions:
+Lambda function	Required permission
+Image processor	Read and write specific S3 objects
+Order processor	Read and write order records
+Notification service	Publish to a specific SNS topic
+You should not give all three functions administrator access.
+
+Instead, create separate IAM execution roles.
+Bad practice
+{
+  "Effect": "Allow",
+  "Action": "*",
+  "Resource": "*"
+}
+
+This grants excessively broad permissions.
+Good practice
+For an image-processing Lambda, provide only the required S3 permissions.
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:PutObject"
+      ],
+      "Resource": [
+        "arn:aws:s3:::image-processing-bucket/*"
+      ]
+    }
+  ]
+}
+Interview question
+Q: Why should we avoid AdministratorAccess for Lambda execution roles?
+Because a compromised function could potentially access or modify unrelated AWS resources. Least privilege reduces the impact of security incidents.
+
+88. 2. Resource-based policies
+This is different from the Lambda execution role.
+Execution role: Defines what the Lambda function can access.
+Resource-based policy: Defines which principals can invoke the Lambda function.
+Real-time production scenario
+Suppose an S3 bucket uploads images and triggers a Lambda function.
+S3 needs permission to invoke Lambda.
+
+You configure a resource-based policy.
+aws lambda add-permission \
+  --function-name image-processor \
+  --statement-id AllowS3Invocation \
+  --action lambda:InvokeFunction \
+  --principal s3.amazonaws.com \
+  --source-arn arn:aws:s3:::image-processing-bucket \
+  --source-account 123456789012
+
+This allows the specified S3 bucket to invoke the function.
+Important interview question
+Q: What is the difference between IAM execution role and resource-based policy?
+Execution roles provide permissions to the Lambda function. Resource-based policies grant external principals permission to invoke the Lambda function.
+
+89. AWS Secrets Manager
+Very important for production
+ibkrm.github.io
+Secrets Manager securely stores sensitive information such as:
+- Database usernames.
+- Database passwords.
+- API keys.
+- Application credentials.
+- Third-party service credentials.
+Real-time production scenario
+Your Lambda function connects to an RDS PostgreSQL database.
+You need database credentials.
+Bad approach:
+Hardcode credentials inside Python code.
+DB_USER = "admin"
+DB_PASSWORD = "password123"
+This exposes credentials in source code and potentially in GitHub.
+Correct approach:
+1. Store database credentials in Secrets Manager.
+2. Assign Lambda an IAM execution role.
+3. Grant permission to retrieve the specific secret.
+4. Lambda retrieves credentials at runtime.
+5. Use credentials to connect to RDS.
+Architecture
+AWS Lambda
+    |
+    v
+IAM Execution Role
+    |
+    v
+AWS Secrets Manager
+    |
+    v
+Database Credentials
+    |
+    v
+Amazon RDS
+Python example
+import boto3
+import json
+def lambda_handler(event, context):
+
+    client = boto3.client("secretsmanager")
+
+    response = client.get_secret_value(
+        SecretId="prod/database/credentials"
+    )
+
+    secret = json.loads(response["SecretString"])
+
+    username = secret["username"]
+    password = secret["password"]
+
+    print("Database credentials retrieved")
+
+    return {
+        "statusCode": 200,
+        "body": "Credentials retrieved"
+    }
+
+
+Do not print the secret values in CloudWatch logs.
+IAM permission required
+{
+  "Effect": "Allow",
+  "Action": [
+    "secretsmanager:GetSecretValue"
+  ],
+  "Resource": "arn:aws:secretsmanager:ap-south-1:123456789012:secret:prod/database/credentials-*"
+}
+
+If the secret uses a customer-managed KMS key, the role also needs the appropriate KMS decrypt permission.
+Interview question
+Q: Why do we use Secrets Manager instead of environment variables for database passwords?
+Secrets Manager provides centralized secret management, controlled access, auditing and secret rotation capabilities.
+
+90. Environment variable encryption
+Lambda environment variables are encrypted at rest.
+AWS Lambda uses AWS KMS to protect environment variables.
+You can use:
+- AWS-managed KMS key.
+- Customer-managed KMS key.
+Real-time scenario
+Your company has sensitive application configuration.
+You want to use a customer-managed KMS key to control encryption permissions and key policies.
+Configure the Lambda function to use that KMS key.
+Important: Encryption at rest does not mean application code can safely expose decrypted secrets. Avoid logging sensitive values and restrict access to configuration.
+Interview question
+Q: Are Lambda environment variables encrypted?
+Yes. Lambda encrypts environment variables at rest using KMS. Additional client-side encryption can be used for sensitive values when required.
+
+91. 5. VPC security
+dzone.com
+When Lambda accesses private resources, networking security becomes important.
+Security best practices
+1. Place RDS in private subnets.
+2. Configure Lambda with only the necessary subnets.
+3. Use restrictive security group rules.
+4. Avoid exposing databases publicly.
+5. Use VPC endpoints for supported AWS services when appropriate.
+6. Use NAT Gateway only when outbound internet access is required.
+7. Restrict network access to necessary ports.
+Production example
+Your Lambda function requires access to PostgreSQL.
+Configure:
+Resource	Security configuration
+Lambda SG	Outbound TCP 5432 to RDS SG
+RDS SG	Inbound TCP 5432 from Lambda SG
+RDS	Private subnet
+Lambda	VPC-enabled
+Do not open database port 5432 to 0.0.0.0/0.
+Interview question
+Q: How do you secure Lambda-to-RDS connectivity?
+Use private subnets, security group references, least-privilege IAM permissions, encrypted connections and secure credential management.
+
+92. 6. Lambda code and dependency security
+This is particularly important for DevOps engineers managing CI/CD pipelines.
+Common security risks
+- Vulnerable Python libraries.
+- Outdated runtime versions.
+- Hardcoded API keys.
+- Malicious dependencies.
+- Publicly exposed deployment artifacts.
+- Excessive permissions.
+Real-time production scenario
+Your Lambda function uses Python dependencies.
+A developer adds an outdated library containing a known vulnerability.
+You need to identify the vulnerability before deploying to production.
+Recommended security tools
+Tool	Purpose
+SonarQube	Static code analysis
+Snyk	Dependency vulnerability scanning
+Amazon Inspector	Supported workload and dependency vulnerability assessments
+GitHub Dependabot	Dependency vulnerability alerts
+AWS CodeGuru Security	Application security analysis
+DevSecOps pipeline
+Developer pushes code to GitHub
+GitHub Actions CI/CD
+Unit testing
+SonarQube SAST scan
+Dependency vulnerability scan
+Deploy Lambda to AWS
+Interview question
+Q: How do you secure Lambda deployments in a CI/CD pipeline?
+Use automated testing, SAST, dependency scanning, secure IAM roles, protected deployment environments and controlled release permissions.
+
+93. 7. Encryption at rest and in transit
+Encryption at rest
+Protects stored data.
+Examples:
+- Lambda environment variables using KMS.
+- S3 objects using SSE-S3 or SSE-KMS.
+- RDS storage encryption.
+- Secrets Manager encryption.
+Encryption in transit
+Protects data moving between services.
+Examples:
+- HTTPS between API Gateway and clients.
+- TLS connections between Lambda and RDS.
+- HTTPS communication with external APIs.
+Encryption type	Example
+At rest	KMS encryption
+In transit	TLS/HTTPS
+Database credentials	Secrets Manager
+S3 files	SSE-KMS
+Interview question
+Q: What is the difference between encryption at rest and encryption in transit?
+Encryption at rest protects stored data, while encryption in transit protects data while it moves between systems.
+
+94. 8. Monitoring and auditing Lambda security
+Use the following AWS services:
+Service	Purpose
+CloudWatch	Logs and execution metrics
+CloudTrail	Audit API activity
+AWS Config	Configuration compliance
+GuardDuty	Threat detection
+Security Hub	Centralized security findings
+IAM Access Analyzer	Identify unintended access
+Real-time production scenario
+A developer accidentally changes a Lambda execution role and grants excessive S3 permissions.
+
+95. How do you investigate?
+1. Check CloudTrail for IAM role and policy changes.
+2. Identify the user or role responsible.
+3. Check the affected Lambda execution role.
+4. Remove unnecessary permissions.
+5. Review CloudWatch logs for suspicious activity.
+6. Use AWS Config or Security Hub for relevant configuration findings.
+
+96. AWS Lambda Monitoring – CloudWatch, Metrics, Alarms and X-Ray
+Very high-priority DevOps interview topic
+Monitoring is essential in production because Lambda functions can fail, experience high latency, get throttled or consume excessive resources.
+As a DevOps engineer, you should know how to identify these problems, investigate their root causes and configure alerts.
+We will cover:
+1. CloudWatch Logs.
+2. CloudWatch Metrics.
+3. CloudWatch Alarms.
+4. Lambda monitoring dashboard.
+5. AWS X-Ray.
+6. Distributed tracing.
+7. Production monitoring scenarios.
+
+97. 1. CloudWatch Logs
+betterstack.com
+What is CloudWatch Logs?
+Amazon CloudWatch Logs collects and stores logs generated by AWS services and applications.
+Whenever a Lambda function executes, its application logs and runtime logs can be sent to CloudWatch Logs.
+Real-time production scenario
+Your company runs an order-processing Lambda function.
+A customer reports that their order is not being processed.
+As a DevOps engineer, you need to investigate.
+You open:
+AWS Console → CloudWatch → Logs → Log groups
+Lambda logs are generally available under:
+/aws/lambda/order-processing
+Inside the log group, you find log streams corresponding to Lambda execution environments.
+Example Lambda logging
+import logging
+logger = logging.getLogger()
+logger.setLevel(logging.INFO)
+def lambda_handler(event, context):
+
+    logger.info("Order processing started")
+
+    order_id = event.get("order_id")
+
+    logger.info(f"Processing order: {order_id}")
+
+    try:
+        # Business logic
+        logger.info("Order processed successfully")
+
+        return {
+            "statusCode": 200,
+            "body": "Success"
+        }
+
+    except Exception:
+        logger.exception("Order processing failed")
+        raise
+Example CloudWatch output
+START RequestId: abc123
+Order processing started
+Processing order: ORD1001
+Order processed successfully
+END RequestId: abc123
+REPORT RequestId: abc123
+Duration: 250 ms
+Billed Duration: 300 ms
+Memory Size: 512 MB
+Max Memory Used: 120 MB
+
+98. Important log entries
+Log entry	Meaning
+START	Invocation started
+END	Invocation completed
+REPORT	Execution statistics
+RequestId	Unique invocation identifier
+Duration	Execution duration
+Billed Duration	Duration used for billing calculation
+Max Memory Used	Peak memory usage during execution
+Important interview question
+Q: Where do you check Lambda execution logs?
+In CloudWatch Logs, under the Lambda function's log group.
+
+99. CloudWatch Metrics
+aws.amazon.com
+CloudWatch Metrics provides numerical information about Lambda performance and execution.
+AWS automatically publishes several Lambda metrics.
+Important Lambda metrics
+Metric	Meaning	Why important?
+Invocations	Number of invocation requests	Monitor traffic
+Errors	Failed executions	Detect application failures
+Duration	Execution time	Identify slow functions
+Throttles	Throttled invocation attempts	Identify concurrency limits
+ConcurrentExecutions	Simultaneous executions	Monitor scaling
+IteratorAge	Age of the last processed record in streams	Identify processing delays
+DeadLetterErrors	Failed attempts to send events to configured DLQs	Identify failure-routing problems
+AsyncEventAge	Age of asynchronous events	Identify event-processing delays
+AsyncEventsDropped	Asynchronous events discarded by Lambda	Detect event loss
+Real-time production example
+Your order-processing Lambda normally handles 500 requests per minute.
+Suddenly:
+- Invocations increase.
+- Duration increases.
+- Errors increase.
+- Throttles increase.
+This could indicate:
+- Traffic spike.
+- Database slowdown.
+- Insufficient concurrency.
+- Application code issue.
+As a DevOps engineer, you should correlate these metrics rather than investigating only one metric.
+Important distinction
+Invocations: Number of invocation requests.
+Errors: Number of failed function executions.
+Throttles: Number of invocation attempts rejected due to throttling.
+A throttled request is not counted as a normal executed invocation.
+
+100. CloudWatch Alarms
+scaler.com
+What is a CloudWatch Alarm?
+A CloudWatch Alarm monitors a metric and changes its state when a configured condition is met.
+Common alarm states:
+- OK
+- ALARM
+- INSUFFICIENT_DATA
+Real-time production scenario
+Your payment-processing Lambda function should not experience more than five errors within a five-minute monitoring period.
+You configure a CloudWatch Alarm.
+Configuration example:
+Setting	Value
+Metric	Errors
+Threshold	Greater than 5
+Period	5 minutes
+Evaluation periods	1
+Alarm action	SNS notification
+When the threshold is breached, CloudWatch changes the alarm state to ALARM and sends a notification through SNS if configured.
+Architecture
+AWS Lambda
+    |
+    v
+CloudWatch Metrics
+    |
+    v
+CloudWatch Alarm
+    |
+    v
+SNS Topic
+    |
+    v
+Email / Notification
+Other useful alarms
+Alarm	Suggested monitoring condition
+Lambda Errors	Error count exceeds baseline
+Lambda Throttles	Throttles greater than zero
+Duration	Approaching configured timeout
+ConcurrentExecutions	Approaching concurrency limit
+AsyncEventAge	Event age exceeds acceptable processing delay
+IteratorAge	Stream processing delay increases
+Thresholds should be based on application requirements and normal traffic patterns.
+
+101. Lambda Monitoring Dashboard
+CloudWatch Dashboard allows you to monitor multiple metrics from different AWS resources in one place.
+Real-time production scenario
+Your company operates five Lambda functions:
+- Order processing.
+- Payment processing.
+- Inventory update.
+- Notification service.
+- Report generation.
+Instead of opening each function separately, create one CloudWatch Dashboard.
+Add widgets for:
+1. Lambda Invocations.
+2. Lambda Errors.
+3. Lambda Duration.
+4. Lambda Throttles.
+5. Concurrent Executions.
+6. SQS Queue Messages.
+7. RDS Database Connections.
+stackoverflow.com
+Interview question:
+Q: Why do we use CloudWatch Dashboards?
+To centrally visualize application performance, errors, resource utilization and operational health across multiple AWS services.
+
+102. AWS X-Ray
+Important interview topic
+tecracer.com
+What is AWS X-Ray?
+AWS X-Ray is a distributed tracing service that helps developers and DevOps engineers understand how requests travel through distributed applications.
+It helps identify:
+- Slow API calls.
+- Database latency.
+- Service-to-service communication delays.
+- Application bottlenecks.
+- Failed downstream requests.
+Real-time production scenario
+Imagine your e-commerce application has the following architecture:
+Customer
+   |
+   v
+API Gateway
+   |
+   v
+Lambda Function
+   |
+   v
+RDS Database
+   |
+   v
+External Payment API
+Customers complain that placing an order takes 10 seconds.
+You check CloudWatch and discover that Lambda execution duration is high.
+But CloudWatch alone may not clearly identify which downstream operation is causing the delay.
+You enable distributed tracing using AWS X-Ray.
+X-Ray helps identify the time spent in individual service calls.
+Example:
+Component	Execution time
+API Gateway	100 ms
+Lambda initialization and application processing	500 ms
+RDS query	8,000 ms
+Payment API	1,400 ms
+Total	10,000 ms
+You identify that the database query is the main bottleneck.
+You can then investigate:
+- Slow SQL queries.
+- Missing database indexes.
+- Connection pooling.
+- Database CPU utilization.
+
+103. Important X-Ray concepts
+A. Trace
+A trace represents the complete journey of a request through your distributed application.
+
+B. Segment
+A segment represents work performed by a service, such as a Lambda function.
+
+C. Subsegment
+A subsegment represents an operation performed inside a segment, such as a database call or external API request.
+
+D. Service Map
+A visual representation of how different application components communicate.
+aws.amazon.com
+
+104. How to enable X-Ray for Lambda
+1. Open AWS Lambda Console.
+2. Select your Lambda function.
+3. Open Configuration.
+4. Select Monitoring and operations tools.
+5. Enable Active tracing.
+6. Ensure the Lambda execution role has the required X-Ray permissions.
+The commonly used managed policy is:
+AWSXRayDaemonWriteAccess
+For applications using the X-Ray SDK or supported OpenTelemetry instrumentation, configure instrumentation as required.
+Interview question
+Q: What is the difference between CloudWatch and X-Ray?
+CloudWatch	X-Ray
+Monitors metrics and logs	Tracks request execution paths
+Identifies errors and performance trends	Helps identify service-level bottlenecks
+Monitors resource utilization	Provides distributed tracing
+Supports alarms and dashboards	Provides traces and service maps
+Easy way to remember:
+- CloudWatch tells you what is happening.
+- X-Ray helps you understand where and why a request is slow.
+
+105. Lambda monitoring using CloudWatch and X-Ray together
+This is how monitoring works in a real production environment.
+viblo.asia
+Production example
+Your payment Lambda function experiences high latency.
+As a DevOps engineer:
+Step 1: Open CloudWatch Metrics.
+Check:
+- Duration.
+- Errors.
+- Throttles.
+- ConcurrentExecutions.
+Step 2: Open CloudWatch Logs.
+Check:
+- Exception messages.
+- Database connection failures.
+- API response errors.
+- Request IDs.
+Step 3: Open X-Ray.
+Check:
+- Trace duration.
+- Database latency.
+- External API latency.
+- Failed service calls.
+Step 4: Identify root cause.
+Example: Payment API takes eight seconds to respond.
+Step 5: Implement corrective action.
+- Optimize API calls.
+- Configure connection timeouts.
+- Improve retry handling.
+- Add appropriate concurrency controls.
+Step 6: Monitor again.
+Verify whether duration and error rates return to acceptable levels.
+
+106. Production Troubleshooting Scenarios
+These scenarios are important for DevOps interviews. Focus on identifying the root cause, checking AWS metrics and logs, and applying the correct fix.
+1. Lambda function is timing out
+Production issue
+Scenario: An API Gateway invokes a Lambda function. The API request occasionally fails with a timeout.
+Possible causes:
+- Lambda timeout is too low.
+- RDS query is taking too long.
+- External API is responding slowly.
+- Lambda is waiting for a network connection.
+- Large payload processing.
+Troubleshooting:
+1. Check CloudWatch Logs for Task timed out.
+2. Check the Lambda Duration metric.
+3. Check X-Ray traces to identify slow downstream services.
+4. Verify RDS query performance and network connectivity.
+5. Review Lambda timeout and memory configuration.
+Solution:
+- Optimize application code and database queries.
+- Increase memory if CPU is insufficient.
+- Increase timeout within the 15-minute maximum.
+- Configure connection and request timeouts for external services.
+- Use asynchronous processing for long-running tasks.
+Interview answer: I would first check CloudWatch Logs and Duration metrics, then use X-Ray to identify whether the delay is inside Lambda or a downstream dependency. I would fix the bottleneck instead of simply increasing the timeout.
+
+107. Lambda is getting throttled
+Production issue
+Scenario: During a traffic spike, Lambda starts returning throttling errors.
+Possible causes:
+- Account concurrency quota reached.
+- Function reserved concurrency limit reached.
+- Too many simultaneous requests.
+- Downstream services cannot handle the request volume.
+Troubleshooting:
+Check CloudWatch metrics:
+- Throttles
+- ConcurrentExecutions
+- Invocations
+- Duration
+Solution:
+- Request a concurrency quota increase if required.
+- Adjust reserved concurrency.
+- Use provisioned concurrency for predictable latency, not as a general concurrency-limit increase.
+- Use SQS to buffer traffic.
+- Apply API Gateway throttling.
+- Protect downstream databases with RDS Proxy and controlled concurrency.
+Example:
+Suppose:
+- Incoming traffic = 500 requests/sec.
+- Average Lambda duration = 2 seconds.
+Estimated concurrency:
+\[
+500 \times 2 = 1000
+\]
+The function needs approximately 1,000 concurrent executions under steady-state conditions.
+
+108. Lambda cannot connect to RDS
+Scenario: Lambda executes successfully but database operations fail with connection timeout.
+Possible causes:
+- Lambda and RDS are in incompatible VPC/network configurations.
+- Security group rules are incorrect.
+- Wrong database endpoint or port.
+- Network ACL restrictions.
+- Database connection limit exhausted.
+Troubleshooting:
+1. Check Lambda VPC subnet configuration.
+2. Check Lambda security group outbound rules.
+3. Check RDS security group inbound rules.
+4. Verify database endpoint and port.
+5. Check RDS connection metrics.
+Solution:
+Example PostgreSQL security group configuration:
+Source	Destination	Port
+Lambda security group	RDS security group	5432
+Use RDS Proxy to manage connection pooling when Lambda scales rapidly.
+
+109. Lambda executes multiple times and creates duplicate records
+Scenario: An SQS-triggered Lambda processes an order. The same order gets inserted into the database multiple times.
+Root cause:
+Lambda event processing can be delivered more than once. A failure after the database write but before successful message acknowledgement can cause the message to be processed again.
+Solution: Idempotency
+Use a unique order ID or idempotency key.
+def lambda_handler(event, context):
+    order_id = event["order_id"]
+
+    if order_already_processed(order_id):
+        return {"status": "already_processed"}
+
+    process_order(order_id)
+    mark_order_processed(order_id)
+
+    return {"status": "success"}
+For production, make the check and database write atomic using a unique constraint or transaction. Otherwise, concurrent invocations can still create duplicates.
+
+110. Lambda is generating high costs
+Scenario: Your AWS bill suddenly increases because Lambda charges have increased.
+Possible causes:
+- Unnecessary frequent invocations.
+- High execution duration.
+- Excessive memory allocation.
+- Recursive invocation.
+- Unexpected traffic spikes.
+Troubleshooting:
+Check:
+- CloudWatch Invocations.
+- Duration.
+- ConcurrentExecutions.
+- AWS Cost Explorer.
+- Lambda usage and billing dimensions.
+Solution:
+- Optimize code execution time.
+- Remove unnecessary invocations.
+- Configure reserved concurrency as a safety limit.
+- Avoid recursive S3 event triggers.
+- Use batching for SQS where appropriate.
+
+111. Lambda works locally but fails in AWS
+Possible causes:
+- Missing dependencies in deployment ZIP.
+- Incorrect handler configuration.
+- Wrong runtime.
+- Missing IAM permissions.
+- Environment variables not configured.
+Troubleshooting:
+Verify the handler:
+lambda_function.lambda_handler
+Expected ZIP structure:
+lambda.zip
+ ├── lambda_function.py
+ └── dependencies/
+Check CloudWatch Logs and the Lambda execution role.
+Solution: Build and test the deployment package in an environment compatible with the Lambda runtime and architecture.
+
+112. Lambda cold starts are affecting API response time
+Scenario: The first request after inactivity takes longer than subsequent requests.
+Possible causes:
+- Execution environment initialization.
+- Large deployment package.
+- Heavy dependencies.
+- VPC networking initialization.
+- Runtime initialization overhead.
+Solution:
+- Reduce package size.
+- Optimize initialization code.
+- Reuse database and SDK clients outside the handler.
+- Use provisioned concurrency for latency-sensitive workloads.
+- Consider SnapStart where supported by the selected runtime.
+
+113. SQS messages are repeatedly failing
+Scenario: Lambda keeps receiving the same messages, but processing never succeeds.
+Possible causes:
+- Application exception.
+- Invalid message format.
+- Database unavailable.
+- Visibility timeout too short.
+- Poison messages.
+Solution:
+1. Check CloudWatch Logs.
+2. Configure SQS visibility timeout appropriately.
+3. Configure redrive policy and DLQ.
+4. Use partial batch failure responses.
+5. Fix the underlying processing error.
+6. Replay DLQ messages after correction.
+9. Lambda receives AccessDeniedException
+Scenario: Lambda cannot read an S3 object even though the function is executing.
+Root cause: The execution role does not have the required S3 permissions, or a bucket policy/KMS policy is denying access.
+Troubleshooting:
+Check:
+- Lambda execution role.
+- IAM policies.
+- S3 bucket policy.
+- KMS key policy if SSE-KMS is enabled.
+- CloudTrail events for denied API calls.
+Example least-privilege policy:
+{
+  "Effect": "Allow",
+  "Action": [
+    "s3:GetObject"
+  ],
+  "Resource": "arn:aws:s3:::my-bucket/*"
+}
+
+114. Lambda deployment succeeds but production still runs old code
+Possible causes:
+- Alias points to an older version.
+- Deployment pipeline updated $LATEST but did not publish a version.
+- API Gateway integration references an old version or alias.
+- Deployment process failed before alias update.
+Solution:
+
+Check the alias configuration:
+aws lambda get-alias \
+  --function-name order-service \
+  --name production
+
+
+Update the alias to the new version:
+aws lambda update-alias \
+  --function-name order-service \
+  --name production \
+  --function-version 5
+
+
+Production troubleshooting quick reference
+Problem	First place to investigate	Typical solution
+Timeout	CloudWatch Logs, Duration	Optimize code/query
+Throttling	Throttles, concurrency	Adjust concurrency, buffer traffic
+RDS connection failure	VPC, security groups	Correct networking, RDS Proxy
+Duplicate processing	Application/database	Idempotency
+High cost	Cost Explorer, Invocations	Optimize execution
+Missing dependencies	Deployment ZIP	Fix packaging
+Cold starts	Duration, initialization	Provisioned concurrency
+SQS retry loop	Logs, DLQ	Fix message, configure DLQ
+Access denied	IAM, CloudTrail	Correct permissions
+Old code running	Alias/version	Update alias
+
+115. Interview Questions and Architecture-Based Questions
+A. Important interview questions
+1. What happens when Lambda receives 1,000 requests simultaneously?
+
+Lambda creates execution environments to process requests concurrently, subject to available concurrency and account/function limits. Requests exceeding available concurrency can be throttled.
+
+2. What is the difference between reserved and provisioned concurrency?
+Reserved concurrency	Provisioned concurrency
+Reserves and limits concurrency	Pre-initializes execution environments
+Prevents one function from consuming all account concurrency	Reduces cold starts
+Does not eliminate cold starts	Can reduce initialization latency
+Controls maximum concurrency	Provides ready-to-use capacity
+3. How do you prevent Lambda from opening too many RDS connections?
+
+Use RDS Proxy, reuse connections where possible, and control Lambda concurrency.
+
+4. How do you deploy Lambda without downtime?
+
+Publish immutable versions and route production traffic through aliases. Use weighted alias routing for gradual deployments and rollback if errors increase.
+
+5. How do you handle failed Lambda executions?
+
+The approach depends on invocation type:
+- Synchronous: caller or integration handles retries.
+- Asynchronous: configure retry behaviour, DLQ or destinations.
+- SQS: configure visibility timeout, redrive policy and partial batch responses.
+6. How do you secure Lambda?
+- Least-privilege IAM execution role.
+- Secrets Manager for credentials.
+- KMS encryption.
+- VPC isolation when required.
+- Resource-based policies for invocation permissions.
+- CloudTrail and CloudWatch monitoring.
+7. How do you monitor Lambda in production?
+
+Use CloudWatch Logs, metrics, alarms and dashboards. Use X-Ray or OpenTelemetry-based tracing to identify downstream latency.
+
+8. Can Lambda run continuously?
+
+No. A single invocation has a maximum execution duration of 15 minutes. For longer workflows, consider Step Functions, ECS or AWS Batch depending on the workload.
+B. Architecture-based interview scenarios
+Scenario 1: Build an image-processing application
+medium.com
+
+
+Requirement: Users upload images, and thumbnails must be generated automatically.
+
+Architecture:
+User
+  |
+  v
+S3 Upload Bucket
+  |
+  v
+S3 Event Notification
+  |
+  v
+Lambda Function
+  |
+  v
+Image Processing
+  |
+  v
+S3 Output Bucket
+
+
+Important considerations:
+- Use separate input and output buckets to prevent recursive invocation.
+- Give Lambda only the required S3 permissions.
+- Configure DLQ or failure handling.
+- Monitor processing failures and duration.
+Scenario 2: Build an order-processing system
+Customer
+   |
+   v
+API Gateway
+   |
+   v
+Order Lambda
+   |
+   v
+SQS Queue
+   |
+   v
+Payment Lambda
+   |
+   v
+RDS Proxy
+   |
+   v
+RDS Database
+
+
+Why SQS?
+- Decouples order creation from payment processing.
+- Buffers sudden traffic spikes.
+- Allows asynchronous processing.
+- Supports retries and DLQ.
+Use idempotency to prevent duplicate payment processing.
+Scenario 3: Deploy Lambda using CI/CD
+Developer
+   |
+   v
+GitHub
+   |
+   v
+GitHub Actions
+   |
+   v
+Run Tests + Security Scan
+   |
+   v
+Build ZIP Package
+   |
+   v
+Deploy Lambda
+   |
+   v
+Publish Version
+   |
+   v
+Update Production Alias
+
+
+Production best practices:
+- Use GitHub Actions OIDC to assume an AWS IAM role.
+- Do not store long-lived AWS access keys in GitHub.
+- Run tests before deployment.
+- Use versioning and aliases.
+- Monitor errors after deployment.
+- Roll back the alias if the new version is unhealthy.
+Scenario 4: Lambda is receiving 10,000 messages per minute
+What would you do?
+1. Use SQS as a buffer.
+2. Configure Lambda event source mapping.
+3. Tune batch size and batching window.
+4. Set maximum concurrency based on downstream capacity.
+5. Monitor queue depth and message age.
+6. Configure DLQ for failed messages.
+7. Use idempotent processing.
+Scenario 5: Payment Lambda is taking 8 seconds
+What would you investigate?
+1. CloudWatch Duration.
+2. X-Ray trace.
+3. Payment gateway response time.
+4. RDS query latency.
+5. Connection pooling.
+6. Lambda memory and CPU allocation.
+Do not increase timeout blindly. Identify the bottleneck first.
+
