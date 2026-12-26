@@ -1,0 +1,5311 @@
+1. What is AWS IAM?
+IAM stands for Identity and Access Management.
+
+AWS IAM is a global AWS service that allows us to securely manage:
+- Who can access AWS resources.
+- What resources they can access.
+- What actions they can perform.
+- Under what conditions they can access those resources.
+In simple terms, IAM controls authentication and authorization in AWS.
+Real-time example
+Imagine you are working in a company that hosts an application on AWS.
+
+Your infrastructure contains:
+- EC2 – Application servers.
+- S3 – Application files and backups.
+- RDS – Database.
+- CloudWatch – Monitoring.
+- Lambda – Automation.
+Different employees require different permissions.
+Employee	Required access
+DevOps Engineer	EC2, S3, CloudWatch
+Developer	Application-related S3 access
+DBA	RDS administration
+Security Engineer	IAM and security auditing
+Intern	Read-only access
+Instead of giving everyone administrator access, IAM allows you to assign permissions based on their responsibilities.
+
+This follows the Principle of Least Privilege.
+How IAM works
+docs.aws.amazon.com
+
+The basic flow:
+1. An identity (user, role, or federated identity) requests access.
+2. AWS authenticates the identity.
+3. IAM evaluates applicable permissions policies.
+4. AWS checks whether the requested action is allowed.
+5. Access is granted or denied.
+
+2. Important IAM components
+Component	Purpose
+IAM User	Represents an individual identity
+IAM Group	Groups IAM users
+IAM Role	Provides temporary permissions
+IAM Policy	Defines permissions
+MFA	Adds an additional authentication factor
+STS	Provides temporary security credentials
+
+3. IAM User
+An IAM User represents an individual identity that needs access to AWS.
+
+Each IAM user can have:
+- Username and password for AWS Console access.
+- Access key ID and secret access key for programmatic access.
+- Permissions through attached IAM policies or group membership.
+Real-time example:
+
+Imagine you are a DevOps Engineer working in a company.
+Your company creates an IAM user:
+logashree-devops
+You need to:
+- Access EC2 instances.
+- Upload files to S3.
+- View CloudWatch logs.
+- Manage deployments.
+Your administrator creates an IAM user and attaches the required permissions.
+medium.com
+Important: IAM users are long-term identities. For workloads running inside AWS, IAM roles are generally preferred over IAM users with permanent access keys.
+
+4. IAM Group
+An IAM Group is a collection of IAM users.
+Instead of attaching the same policy to multiple users individually, we can attach a policy to a group.
+Real-time example:
+Your company has five DevOps engineers.
+Instead of creating permissions individually:
+- DevOps Engineer 1
+- DevOps Engineer 2
+- DevOps Engineer 3
+- DevOps Engineer 4
+- DevOps Engineer 5
+Create an IAM group called DevOps-Team and attach the required permissions.
+viet-aws.github.io
+All users in that group inherit its permissions.
+Important points:
+- A user can belong to multiple IAM groups.
+- Groups cannot contain other groups.
+- Groups cannot be used to log in.
+- Groups do not have credentials.
+- IAM groups are used to simplify permission management.
+
+5. IAM Role
+An IAM Role is an identity that provides temporary security credentials to a user, application, or AWS service.
+Unlike an IAM user, a role does not have permanent username/password credentials or permanent access keys.
+Roles are particularly important in DevOps.
+Real-time example 1: EC2 accessing S3
+Imagine you have an EC2 instance hosting your application.
+Your application needs to download backup files from S3.
+One approach would be to configure AWS access keys inside the EC2 instance.
+This is insecure because credentials might be exposed.
+Instead:
+1. Create an IAM role named EC2-S3-Access-Role.
+2. Attach an S3 read policy.
+3. Allow EC2 to assume this role through its trust policy.
+4. Attach the role to the EC2 instance using an instance profile.
+5. The application obtains temporary credentials automatically.
+cloudofthings.net
+
+Now the EC2 instance can access S3 without hardcoding access keys.
+Real-time example 2: GitHub Actions accessing AWS
+Suppose you have a CI/CD pipeline in GitHub Actions.
+You want GitHub Actions to deploy your Docker image to AWS ECR.
+Instead of storing permanent AWS access keys in GitHub Secrets:
+1. Configure an IAM role in AWS.
+2. Configure GitHub as an OpenID Connect (OIDC) identity provider.
+3. Configure the role's trust policy to allow your specific GitHub repository and branch/environment.
+4. GitHub Actions requests an OIDC token.
+5. AWS STS validates the token and provides temporary credentials.
+6. GitHub Actions pushes the image to ECR.
+This is a more secure approach.
+medium.com
+
+6. IAM User vs Group vs Role
+This comparison is important for interviews.
+Feature	IAM User	IAM Group	IAM Role
+Purpose	Individual identity	Collection of users	Temporary access identity
+Credentials	Long-term	None	Temporary
+Password	Optional	No	No
+Access keys	Possible	No	Temporary role credentials
+Can log in	Yes, if configured	No	Can be assumed
+Used by applications	Generally avoid	No	Yes
+Used by AWS services	Not preferred	No	Yes
+
+7. Real-world DevOps usage
+Consider a company running an application on AWS.
+Requirement	IAM component
+DevOps engineer needs AWS Console access	IAM User or federated identity
+Multiple developers need similar permissions	IAM Group
+EC2 needs access to S3	IAM Role
+Lambda needs permission to access DynamoDB	IAM Role
+ECS task needs access to S3	IAM Task Role
+GitHub Actions needs deployment access	IAM Role with OIDC
+Another AWS account needs 
+access	Cross-account IAM Role
+
+8. What is an IAM Policy?
+An IAM Policy is a JSON document that defines permissions.
+It specifies:
+- Effect: Allow or Deny an action.
+- Action: What operation can be performed.
+- Resource: Which AWS resource can be accessed.
+- Condition: Under what conditions access is allowed or denied.
+Real-time example
+Suppose a DevOps engineer needs permission to download files from an S3 bucket but should not upload or delete anything.
+
+We create an IAM policy allowing only s3:GetObject.dev.to
+
+9. IAM Policy JSON structure
+Example policy:
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "AllowS3ReadAccess",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject"
+      ],
+      "Resource": [
+        "arn:aws:s3:::company-backup/*"
+      ]
+    }
+  ]
+}
+Let's understand every field.
+A. Version
+"Version": "2012-10-17"
+Specifies the IAM policy language version.
+Important: 2012-10-17 is the current policy language version, not the date the policy was created.
+
+B. Statement
+"Statement": []
+Contains one or more permission statements.
+A policy can contain multiple statements with different permissions.
+
+C. Sid
+"Sid": "AllowS3ReadAccess"
+Statement ID.
+It is an optional identifier used to make policy statements easier to identify.
+
+D. Effect
+"Effect": "Allow"
+Defines whether the requested action is allowed or denied.
+There are two values:
+Effect	Meaning
+Allow	Grants permission
+Deny	Explicitly blocks permission
+Example:
+"Effect": "Deny"
+Even if another applicable policy allows the same action, an explicit Deny takes precedence.
+E. Action
+"Action": [
+  "s3:GetObject"
+]
+Defines which AWS API operations are permitted.
+
+Examples:
+Action	Purpose
+s3:GetObject	Download an object
+s3:PutObject	Upload an object
+s3:DeleteObject	Delete an object
+ec2:StartInstances	Start EC2
+ec2:StopInstances	Stop EC2
+ec2:DescribeInstances	View EC2 information
+iam:CreateRole	Create IAM roles
+You can specify multiple actions:
+"Action": [
+  "s3:GetObject",
+  "s3:PutObject"
+]
+F. Resource
+"Resource": "arn:aws:s3:::company-backup/*"
+Defines which AWS resources the action applies to.
+Here:
+- company-backup is the S3 bucket.
+- * represents all objects inside that bucket.
+Example EC2 resource:
+"Resource": "arn:aws:ec2:ap-south-1:123456789012:instance/*"
+This refers to EC2 instances in the specified account and region.
+
+G. Condition
+Condition adds additional restrictions to a policy.
+For example, allow access to an S3 bucket only when requests originate from a specific VPC endpoint.
+"Condition": {
+  "StringEquals": {
+    "aws:SourceVpce": "vpce-123456789"
+  }
+}
+This restricts the statement to requests matching that VPC endpoint condition.
+
+10. Complete real-time example: S3 read and write access
+Scenario:
+Your application running on EC2 needs to:
+- Download files from S3.
+- Upload files to S3.
+- Cannot delete files.
+Create this policy:
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "AllowReadWrite",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:PutObject"
+      ],
+      "Resource": "arn:aws:s3:::application-data/*"
+    },
+    {
+      "Sid": "DenyDelete",
+      "Effect": "Deny",
+      "Action": "s3:DeleteObject",
+      "Resource": "arn:aws:s3:::application-data/*"
+    }
+  ]
+}
+Result:
+Operation	Result
+Download object	Allowed
+Upload object	Allowed
+Delete object	Denied
+Notice that the policy explicitly denies deletion.
+
+11. What is ARN?
+ARN stands for Amazon Resource Name.
+It uniquely identifies AWS resources.
+General structure:
+arn:partition:service:region:account-id:resource
+Example:
+arn:aws:s3:::company-backup/*
+Breakdown:
+Component	Value
+arn	ARN identifier
+partition	aws
+service	s3
+region	Empty for S3 bucket ARN
+account ID	Empty for this bucket ARN
+resource	company-backup/*
+Another example:
+arn:aws:ec2:ap-south-1:123456789012:instance/i-1234567890abcdef0
+This identifies a particular EC2 instance.
+Interview point: Different AWS services have different ARN formats. Not every resource ARN contains all fields.
+
+12. Wildcards in IAM Policies
+IAM supports two important wildcard characters.
+Wildcard	Meaning
+*	Matches zero or more characters
+?	Matches exactly one character
+Example:
+"Action": "s3:*"
+Allows all S3 actions on the resources specified in the policy.
+Another example:
+"Action": "ec2:Describe*"
+Matches EC2 actions beginning with Describe.
+Production security warning: Avoid unrestricted permissions such as Action: "*" and Resource: "*" unless genuinely required.
+
+13. What is a Managed Policy?
+A Managed Policy is an independent IAM policy that can be attached to multiple IAM identities.
+You can attach the same managed policy to:
+- IAM Users
+- IAM Groups
+- IAM Roles
+Real-time example:
+Your company has 10 DevOps engineers. All 10 engineers require read-only access to AWS resources.
+Instead of creating 10 separate policies, create one managed policy and attach it to the DevOps group.
+docs.aws.amazon.com
+If you update the policy, the change applies to all identities using that policy.
+There are two types of managed policies.
+
+14. A. AWS-managed policies
+These are policies created and maintained by AWS.
+
+Examples:
+Policy	Purpose
+AdministratorAccess	Full AWS access
+ReadOnlyAccess	Read-only access across AWS services
+AmazonS3ReadOnlyAccess	Read-only S3 access
+AmazonEC2FullAccess	Full EC2 permissions
+AmazonRDSFullAccess	Full RDS permissions
+IAMUserChangePassword	Allows IAM users to change their own passwords
+Example:
+Suppose a developer only needs to view EC2 instances.
+You can attach AmazonEC2ReadOnlyAccess rather than creating a custom policy.
+Important: AWS manages the policy permissions and can update them over time. Always review the permissions before attaching an AWS-managed policy.
+
+15. Customer-managed policies
+These are policies created and maintained by your organization.
+You have control over:
+- Policy permissions.
+- Policy updates.
+- Policy versions.
+- Which users, groups, and roles receive the policy.
+Real-time example:
+Your DevOps team needs the following permissions:
+- Start EC2 instances.
+- Stop EC2 instances.
+- Describe EC2 instances.
+- Cannot terminate EC2 instances.
+Create a customer-managed policy:
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "AllowEC2Operations",
+      "Effect": "Allow",
+      "Action": [
+        "ec2:StartInstances",
+        "ec2:StopInstances",
+        "ec2:DescribeInstances"
+      ],
+      "Resource": "*"
+    }
+  ]
+}
+Attach this policy to the DevOps group or an appropriate role.
+Now engineers can start and stop EC2 instances but cannot terminate them through this policy.
+Note: DescribeInstances generally requires Resource: "*", because this API action does not support resource-level permissions.
+
+16. What is an Inline Policy?
+An Inline Policy is a policy embedded directly into a single IAM identity.
+It can be attached to:
+- IAM User
+- IAM Group
+- IAM Role
+Unlike managed policies, inline policies are not independent reusable policy objects.
+Real-time example:
+Suppose you have an IAM role named:
+Production-Deployment-Role
+Only this role needs permission to access a specific deployment bucket.
+You can create an inline policy directly inside this role.
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "DeploymentBucketAccess",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:PutObject"
+      ],
+      "Resource": "arn:aws:s3:::production-deployment/*"
+    }
+  ]
+}
+
+This policy belongs exclusively to that role.
+docs.aws.amazon.com
+If you delete the role, its inline policy is deleted along with it.
+
+17. Managed Policy vs Inline Policy
+This comparison is frequently asked in interviews.
+Feature	Managed Policy	Inline Policy
+Independent policy object	Yes	No
+Reusable	Yes	No
+Attached to multiple identities	Yes	No
+Centralized management	Yes	No
+Policy versioning	Yes	No
+Deleted with identity	No	Yes
+Best use	Common permissions	Identity-specific permissions
+One important distinction: managed policies support policy versions, whereas inline policies do not have independent version management.
+
+18. AWS-managed vs Customer-managed vs Inline
+Feature	AWS-managed	Customer-managed	Inline
+Created by	AWS	Customer	Customer
+Maintained by	AWS	Customer	Customer
+Reusable	Yes	Yes	No
+Customizable	No	Yes	Yes
+Independent object	Yes	Yes	No
+
+19. Real-world production scenario
+Scenario: Your company has 20 developers, 5 DevOps engineers, and 2 administrators.
+You need to design IAM permissions.
+A practical approach:
+AWS Account
+IAM permission management
+Developers
+20 users
+Developer Group
+Custom S3 access policy
+DevOps
+5 users
+DevOps Group
+EC2 and CloudWatch policies
+Admins
+2 users
+Admin Group
+AdministratorAccess
+Implementation:
+1. Create three IAM groups.
+2. Create customer-managed policies for each team's responsibilities.
+3. Attach the policies to the respective groups.
+4. Add employees to their groups.
+5. Use roles for applications and AWS services.
+6. Review permissions periodically.
+
+20. Why customer-managed policies?
+Because the organization needs control over permissions and centralized policy updates.
+Would you use inline policies here?
+Generally no. These are common permissions shared by multiple users, so managed policies are easier to maintain.
+
+21. Policy versioning – important interview concept
+Customer-managed policies support versioning.
+Suppose you have a policy with version V1.
+Initially:
+- EC2 Start: Allowed
+- EC2 Stop: Allowed
+Later, the security team asks you to add EC2 Describe permission.
+You create a new policy version V2 and set it as the default version.
+Now V2 becomes the active policy version.
+Important points:
+- IAM managed policies support up to five versions.
+- One version is designated as the default version.
+- Only the default version is used for permission evaluation.
+- You can roll back by changing the default version to a previous version.
+- AWS-managed policies are maintained by AWS.
+This is useful when modifying production permissions because you can retain previous versions for rollback.
+
+22. Identity-Based Policies
+An Identity-Based Policy is attached to an IAM identity.
+IAM identities include:
+- IAM User
+- IAM Group
+- IAM Role
+It defines what actions that identity can perform on which AWS resources.
+Real-time example:
+Your company has an IAM role called DevOps-EC2-Role.
+You want this role to access an S3 bucket and download files.
+Attach the following identity-based policy to the role.
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": "s3:GetObject",
+      "Resource": "arn:aws:s3:::company-backup/*"
+    }
+  ]
+}
+Now the role has permission to download objects from the specified bucket, subject to other applicable permission controls.
+clouddevsecops.medium.com
+Important: Identity-based policies do not specify a Principal element because they are already attached to an identity.
+
+23. Resource-Based Policies
+A Resource-Based Policy is attached directly to an AWS resource.
+Instead of defining permissions on the user or role, you define which identities can access the resource.
+Common examples:
+- S3 bucket policy
+- Lambda resource-based policy
+- SQS queue policy
+- SNS topic policy
+- KMS key policy
+Real-time example:
+Your company has an S3 bucket called production-backup.
+Another AWS account needs permission to download backup files from this bucket.
+Instead of managing the permissions only in the external account, you can configure a bucket policy on your S3 bucket.
+Example:
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "AllowExternalAccountRead",
+      "Effect": "Allow",
+      "Principal": {
+        "AWS": "arn:aws:iam::222222222222:root"
+      },
+      "Action": "s3:GetObject",
+      "Resource": "arn:aws:s3:::production-backup/*"
+    }
+  ]
+}
+Here:
+- Account 111111111111 owns the bucket.
+- Account 222222222222 is the external account.
+- The resource policy identifies the external account as a principal.
+linkedin.com
+Important: Specifying an external account's root ARN as Principal delegates access to that account. It does not automatically grant every identity in that account access. The external account must also authorize the relevant identity, unless another applicable permission mechanism grants access.
+
+24. Identity-Based vs Resource-Based Policies
+Feature	Identity-Based	Resource-Based
+Attached to	IAM identity	AWS resource
+Principal field	Not used	Required
+Defines	What identity can do	Who can access resource
+Cross-account access	Requires additional resource-side authorization in common cases	Can directly authorize external principals
+Examples	IAM user policy, role policy	S3 bucket policy, SQS queue policy
+
+25. Real-time production scenario: Cross-account S3 access
+This is a frequently asked DevOps interview question.
+Scenario:
+You have two AWS accounts.
+- Account A: Production account.
+- Account B: Development account.
+Your development application needs to download files from an S3 bucket in the production account.
+
+26. How do you configure access?
+Step 1: Account A – S3 bucket policy
+Account A owns the bucket.
+Configure a bucket policy allowing the relevant IAM role in Account B to read objects.
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Principal": {
+        "AWS": "arn:aws:iam::222222222222:role/DevAppRole"
+      },
+      "Action": "s3:GetObject",
+      "Resource": "arn:aws:s3:::prod-backup/*"
+    }
+  ]
+}
+Step 2: Account B – Identity-based policy
+Attach the following policy to DevAppRole.
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": "s3:GetObject",
+      "Resource": "arn:aws:s3:::prod-backup/*"
+    }
+  ]
+}
+Step 3: Access the S3 bucket
+The application assumes or runs under DevAppRole and requests the S3 objects.
+AWS evaluates the relevant permissions and grants access if no applicable explicit Deny or other restriction blocks it.
+docs.aws.amazon.com
+Production note: If the bucket uses SSE-KMS encryption, the role may also require appropriate KMS permissions and the KMS key policy must permit the access.
+
+27. Important concept: How AWS evaluates IAM permissions
+This is one of the most important concepts for IAM troubleshooting.
+AWS evaluates applicable policies and permission controls to determine whether a request is allowed.
+Remember these rules:
+1. By default, access is implicitly denied.
+2. An applicable Allow grants permission.
+3. An applicable explicit Deny overrides Allow.
+4. Applicable permission boundaries, SCPs, session policies and resource policies can affect the final decision.
+Example 1: Allow only
+Identity policy:
+{
+  "Effect": "Allow",
+  "Action": "s3:GetObject",
+  "Resource": "*"
+}
+Result: Access is allowed if no other applicable restriction blocks it.
+Example 2: Allow and explicit Deny
+Policy A:
+{
+  "Effect": "Allow",
+  "Action": "s3:*",
+  "Resource": "*"
+}
+Policy B:
+{
+  "Effect": "Deny",
+  "Action": "s3:DeleteObject",
+  "Resource": "*"
+}
+Result:
+Action	Result
+Download	Allowed
+Upload	Allowed
+Delete	Denied
+List	Allowed, assuming required permissions
+Example 3: No Allow policy
+If an IAM identity has no applicable Allow permission for an operation, AWS denies the request.
+This is called Implicit Deny.
+
+28. Important production troubleshooting scenarios
+Scenario 1: IAM role has S3 access, but the application receives AccessDenied.
+Possible reasons:
+- Missing S3 bucket policy permission.
+- Explicit Deny in another applicable policy.
+- Incorrect bucket or object ARN.
+- Missing KMS permissions.
+- VPC endpoint policy restrictions.
+- SCP restrictions.
+Troubleshooting:
+aws sts get-caller-identity
+aws s3 ls s3://production-backup/
+aws s3 cp s3://production-backup/test.txt .
+First identify which IAM identity the application is actually using. Then inspect the relevant permissions.
+Scenario 2: External AWS account cannot access your S3 bucket.
+Check:
+1. Bucket policy Principal.
+2. External IAM identity policy.
+3. Resource ARN.
+4. Explicit Deny statements.
+5. SCP and permissions boundary.
+6. KMS key policy if encryption is enabled.
+Scenario 3: Lambda cannot invoke another Lambda function.
+The target Lambda function can use a resource-based policy to authorize the source Lambda or another principal to invoke it.
+The caller also needs applicable lambda:InvokeFunction authorization where required.
+
+29. What is an IAM Permission Boundary?
+An IAM Permission Boundary is a policy that defines the maximum permissions an IAM user or IAM role can have.
+It does not directly grant permissions.
+Instead, it restricts the maximum permissions that identity-based policies can grant.
+Understand with a real-time example
+Imagine you are working as a DevOps Engineer in a company.
+Your company has:
+- 10 developers.
+- 5 DevOps engineers.
+- 2 administrators.
+Developers are allowed to create IAM roles for their applications.
+However, your security team does not want developers creating roles with administrator permissions.
+How do you restrict them?
+Use an IAM Permission Boundary.
+For example:
+- Developer creates an IAM role.
+- Developer attaches AdministratorAccess to that role.
+- Security team has already configured a Permission Boundary.
+- Boundary allows only S3 and EC2 permissions.
+Even though the developer attached AdministratorAccess, the role cannot exceed the permissions allowed by its boundary.
+docs.aws.amazon.com
+
+30. How does a Permission Boundary work?
+Let's understand with a simple example.
+Suppose an IAM user has two policies.
+Policy 1: Identity-based policy
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": [
+        "s3:*",
+        "ec2:*",
+        "rds:*"
+      ],
+      "Resource": "*"
+    }
+  ]
+}
+This policy allows S3, EC2, and RDS operations.
+
+Policy 2: Permission Boundary
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": [
+        "s3:*",
+        "ec2:Describe*"
+      ],
+      "Resource": "*"
+    }
+  ]
+}
+The boundary allows only S3 and EC2 Describe operations.
+Final permission evaluation
+Action	Identity policy	Boundary	Final result
+S3 GetObject	Allow	Allow	Allowed
+S3 PutObject	Allow	Allow	Allowed
+EC2 DescribeInstances	Allow	Allow	Allowed
+EC2 StartInstances	Allow	Not allowed	Denied
+RDS DescribeDBInstances	Allow	Not allowed	Denied
+Remember:
+Final permissions are constrained by the intersection of identity-based permissions and the permission boundary.
+An applicable explicit Deny still overrides Allow.
+
+31. Permission Boundary vs IAM Policy
+This is a common interview question.
+Feature	IAM Policy	Permission Boundary
+Purpose	Grants permissions	Limits maximum permissions
+Grants access	Yes, if Allow	No
+Restricts permissions	Can explicitly Deny	Limits permissions
+Attached to	User, Group or Role for identity policies	IAM User or Role
+Main use	Access management	Permission control
+Important distinction: A permission boundary is not an additional Allow policy. An identity needs an applicable permission grant as well as the boundary permitting the action.
+
+32. Real-time production scenario
+Scenario: Developers can create IAM roles but must not create administrator-level roles.
+Your security team wants developers to create roles for:
+- S3 access.
+- EC2 access.
+- CloudWatch access.
+But they should not create roles with:
+- IAM administration.
+- Organization administration.
+- Full AWS administrator access.
+Solution
+Step 1: Create a customer-managed Permission Boundary policy.
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "AllowApprovedServices",
+      "Effect": "Allow",
+      "Action": [
+        "s3:*",
+        "ec2:*",
+        "cloudwatch:*"
+      ],
+      "Resource": "*"
+    }
+  ]
+}
+Step 2: Attach this policy as a Permission Boundary to the developer-created IAM role.
+
+Step 3: Allow developers to attach the boundary when creating roles.
+
+Step 4: Restrict developers from removing or changing the boundary.
+
+Step 5: Use IAM policy conditions to enforce the approved boundary on role creation and modification.
+
+Now developers can create roles, but their effective identity-based permissions cannot exceed the boundary.
+aws.amazon.com
+Production security note: A boundary alone is not enough to enforce the entire security design. You must also restrict who can create roles, attach policies, change boundaries, and pass roles to AWS services.
+
+33. Permission Boundary vs Service Control Policy (SCP)
+Both restrict permissions, but they work at different levels.
+Permission Boundary
+Controls the maximum permissions of an individual IAM user or role.
+Service Control Policy
+Controls the maximum available permissions for accounts and organizational units within AWS Organizations.
+cyscale.com
+Feature	Permission Boundary	SCP
+Scope	IAM User or Role	AWS Account or OU
+Managed through	IAM	AWS Organizations
+Grants permission	No	No
+Restricts maximum permissions	Yes	Yes
+Main purpose	Control individual identities	Organization-wide governance
+Real-time example
+Your company has three AWS accounts:
+- Development
+- Testing
+- Production
+The security team does not want anyone in these accounts to disable CloudTrail.
+You can use an SCP to restrict CloudTrail management actions across the relevant accounts.
+Within each account, Permission Boundaries can further restrict the permissions of developer-created IAM roles.
+Note: SCPs do not restrict management of the AWS Organizations management account in the same way they restrict member accounts.
+
+34. What is an SCP?
+SCP stands for Service Control Policy.
+It is a policy in AWS Organizations that defines the maximum permissions available to IAM users and roles within member accounts.
+SCPs do not grant permissions. They restrict what permissions can be used within an account.
+Real-time example
+Imagine your company has four AWS accounts:
+- Development
+- Testing
+- Staging
+- Production
+Your security team wants to enforce these restrictions across all accounts:
+1. Nobody should delete CloudTrail.
+2. Nobody should disable security monitoring.
+3. Developers should not create resources in unapproved regions.
+4. Nobody should disable mandatory security controls.
+Instead of configuring these restrictions separately in every account, use SCPs through AWS Organizations.
+medium.com
+
+36. How does SCP work?
+AWS Organizations provides a hierarchical structure:
+- Management account
+- Organizational Units (OUs)
+- Member accounts
+SCPs can be attached to the organization root, OUs, and individual member accounts.
+Example:
+AWS Organization
+      |
+      |-- Root SCP
+      |
+      |-- Development OU
+      |      |
+      |      |-- Development Account
+      |      |-- Testing Account
+      |
+      |-- Production OU
+             |
+             |-- Production Account
+             |-- DR Account
+
+If you attach an SCP to the Development OU, its restrictions apply to accounts within that OU.
+An SCP attached to a parent also affects its child OUs and accounts.
+Important: Effective SCP permissions are constrained by policies attached throughout the account's organizational hierarchy.
+
+37. Types of SCP strategies
+There are two common approaches.
+A. Allow-list strategy
+You explicitly allow only approved AWS services.
+Example:
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": [
+        "ec2:*",
+        "s3:*",
+        "rds:*",
+        "cloudwatch:*"
+      ],
+      "Resource": "*"
+    }
+  ]
+}
+
+
+Only these services are available through the SCP permission ceiling.
+If someone tries to access Lambda, the SCP does not allow it.
+B. Deny-list strategy
+You allow services generally but explicitly deny restricted operations.
+
+Example:
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Deny",
+      "Action": [
+        "cloudtrail:StopLogging",
+        "cloudtrail:DeleteTrail",
+        "cloudtrail:UpdateTrail"
+      ],
+      "Resource": "*"
+    }
+  ]
+}
+This prevents the specified CloudTrail operations within affected member accounts.
+Allow-list vs Deny-list
+Allow-list
+- Explicitly permits approved services.
+- Everything else is unavailable through the SCP.
+- More restrictive.
+    Deny-list
+- Allows permissions to be governed by IAM policies.
+- Explicitly blocks selected operations.
+- Easier to introduce into an existing environment.
+
+38. Real-time scenario: Restrict AWS regions
+Scenario:
+Your company operates in India and wants all developers to create AWS resources only in:
+- Mumbai: ap-south-1
+- Hyderabad: ap-south-2
+Developers should not create resources in other regions.
+You can create an SCP with the following policy:
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "DenyUnapprovedRegions",
+      "Effect": "Deny",
+      "NotAction": [
+        "iam:*",
+        "organizations:*",
+        "route53:*",
+        "cloudfront:*",
+        "support:*",
+        "sts:*"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringNotEquals": {
+          "aws:RequestedRegion": [
+            "ap-south-1",
+            "ap-south-2"
+          ]
+        }
+      }
+    }
+  ]
+}
+
+
+39. How does this work?
+1. A developer tries to launch an EC2 instance in Mumbai.
+2. AWS checks the requested region.
+3. Mumbai is an approved region.
+4. This SCP statement does not deny the request.
+5. IAM permissions are evaluated normally.
+Now imagine the developer tries to launch EC2 in Singapore (ap-southeast-1).
+1. AWS checks the requested region.
+2. Singapore is not approved.
+3. The SCP explicitly denies the operation.
+4. The request fails.
+Important production consideration: This is an illustrative region-restriction pattern, not a universal copy-paste policy. Global services, service-linked operations, and service-specific regional behavior need to be tested before enforcement.
+5. SCP vs IAM Permission Boundary
+This is a very important interview comparison.
+Feature	SCP	Permission Boundary
+Scope	AWS account / OU	IAM user / role
+Managed by	AWS Organizations	IAM
+Grants permissions	No	No
+Restricts permissions	Yes	Yes
+Main purpose	Organization-wide governance	Identity-level restrictions
+Applies to	Principals in affected member accounts	Specific IAM identities
+Real-time example
+Your organization has 20 developers across five AWS accounts.
+You want:
+- Nobody to disable CloudTrail across the organization.
+- Developers to have only approved S3 and EC2 permissions.
+Solution:
+- Use SCP to deny CloudTrail disabling.
+- Use IAM policies to grant required S3 and EC2 permissions.
+- Use Permission Boundaries to restrict maximum permissions of developer-created roles.
+These controls work together.
+
+40. Important SCP limitations
+Frequently asked in interviews.
+1. SCPs do not grant permissions.
+2. SCPs do not restrict the management account in the same way they restrict member accounts.
+3. SCPs do not restrict service-linked roles.
+4. SCPs do not directly affect resource-based policies as a separate permission grant mechanism; evaluate how the specific principal and authorization path are affected.
+5. SCPs are available through AWS Organizations.
+6. SCPs affect IAM users and roles in member accounts, including the account root user.
+7. SCPs can be attached to organization roots, OUs, and accounts.
+Important: An SCP does not replace IAM policies. A user still needs appropriate IAM permissions to perform actions.
+
+41. Real-time production troubleshooting
+Scenario 1: IAM Administrator cannot create an EC2 instance
+You attached AdministratorAccess to the IAM user.
+Still, the user receives:
+AccessDenied
+Possible reason:
+An SCP explicitly denies EC2 instance creation.
+Troubleshooting:
+1. Check the IAM identity policy.
+2. Check the SCP attached to the account.
+3. Check the SCP attached to parent OUs and organization root.
+4. Check permission boundaries and other applicable restrictions.
+5. Identify the explicit Deny statement.
+Remember: AdministratorAccess cannot override an applicable SCP Deny.
+
+Scenario 2: Developers cannot access resources in another region
+The IAM policy allows EC2 access, but deployment fails in another region.
+Possible reason:
+The organization has an SCP restricting AWS regions.
+Check the aws:RequestedRegion condition in the applicable SCP.
+
+Scenario 3: CloudTrail is unexpectedly disabled
+Investigate:
+1. Which identity performed the operation?
+2. Which AWS account was affected?
+3. Check CloudTrail event history.
+4. Review applicable SCPs.
+5. Check IAM permissions and security monitoring configuration.
+An SCP can help prevent authorized identities from disabling specified CloudTrail operations.
+
+42. What is an IAM Session Policy?
+A Session Policy is a policy passed when requesting temporary credentials through AWS Security Token Service (STS).
+It restricts the permissions available during that particular session.
+Important: A session policy does not grant additional permissions. It can only reduce the permissions available to the assumed role or federated session.
+Real-time example
+Imagine you have an IAM role:
+DevOps-Deployment-Role
+The role has permission to:
+- Read S3 objects.
+- Upload S3 objects.
+- Delete S3 objects.
+However, a particular deployment pipeline should only be allowed to upload files.
+Instead of creating another permanent IAM role, you can assume the existing role with a Session Policy that restricts the session to S3 uploads.
+ibkrm.github.io
+Result:
+Operation	Role permission	Session policy	Final
+Read S3	Allow	Not allowed	Denied
+Upload S3	Allow	Allow	Allowed
+Delete S3	Allow	Not allowed	Denied
+
+43. How does a Session Policy work?
+Let's understand the flow.
+1. An application requests temporary credentials using AWS STS.
+2. The application assumes an IAM role.
+3. It passes an optional Session Policy.
+4. STS evaluates the role's permissions and session policy.
+5. STS returns temporary security credentials.
+6. The application uses those credentials for AWS operations.
+The effective permissions are generally the intersection of the role's identity-based permissions and the session policy, subject to other applicable authorization controls.
+
+44. Practical example using AWS STS
+Suppose you have an IAM role with the following permissions:
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:PutObject",
+        "s3:DeleteObject"
+      ],
+      "Resource": "arn:aws:s3:::company-data/*"
+    }
+  ]
+}
+Now you want a particular session to have upload-only access.
+Create this Session Policy:
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": [
+        "s3:PutObject"
+      ],
+      "Resource": "arn:aws:s3:::company-data/*"
+    }
+  ]
+}
+Assume the role using AWS CLI:
+aws sts assume-role \
+  --role-arn arn:aws:iam::123456789012:role/DevOps-Deployment-Role \
+  --role-session-name deployment-session \
+  --policy file://session-policy.json
+STS returns:
+- AccessKeyId
+- SecretAccessKey
+- SessionToken
+- Expiration
+Use these temporary credentials for the session.
+Result: The session can upload objects but cannot download or delete them through this role session.
+
+46. Session Policy vs Permission Boundary vs IAM Policy
+This is an important interview comparison.
+Feature	IAM Policy	Permission Boundary	Session Policy
+Purpose	Grants permissions	Limits maximum permissions	Restricts temporary session
+Attached/passed to	IAM identity	IAM User or Role	STS session request
+Grants permissions	Yes	No	No
+Scope	Identity permissions	Identity maximum	Individual session
+Duration	Until changed or detached	Until changed or detached	Temporary session
+Real-time distinction
+Imagine a DevOps engineer has an IAM role with S3 and EC2 permissions.
+- IAM Policy: Grants S3 and EC2 access.
+- Permission Boundary: Limits the role to S3 and EC2 permissions.
+- Session Policy: Restricts one particular session to S3 read-only access.
+
+57. Session Policies in GitHub Actions
+Consider a production CI/CD pipeline.
+Your GitHub Actions workflow assumes an AWS IAM role using OIDC.
+The role has permissions to:
+- Push Docker images to ECR.
+- Deploy ECS services.
+- Read deployment configuration from S3.
+But a specific workflow only needs permission to push images to ECR.
+You can use a Session Policy during role assumption to restrict that session to the required ECR permissions.
+aws.amazon.com
+This provides an additional restriction without changing the base role permissions.
+In practice, you must ensure the workflow can pass the session policy when requesting credentials and that the role allows the required assumption.
+
+58. Important Session Policy types
+AWS STS supports two main forms of session-policy restriction:
+A. Inline session policy
+A JSON policy passed directly in the STS request.
+Example:
+aws sts assume-role \
+  --role-arn arn:aws:iam::123456789012:role/MyRole \
+  --role-session-name test-session \
+  --policy '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":"s3:GetObject","Resource":"arn:aws:s3:::company-data/*"}]}'
+
+59. Managed session policy
+You can pass the ARN of an existing IAM managed policy when assuming a role.
+Example:
+aws sts assume-role \
+  --role-arn arn:aws:iam::123456789012:role/MyRole \
+  --role-session-name test-session \
+  --policy-arns arn=arn:aws:iam::123456789012:policy/S3ReadOnlySessionPolicy
+The managed policy acts as an additional restriction on the session.
+
+60. Important limitations
+- Session policies cannot grant permissions beyond the role's permissions.
+- Session policies apply to temporary sessions.
+- They can be passed with supported STS operations such as AssumeRole.
+- Inline session policies have a plaintext size limit of 2,048 characters for AssumeRole.
+- Managed policy ARNs can also be passed, subject to STS limits.
+- Session policies are not a replacement for trust policies.
+Important distinction: A trust policy determines who can assume a role. A session policy restricts what the assumed role session can do.
+
+61. Production troubleshooting scenarios
+Scenario 1: Role allows S3 upload, but application receives AccessDenied.
+Check:
+1. Does the role allow s3:PutObject?
+2. Is a session policy restricting S3 access?
+3. Is the S3 bucket policy denying the operation?
+4. Is the object ARN correct?
+5. Are KMS permissions required?
+
+Scenario 2: GitHub Actions assumes a role successfully but cannot deploy to ECS.
+Possible reasons:
+- The role allows ECR access but not ECS deployment actions.
+- A session policy restricts ECS operations.
+- The task or execution role permissions are missing.
+- An SCP or explicit Deny blocks the operation.
+
+Scenario 3: Temporary credentials have fewer permissions than expected.
+Check the following:
+- IAM role identity policies.
+- Session policy passed during AssumeRole.
+- Permission boundary.
+- SCP.
+- Resource-based policy.
+- Explicit Deny statements.
+
+62. What is a Condition in IAM?
+A Condition is an optional element in an IAM policy that specifies requirements that must be satisfied for the policy statement to apply.
+Real-time example
+Imagine your company has an S3 bucket containing production backups.
+You want employees to access the bucket only from your company's office network.
+You can use an IP address condition.
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": "s3:GetObject",
+      "Resource": "arn:aws:s3:::production-backup/*",
+      "Condition": {
+        "IpAddress": {
+          "aws:SourceIp": "203.0.113.10/32"
+        }
+      }
+    }
+  ]
+}
+
+What happens?
+Request source	Result
+203.0.113.10	Allowed by this statement
+203.0.113.20	Not allowed by this statement
+Other IP	Not allowed by this statement
+The request must also satisfy all other applicable authorization requirements.
+
+63. Important IAM Condition Operators
+You should understand these operators for interviews.
+Operator	Purpose
+StringEquals	Exact string match
+StringNotEquals	String does not match
+StringLike	Wildcard string matching
+StringNotLike	String does not match wildcard pattern
+ArnEquals	Exact ARN match
+ArnLike	ARN wildcard matching
+NumericEquals	Exact numeric match
+NumericGreaterThan	Greater than a number
+NumericLessThan	Less than a number
+DateGreaterThan	After a specified date
+DateLessThan	Before a specified date
+IpAddress	Matches an IP address or CIDR range
+NotIpAddress	Does not match an IP range
+Bool	Boolean condition
+Null	Checks whether a condition key is present
+Let's understand the most important ones.
+
+64. StringEquals
+Used when you want an exact string match.
+
+Real-time scenario: Allow access to an S3 bucket only when the request comes through a particular VPC endpoint.
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": "s3:GetObject",
+      "Resource": "arn:aws:s3:::company-backup/*",
+      "Condition": {
+        "StringEquals": {
+          "aws:SourceVpce": "vpce-123456789"
+        }
+      }
+    }
+  ]
+}
+
+
+Only requests matching that VPC endpoint condition satisfy this statement.
+
+65. StringLike
+Used for matching strings with wildcard patterns.
+
+Real-time scenario: Allow access only to resources with a specific naming pattern.
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": "s3:GetObject",
+      "Resource": "arn:aws:s3:::company-backup/*",
+      "Condition": {
+        "StringLike": {
+          "aws:PrincipalArn": "arn:aws:iam::123456789012:role/DevOps-*"
+        }
+      }
+    }
+  ]
+}
+This condition matches principal ARNs following the specified pattern, subject to the request context and applicable policy rules.
+
+66. IpAddress
+Restricts access based on the source IP address.
+Real-time scenario: Only allow AWS console/API operations from your company's office network.
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Deny",
+      "Action": "s3:*",
+      "Resource": [
+        "arn:aws:s3:::company-backup",
+        "arn:aws:s3:::company-backup/*"
+      ],
+      "Condition": {
+        "NotIpAddress": {
+          "aws:SourceIp": "203.0.113.0/24"
+        }
+      }
+    }
+  ]
+}
+Here, requests outside the specified network are explicitly denied by this statement.
+Important: aws:SourceIp represents the source IP AWS observes, which may be affected by proxies and network architecture. VPC endpoint requests often require different condition keys.
+
+67. Bool – MFA Authentication
+This is particularly important for AWS security.
+Scenario: Your security team wants to prevent IAM users from deleting production S3 objects unless they have authenticated using MFA.
+Example:
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Deny",
+      "Action": "s3:DeleteObject",
+      "Resource": "arn:aws:s3:::production-backup/*",
+      "Condition": {
+        "BoolIfExists": {
+          "aws:MultiFactorAuthPresent": "false"
+        }
+      }
+    }
+  ]
+}
+This denies the operation when the MFA context is absent or false.
+Interview point: BoolIfExists is useful when designing deny conditions that should also cover requests where the condition key is missing. For federated and role sessions, MFA enforcement may need to be implemented in the role trust policy or identity provider configuration rather than relying exclusively on aws:MultiFactorAuthPresent.
+
+68. DateGreaterThan and DateLessThan
+These operators control permissions based on dates and times.
+Real-time scenario: A temporary deployment role should only be used during an approved maintenance window.
+Example:
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": "ec2:StartInstances",
+      "Resource": "*",
+      "Condition": {
+        "DateGreaterThan": {
+          "aws:CurrentTime": "2026-12-26T18:00:00Z"
+        },
+        "DateLessThan": {
+          "aws:CurrentTime": "2026-12-26T22:00:00Z"
+        }
+      }
+    }
+  ]
+}
+The statement applies only during the specified UTC time window.
+
+69. NumericGreaterThan and NumericLessThan
+These operators compare numeric values.
+Example: Restrict an operation to requests where a numeric condition value is greater than a specified threshold.
+{
+  "Condition": {
+    "NumericGreaterThan": {
+      "some:numericKey": "100"
+    }
+  }
+}
+This is a generic operator illustration; some:numericKey is not a real AWS condition key.
+In practice, use documented service-specific numeric condition keys.
+
+70. ArnEquals and ArnLike
+These operators compare Amazon Resource Names.
+Real-time scenario: Only allow a particular IAM role to perform an operation.
+{
+  "Effect": "Allow",
+  "Action": "s3:GetObject",
+  "Resource": "arn:aws:s3:::production-backup/*",
+  "Condition": {
+    "ArnEquals": {
+      "aws:PrincipalArn": "arn:aws:iam::123456789012:role/Production-Deployment-Role"
+    }
+  }
+}
+ArnEquals requires an exact ARN match.
+ArnLike supports wildcard patterns.
+
+71. What are IAM Policy Variables?
+IAM Policy Variables allow you to dynamically substitute values into an IAM policy when AWS evaluates a request.
+Instead of hardcoding usernames, account information, or other supported request-context values, you can use policy variables.
+Real-time example
+Your company has 20 developers.
+Each developer needs access to their own S3 folder.
+For example:
+- Developer 1 → s3://company-data/developer1/
+- Developer 2 → s3://company-data/developer2/
+- Developer 3 → s3://company-data/developer3/
+Instead of creating 20 different IAM policies, create one policy using ${aws:username}.
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:PutObject"
+      ],
+      "Resource": "arn:aws:s3:::company-data/${aws:username}/*"
+    }
+  ]
+}
+How it works:
+If the IAM username is developer1, AWS evaluates the resource as:
+arn:aws:s3:::company-data/developer1/*
+If the username is developer2, AWS evaluates it as:
+arn:aws:s3:::company-data/developer2/*
+The same policy works for different users.
+hello-world.kr
+
+72. Important IAM Policy Variables
+Variable	Purpose
+${aws:username}	Current IAM user's username, when available
+${aws:userid}	Unique identifier of the requesting principal
+${aws:PrincipalArn}	ARN of the requesting principal
+${aws:PrincipalAccount}	AWS account ID of the principal
+${aws:CurrentTime}	Current request time
+${aws:SourceIp}	Source IP address
+${aws:RequestedRegion}	Requested AWS region
+Important: These are request-context keys, not all interchangeable policy variables. Some are primarily used in Condition elements. Use only keys supported by the relevant request and service.
+
+73. What is the difference between Policy Variables and Conditions?
+This is a common interview question.
+Policy Variables: Dynamically substitute values into policy elements.
+Conditions: Evaluate whether a request satisfies specified criteria.
+Example:
+Policy variable:
+"Resource": "arn:aws:s3:::company-data/${aws:username}/*"
+Condition:
+"Condition": {
+  "StringEquals": {
+    "aws:RequestedRegion": "ap-south-1"
+  }
+}
+The first dynamically identifies a user's folder. The second checks the requested region.
+
+74. What are IAM Wildcards?
+IAM supports two wildcard characters:
+Wildcard	Meaning
+*	Matches zero or more characters
+?	Matches exactly one character
+A. Asterisk (*)
+Example:
+{
+  "Effect": "Allow",
+  "Action": "s3:*",
+  "Resource": "*"
+}
+This allows all S3 actions on all resources supported by the specified actions.
+
+Another example:
+{
+  "Effect": "Allow",
+  "Action": "ec2:Describe*",
+  "Resource": "*"
+}
+
+Matches EC2 actions beginning with Describe.
+
+Examples include:
+- DescribeInstances
+- DescribeVolumes
+- DescribeSecurityGroups
+
+75. Question mark (?)
+Matches exactly one character.
+Example:
+{
+  "Effect": "Allow",
+  "Action": "s3:GetObject",
+  "Resource": "arn:aws:s3:::company-data/file?.txt"
+}
+
+This can match:
+- file1.txt
+- file2.txt
+- fileA.txt
+It does not match file10.txt because ? matches only one character.
+
+76. Real-time DevOps example: IAM policy for developers
+Scenario:
+You have multiple developers working on separate application environments.
+Your S3 structure:
+company-data/
+    developer1/
+    developer2/
+    developer3/
+    developer4/
+Each developer should:
+- Read their own folder.
+- Upload files to their own folder.
+- Not access another developer's folder.
+Policy:
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "AllowOwnFolderAccess",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:PutObject"
+      ],
+      "Resource": "arn:aws:s3:::company-data/${aws:username}/*"
+    }
+  ]
+}
+For bucket listing, add a separate statement:
+{
+  "Sid": "AllowListingOwnFolder",
+  "Effect": "Allow",
+  "Action": "s3:ListBucket",
+  "Resource": "arn:aws:s3:::company-data",
+  "Condition": {
+    "StringLike": {
+      "s3:prefix": [
+        "${aws:username}",
+        "${aws:username}/*"
+      ]
+    }
+  }
+}
+Now each IAM user can list only their own folder prefix through this permission.
+Important: This example assumes IAM users whose usernames match the folder names. ${aws:username} is not generally available for assumed-role sessions. For role-based workloads, consider using role tags, session tags, or another suitable identity attribute.
+
+77. Policy variables with IAM roles
+In modern DevOps environments, applications commonly use IAM roles rather than IAM users.
+You can use supported principal tags in policies.
+Example:
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:PutObject"
+      ],
+      "Resource": "arn:aws:s3:::company-data/${aws:PrincipalTag/Team}/*"
+    }
+  ]
+}
+Suppose the IAM role has a principal tag:
+Team = DevOps
+The evaluated resource becomes:
+arn:aws:s3:::company-data/DevOps/*
+This is useful when multiple teams share the same IAM role design but need separate access based on tags.
+The principal tag must be available in the request context and appropriately controlled.
+
+78. Policy Variables vs Wildcards
+Feature	Policy Variables	Wildcards
+Purpose	Dynamic value substitution	Pattern matching
+Syntax	${variable}	* and ?
+Example	${aws:username}	s3:*
+Main usage	User-specific permissions	Flexible action/resource matching
+8. Common production mistakes
+1. Using ${aws:username} with assumed-role sessions where the key is unavailable.
+2. Giving unrestricted Action: "*" permissions.
+3. Using Resource: "*" unnecessarily.
+4. Forgetting to restrict s3:ListBucket using the appropriate prefix condition.
+5. Using uncontrolled principal tags that users can modify.
+6. Assuming every AWS service supports resource-level permissions.
+
+79. What is AWS STS?
+STS stands for AWS Security Token Service.
+AWS STS provides temporary security credentials to users, applications, and AWS services.
+These credentials consist of:
+1. Access Key ID
+2. Secret Access Key
+3. Session Token
+4. Expiration time
+Unlike permanent IAM user access keys, temporary credentials expire automatically.
+
+80. Real-time example
+Imagine you have an EC2 instance running an application.
+The application needs access to S3 to download configuration files.
+Instead of storing permanent AWS access keys inside the EC2 instance:
+1. Create an IAM role.
+2. Attach an S3 permission policy.
+3. Attach the role to EC2.
+4. EC2 obtains temporary credentials.
+5. The application uses those credentials to access S3.
+medium.com
+This is more secure because you don't need to manually store permanent credentials.
+
+81. What is AssumeRole?
+AssumeRole is an AWS STS API operation that allows an authorized principal to obtain temporary credentials for an IAM role.
+The principal could be:
+- An IAM user.
+- Another IAM role.
+- An AWS service.
+- A federated identity.
+Real-time example: Cross-account access
+Your company has two AWS accounts.
+Account	Purpose
+Account A	Development
+Account B	Production
+You are working in the development account but need temporary access to production S3 resources.
+Instead of creating permanent IAM users in both accounts, configure a cross-account IAM role.
+medium.com
+Flow:
+1. User authenticates in Account A.
+2. User requests permission to assume a role in Account B.
+3. Account B checks the role's trust policy.
+4. AWS STS validates the request.
+5. STS issues temporary credentials.
+6. User accesses permitted resources in Account B.
+
+82. What is a Trust Policy?
+A Trust Policy defines who is allowed to assume an IAM role.
+Every IAM role has a trust policy.
+Example:
+Suppose your EC2 instance needs to assume an IAM role.
+The trust policy would look like this:
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Principal": {
+        "Service": "ec2.amazonaws.com"
+      },
+      "Action": "sts:AssumeRole"
+    }
+  ]
+}
+Explanation:
+Element	Meaning
+Effect	Allows access
+Principal	EC2 service
+Action	AssumeRole
+This allows the EC2 service to assume the role.
+Important: A trust policy does not define what the role can do. That is defined by its permissions policies.
+
+83. Trust Policy vs Permission Policy
+Trust Policy	Permission Policy
+Defines who can assume the role	Defines what the role can do
+Uses Principal	Uses Action and Resource
+Uses sts:AssumeRole	Uses service API actions
+Configured on role	Attached to role
+Example:
+- Trust policy: Allows EC2 to assume the role.
+- Permission policy: Allows the role to download files from S3.
+Both are required for the EC2-to-S3 access scenario.
+
+84. Important AWS STS API operations
+You should know these operations for interviews.
+API operation	Purpose
+AssumeRole	Assume an IAM role
+AssumeRoleWithWebIdentity	Assume a role using a web identity token
+AssumeRoleWithSAML	Assume a role using SAML federation
+GetSessionToken	Obtain temporary credentials for an IAM user
+GetCallerIdentity	Identify the current AWS caller
+GetFederationToken	Obtain temporary federated credentials
+Important distinction
+AssumeRoleWithWebIdentity is particularly important for GitHub Actions OIDC and Kubernetes workload identity integrations.
+
+85. Practical hands-on: AssumeRole using AWS CLI
+Suppose you have an IAM role:
+arn:aws:iam::123456789012:role/DevOps-Role
+Run:
+aws sts assume-role \
+  --role-arn arn:aws:iam::123456789012:role/DevOps-Role \
+  --role-session-name devops-session
+AWS STS returns temporary credentials.
+
+Example output structure:
+{
+  "Credentials": {
+    "AccessKeyId": "ASIAEXAMPLE",
+    "SecretAccessKey": "example-secret",
+    "SessionToken": "example-token",
+    "Expiration": "2026-12-26T23:00:00Z"
+  }
+}
+These are example placeholder values, not real credentials.
+You can identify the currently active AWS identity using:
+aws sts get-caller-identity
+Example output:
+{
+  "UserId": "AROAEXAMPLE:devops-session",
+  "Account": "123456789012",
+  "Arn": "arn:aws:sts::123456789012:assumed-role/DevOps-Role/devops-session"
+}
+Notice that the ARN contains:
+assumed-role/DevOps-Role/devops-session
+This indicates that you are operating through an assumed role session.
+
+86. What is Role Chaining?
+Role Chaining means assuming one IAM role from another IAM role.
+Real-time example
+Your company has three AWS accounts:
+- Development
+- Testing
+- Production
+Your DevOps engineer initially assumes the development role.
+From that role, the engineer assumes the production deployment role.
+mechanicalrock.io
+Flow:
+DevOps Engineer
+       |
+       v
+Development Role
+       |
+       | AssumeRole
+       v
+Production Role
+       |
+       v
+Production Resources
+Important points:
+- The first role must have permission to call sts:AssumeRole on the second role.
+- The second role's trust policy must trust the first role.
+- Role chaining limits the resulting role session to a maximum of one hour, even if a longer duration is configured.
+Interview question: What is the maximum session duration for role chaining?
+Answer: One hour.
+
+87. What is the difference between IAM Role and STS?
+IAM Role	AWS STS
+Defines an identity and its permissions	Issues temporary credentials
+Has a trust policy	Validates role assumption requests
+Has permission policies	Returns temporary credentials
+Used by users and services	Used to obtain temporary sessions
+Think of it this way:
+- IAM Role defines what access is available.
+- STS provides temporary credentials to use that access.
+
+88. Real-time DevOps scenarios
+Scenario 1: EC2 needs S3 access
+Question: How do you allow EC2 to access S3 securely?
+Answer:
+1. Create an IAM role.
+2. Configure EC2 as the trusted service.
+3. Attach an S3 permission policy.
+4. Create or use an instance profile.
+5. Associate it with EC2.
+6. Application obtains temporary credentials automatically.
+Avoid hardcoding access keys.
+
+Scenario 2: GitHub Actions needs AWS deployment access
+Question: How do you allow GitHub Actions to deploy to AWS without permanent access keys?
+Answer:
+1. Create an IAM OIDC identity provider for GitHub.
+2. Create an IAM deployment role.
+3. Configure the role trust policy to validate the GitHub OIDC token.
+4. Restrict the trusted repository and branch or environment.
+5. Configure GitHub Actions to request an OIDC token.
+6. Assume the IAM role and receive temporary credentials.
+7. Deploy using the permitted AWS actions.
+dev.to
+
+
+Scenario 3: Cross-account access
+Question: How do you allow one AWS account to access another AWS account?
+Answer:
+1. Create a role in the target account.
+2. Add the source account or specific source role to the trust policy.
+3. Allow sts:AssumeRole in the source identity policy.
+4. Attach required permissions to the target role.
+5. Assume the target role using STS.
+6. Use the returned temporary credentials.
+
+Scenario 4: Temporary credentials expired
+Question: Your application suddenly receives an expired token error. What do you do?
+Answer:
+1. Check the credential expiration time.
+2. Verify whether the application uses temporary credentials.
+3. Check whether the SDK credential provider refreshes credentials automatically.
+4. Check the instance profile or role-assumption configuration.
+5. Renew credentials through the appropriate credential provider.
+For applications running on EC2, use the SDK's default credential provider chain rather than manually copying temporary credentials.
+
+89. What is Cross-Account Access?
+Suppose your company has two AWS accounts:
+Account	Purpose	Account ID
+Account A	Development	111111111111
+Account B	Production	222222222222
+Your DevOps engineer works in Account A but needs to access an S3 bucket in Account B.
+Instead of creating a separate IAM user in Account B, you can configure an IAM role in Account B and allow the DevOps identity in Account A to assume it.
+clutch.security
+How it works
+1. User authenticates into Account A.
+2. User requests access to a role in Account B.
+3. Account A checks whether the user has sts:AssumeRole permission.
+4. Account B checks the role's trust policy.
+5. AWS STS validates the request.
+6. STS returns temporary credentials.
+7. User accesses permitted resources in Account B.
+Important: Both the source-side permission and target-side trust configuration must allow role assumption.
+
+90. Cross-Account Access Architecture
+Let's understand the complete architecture.
+Account A
+Development Account
+IAM User / DevOps Role
+Source identity
+sts:AssumeRole
+AWS STS
+Validates request and issues temporary credentials
+
+Account B
+Production Account
+Production IAM Role
+Trust policy + permission policy
+Production S3 Bucket
+Permitted resource access
+
+91. Step-by-step implementation
+Let's implement this scenario.
+Requirement: A DevOps engineer in Account A needs read-only access to an S3 bucket in Account B.
+Step 1: Create an IAM role in Account B
+Navigate to:
+AWS Console → IAM → Roles → Create Role.
+Choose the appropriate trusted AWS account or principal.
+Create the role:
+Production-S3-ReadOnly-Role
+Step 2: Configure the Trust Policy in Account B
+This policy allows a specific IAM user from Account A to assume the role.
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "TrustDevelopmentAccount",
+      "Effect": "Allow",
+      "Principal": {
+        "AWS": "arn:aws:iam::111111111111:user/devops-user"
+      },
+      "Action": "sts:AssumeRole"
+    }
+  ]
+}
+Explanation:
+- Account A: 111111111111
+- IAM user: devops-user
+- Account B trusts this specific IAM user.
+- The user can assume the role if source-side permissions also allow it.
+Why do we configure a Trust Policy?
+Because Account B must explicitly identify who is allowed to assume its role.
+Step 3: Attach a permission policy to the role in Account B
+The role needs permission to read S3 objects.
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "AllowS3Read",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:ListBucket"
+      ],
+      "Resource": [
+        "arn:aws:s3:::production-backup",
+        "arn:aws:s3:::production-backup/*"
+      ]
+    }
+  ]
+}
+Now the assumed role can list and download objects from the specified bucket.
+Step 4: Configure the source-side permission in Account A
+Navigate to Account A.
+
+Attach this policy to devops-user.
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": "sts:AssumeRole",
+      "Resource": "arn:aws:iam::222222222222:role/Production-S3-ReadOnly-Role"
+    }
+  ]
+}
+
+
+This allows the user to request the production role.
+Step 5: Assume the production role
+From Account A, execute:
+aws sts assume-role \
+  --role-arn arn:aws:iam::222222222222:role/Production-S3-ReadOnly-Role \
+  --role-session-name devops-production-session
+AWS STS returns temporary credentials.
+Step 6: Configure temporary credentials
+You can use the returned credentials through environment variables:
+export AWS_ACCESS_KEY_ID="TEMP_ACCESS_KEY"
+export AWS_SECRET_ACCESS_KEY="TEMP_SECRET_KEY"
+export AWS_SESSION_TOKEN="TEMP_SESSION_TOKEN"
+
+Verify the active identity:
+aws sts get-caller-identity
+
+Expected ARN format:
+arn:aws:sts::222222222222:assumed-role/Production-S3-ReadOnly-Role/devops-production-session
+Now test S3 access:
+aws s3 ls s3://production-backup/
+Download a file:
+aws s3 cp s3://production-backup/backup.zip .
+The user can download objects but cannot upload or delete them using this role.
+Production practice: Prefer named AWS CLI profiles or SDK credential providers over manually exporting credentials. Never commit temporary credentials to Git.
+
+92. Cross-Account Access using S3 Bucket Policy
+There is another approach.
+Instead of assuming a role in the target account, Account B can configure an S3 bucket policy that directly authorizes an identity in Account A.
+Example:
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "AllowDevAccountRead",
+      "Effect": "Allow",
+      "Principal": {
+        "AWS": "arn:aws:iam::111111111111:user/devops-user"
+      },
+      "Action": [
+        "s3:GetObject"
+      ],
+      "Resource": "arn:aws:s3:::production-backup/*"
+    }
+  ]
+}
+
+93. The IAM user in Account A also needs an identity-based permission allowing s3:GetObject on that bucket.
+Which approach is better?
+Feature	Cross-account IAM Role	Direct Bucket Policy
+Temporary credentials	Yes	Not necessarily
+Centralized target-account permissions	Yes	Resource policy
+Can access multiple AWS services	Yes	No, specific to S3
+Best for	General cross-account access	Direct resource access
+Role assumption	Required	Not required
+Interview recommendation: Cross-account IAM roles are generally preferred for broader access to multiple AWS services and centralized permission management.
+
+94. Real-time DevOps production scenarios
+Scenario 1: GitHub Actions in Account A needs to deploy to Account B
+Your GitHub Actions pipeline operates using an OIDC role in Account A.
+It needs to deploy an ECS service in Account B.
+Architecture:
+aws.amazon.com
+Implementation:
+1. GitHub Actions authenticates to Account A through OIDC.
+2. Account A provides temporary credentials for its CI/CD role.
+3. The CI/CD role has permission to assume the deployment role in Account B.
+4. Account B's deployment role trusts the Account A CI/CD role.
+5. STS provides temporary credentials for Account B.
+6. GitHub Actions deploys to ECS using those credentials.
+This avoids permanent access keys in GitHub Secrets.
+
+Scenario 2: Production account access denied
+Your DevOps engineer can assume the production role, but S3 access fails.
+Possible causes:
+- Target role does not have S3 permissions.
+- S3 bucket policy contains an explicit Deny.
+- SCP restricts S3 access.
+- Permission boundary restricts the role.
+- KMS key policy does not allow decryption.
+- Wrong bucket ARN or object ARN.
+Troubleshooting commands:
+aws sts get-caller-identity
+aws s3 ls s3://production-backup/
+aws sts get-caller-identity --profile production
+Check the actual identity before modifying policies.
+Scenario 3: AssumeRole fails with AccessDenied
+Check these items:
+1. Source identity has sts:AssumeRole.
+2. Target role trust policy includes the source principal.
+3. External ID condition is satisfied if required.
+4. No applicable explicit Deny exists.
+5. SCP and permission boundary permit the operation.
+6. The correct account ID and role ARN are used.
+
+95. External ID – important for interviews
+External ID is an additional identifier used in certain cross-account role-assumption scenarios, especially when third-party services access customer AWS accounts.
+Real-time example:
+A company hires a third-party monitoring provider.
+The provider monitors resources across 50 AWS customer accounts.
+The monitoring provider assumes a role in each customer account.
+Without appropriate protections, a confused deputy problem can arise.
+External ID helps ensure that the third party is assuming the intended customer role.
+Example trust policy:
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Principal": {
+        "AWS": "arn:aws:iam::333333333333:root"
+      },
+      "Action": "sts:AssumeRole",
+      "Condition": {
+        "StringEquals": {
+          "sts:ExternalId": "customer-unique-12345"
+        }
+      }
+    }
+  ]
+}
+The third-party provider must supply the matching external ID when assuming the role.
+Important: External ID is not a password or secret authentication credential. It is an additional trust-policy condition used to mitigate the confused deputy problem.
+
+96. What is an IAM Instance Profile?
+An Instance Profile is a container that holds an IAM role and allows that role to be associated with an EC2 instance.
+EC2 uses the associated IAM role to obtain temporary security credentials.
+Understand the relationship:
+- IAM Role defines permissions.
+- Instance Profile associates the role with EC2.
+- EC2 obtains temporary credentials through Instance Metadata Service (IMDS).
+cloudofthings.net
+Important interview point: An IAM role and an instance profile are not the same thing.
+
+97. Why do we need an Instance Profile?
+Consider a production application running on EC2.
+The application needs to:
+- Download configuration files from S3.
+- Send logs to CloudWatch.
+- Retrieve parameters from Systems Manager.
+- Access DynamoDB.
+One insecure approach is storing AWS access keys directly inside the EC2 instance.
+Example:
+aws configure
+This can store permanent credentials in the instance's AWS CLI configuration files.
+
+Problems:
+- Credentials can be exposed.
+- Manual rotation is required.
+- Developers might accidentally commit credentials.
+- Managing credentials across multiple instances becomes difficult.
+Better approach: Attach an IAM role through an instance profile.
+Now EC2 obtains temporary credentials automatically.
+
+98. How does the Instance Profile work?
+Let's understand the complete flow.
+IAM Role
+S3 and CloudWatch permissions
+Associated with
+Instance Profile
+Contains the IAM role
+Attached to
+EC2 Instance
+Application running on EC2
+Retrieves temporary credentials from
+IMDS – Instance Metadata Service
+Access permitted AWS services
+Step-by-step:
+1. Create an IAM role.
+2. Configure EC2 as the trusted service.
+3. Attach the required permissions.
+4. Associate the role with an instance profile.
+5. Attach the instance profile to EC2.
+6. EC2 retrieves temporary credentials from IMDS.
+7. The application uses those credentials to access AWS services.
+
+99. What is IMDS?
+IMDS stands for Instance Metadata Service.
+It allows an EC2 instance to retrieve information about itself.
+Examples:
+- Instance ID.
+- Instance type.
+- Private IP address.
+- Availability Zone.
+- IAM role credentials.
+IMDS is available through this IP address:
+169.254.169.254
+There are two versions:
+- IMDSv1
+- IMDSv2
+
+100. IMDSv1 vs IMDSv2
+This is a frequently asked AWS security interview question.
+IMDSv1
+IMDSv1 uses a simple HTTP GET request to retrieve metadata.
+Example:
+curl http://169.254.169.254/latest/meta-data/
+There is no session token requirement.
+Security concern:
+An application vulnerable to Server-Side Request Forgery (SSRF) could potentially access instance metadata if network and application controls allow it.
+IMDSv2
+IMDSv2 introduces a session-oriented request mechanism.
+Before retrieving metadata, the instance must obtain a token using an HTTP PUT request.
+Step 1: Request a token.
+TOKEN=$(curl -X PUT \
+"http://169.254.169.254/latest/api/token" \
+-H "X-aws-ec2-metadata-token-ttl-seconds: 21600")
+
+Step 2: Retrieve metadata using the token.
+curl -H "X-aws-ec2-metadata-token: $TOKEN" \
+"http://169.254.169.254/latest/meta-data/"
+The token is valid for the specified TTL, subject to the IMDSv2 maximum of six hours.
+perfecxion.ai
+Comparison
+Feature	IMDSv1	IMDSv2
+Request method	GET	PUT followed by GET
+Session token	Not required	Required
+Session-oriented	No	Yes
+SSRF protection	Weaker	Improved
+Security recommendation	Avoid where possible	Prefer
+Production best practice: Require IMDSv2 on EC2 instances wherever application compatibility permits.
+
+101. How to retrieve IAM Role credentials from EC2
+Suppose your EC2 instance has an attached role called:
+EC2-S3-Access-Role
+You can inspect the IAM role name through IMDSv2.
+First obtain a token:
+TOKEN=$(curl -X PUT \
+"http://169.254.169.254/latest/api/token" \
+-H "X-aws-ec2-metadata-token-ttl-seconds: 21600")
+Retrieve the role name:
+curl -H "X-aws-ec2-metadata-token: $TOKEN" \
+"http://169.254.169.254/latest/meta-data/iam/security-credentials/"
+Example response:
+EC2-S3-Access-Role
+Retrieve the credential metadata:
+curl -H "X-aws-ec2-metadata-token: $TOKEN" \
+"http://169.254.169.254/latest/meta-data/iam/security-credentials/EC2-S3-Access-Role"
+This endpoint returns temporary credentials and their expiration.
+Security warning
+Never share, log, or expose the credential response. The commands above are for understanding the mechanism; application code should use the AWS SDK's default credential provider chain instead of manually retrieving and handling credentials.
+
+102. Practical hands-on: Attach an IAM Role to EC2
+Suppose you want EC2 to download files from S3.
+Step 1: Create an IAM role
+Navigate to:
+AWS Console → IAM → Roles → Create Role.
+Select:
+AWS Service → EC2
+Step 2: Attach the permission policy
+For this exercise, attach AmazonS3ReadOnlyAccess.
+
+For production, prefer a customer-managed policy restricted to the specific bucket and objects.
+Step 3: Name the role
+EC2-S3-Read-Role
+
+
+Step 4: Attach the role to EC2
+Navigate to:
+EC2 → Instances → Select Instance → Actions → Security → Modify IAM Role.
+Select:
+EC2-S3-Read-Role
+Save.
+Step 5: Verify access
+Connect to EC2 and run:
+aws sts get-caller-identity
+The output should identify an assumed-role session.
+Then:
+aws s3 ls s3://your-bucket-name/
+If permissions and other authorization controls are correct, the command should succeed.
+
+103. Real-time production troubleshooting
+These scenarios are particularly important for DevOps interviews.
+Scenario 1: EC2 cannot access S3
+You attached an IAM role to EC2, but the application gets:
+AccessDenied
+Troubleshooting:
+1. Verify the role is attached to the EC2 instance.
+2. Run aws sts get-caller-identity.
+3. Check the IAM role permission policy.
+4. Verify the bucket and object ARNs.
+5. Check the S3 bucket policy.
+6. Check SCP and permission boundaries.
+7. Check KMS permissions if the object uses SSE-KMS.
+
+Scenario 2: EC2 does not receive IAM credentials
+Possible causes:
+- Instance profile is not attached.
+- Role trust policy does not trust EC2.
+- IMDS is disabled.
+- IMDS access is blocked by network or host configuration.
+- Application uses an incorrect credential provider configuration.
+Check metadata availability:
+curl -i http://169.254.169.254/latest/meta-data/
+If IMDSv2 is required, use the token-based method instead.
+
+Scenario 3: Application receives expired token errors
+Possible causes:
+- Application manually stores temporary credentials.
+- SDK credential refresh is not working.
+- Instance profile credentials cannot be refreshed.
+- The application is using an outdated credential provider.
+Solution:
+Use an AWS SDK with its standard credential provider chain so that temporary credentials can refresh automatically.
+
+Scenario 4: EC2 is vulnerable to SSRF
+Security team discovers an SSRF vulnerability in your application.
+Recommended actions:
+1. Require IMDSv2.
+2. Set an appropriate metadata response hop limit.
+3. Restrict unnecessary metadata access.
+4. Fix the underlying SSRF vulnerability.
+5. Apply application and network security controls.
+
+104. What is an IAM Service-Linked Role?
+A Service-Linked Role (SLR) is a special IAM role that is directly linked to an AWS service.
+It allows an AWS service to perform specific operations on your behalf within your AWS account.
+For example:
+When you configure an Auto Scaling Group, AWS needs permissions to:
+- Launch EC2 instances.
+- Terminate EC2 instances.
+- Attach network interfaces.
+- Register instances with load balancers.
+Instead of manually creating a role and attaching permissions, AWS uses a service-linked role for these operations.
+
+105. Why do we need Service-Linked Roles?
+Consider this production scenario.
+You have configured:
+- EC2 Auto Scaling Group.
+- Minimum capacity: 2.
+- Maximum capacity: 10.
+- Target CPU utilization: 60%.
+When CPU utilization increases, Auto Scaling needs to launch additional EC2 instances.
+But how does Auto Scaling get permission to launch EC2 instances?
+It uses its service-linked role.
+
+106. How it works
+CloudWatch alarm
+CPU utilization reaches 80%
+Auto Scaling service
+Detects scaling requirement
+Service-Linked Role
+AWSServiceRoleForAutoScaling
+EC2 service
+Launches additional instances
+
+107. Service-Linked Role vs Service Role
+This is an important interview question.
+Feature	Service-Linked Role	Service Role
+Created by	AWS service or administrator	Administrator
+Linked to	Specific AWS service	AWS service
+Permissions	Defined by AWS-managed policies	Administrator configures permissions
+Management	AWS service controls important aspects	Administrator manages
+Trust relationship	Specific AWS service	Configured service principal
+Example	Auto Scaling SLR	CodeBuild service role
+Example:
+- Service-linked role: Auto Scaling automatically uses its dedicated role.
+- Service role: You create a CodeBuild role and allow codebuild.amazonaws.com to assume it.
+
+108. Important AWS Service-Linked Role Examples
+AWS service	Service-linked role name
+Auto Scaling	AWSServiceRoleForAutoScaling
+Elastic Load Balancing	AWSServiceRoleForElasticLoadBalancing
+ECS	AWSServiceRoleForECS
+Important distinction in ECS:
+- ECS service-linked role: Used by ECS service for service-level AWS operations.
+- ECS task execution role: Used by ECS/Fargate infrastructure to pull images and send logs.
+- ECS task role: Provides permissions to the application running inside the container.
+These three roles serve different purposes.
+
+109. How to Create a Service-Linked Role
+You can create one through the AWS Console or AWS CLI.
+Example: Create an Auto Scaling service-linked role
+aws iam create-service-linked-role \
+  --aws-service-name autoscaling.amazonaws.com
+AWS creates the role:
+AWSServiceRoleForAutoScaling
+To list service-linked roles:
+aws iam list-roles \
+  --query "Roles[?starts_with(Path, ' /aws-service-role/')].RoleName"
+A corrected path filter without the leading space:
+aws iam list-roles \
+  --query "Roles[?starts_with(Path, '/aws-service-role/')].RoleName"
+Service-linked roles use a special IAM path:
+/aws-service-role/
+
+110. Can We Modify or Delete Service-Linked Roles?
+Can we modify permissions?
+Generally, you cannot edit the permissions in a service-linked role like a normal IAM role. AWS manages its permissions through the service-linked role's AWS-managed policy.
+Can we delete it?
+Yes, but only when the associated AWS service no longer requires it.
+Example:
+If an Auto Scaling Group is still using the role, deletion may fail.
+CLI:
+aws iam delete-service-linked-role \
+  --role-name AWSServiceRoleForAutoScaling
+This operation is asynchronous. AWS returns a deletion task ID, which you can check using:
+aws iam get-service-linked-role-deletion-status \
+  --deletion-task-id <task-id>
+
+111. Real-Time Production Troubleshooting
+Scenario: Auto Scaling cannot launch EC2 instances.
+You check the Auto Scaling activity history and find an authorization error related to the service-linked role.
+Troubleshooting approach:
+1. Check whether the service-linked role exists.
+aws iam get-role \
+  --role-name AWSServiceRoleForAutoScaling
+2. Check the Auto Scaling activity history.
+aws autoscaling describe-scaling-activities \
+  --auto-scaling-group-name my-asg
+3. Check whether the role has been deleted or is unavailable.
+4. Check whether an SCP or other organizational restriction is blocking the required operation.
+5. Check EC2 launch permissions, subnet capacity, quotas and instance configuration.
+Important: A service-linked role issue is not the only reason an Auto Scaling launch can fail. Always inspect the actual activity error before changing IAM permissions.
+
+112. What is IAM Identity Center?
+AWS IAM Identity Center is an AWS service used to centrally manage user access to multiple AWS accounts and applications.
+Previously, it was called AWS Single Sign-On (AWS SSO).
+In traditional IAM, you create users and permissions separately in each AWS account.
+With IAM Identity Center, you can centrally manage users, groups and access across multiple AWS accounts.
+Real-time example
+Imagine your company has three AWS accounts:
+- Development account
+- Testing account
+- Production account
+Your DevOps team needs:
+- Administrator access in Development.
+- Read-only access in Testing.
+- Limited operational access in Production.
+Instead of creating separate IAM users in all three accounts, you can configure IAM Identity Center centrally.
+IAM Identity Center
+Centralized user and access management
+Dev
+Admin
+Test
+Read-only
+Prod
+Limited
+
+113. Why do we need IAM Identity Center?
+Without IAM Identity Center:
+- Create IAM users separately in different accounts.
+- Manage credentials across accounts.
+- Assign permissions individually.
+- User onboarding and offboarding become difficult.
+- More administrative overhead.
+With IAM Identity Center:
+- Centralized user management.
+- Single sign-on across AWS accounts.
+- Group-based access assignment.
+- Centralized permission management.
+- Integration with external identity providers.
+
+114. Important IAM Identity Center Components
+Understand these five components for interviews.
+A. Users
+Users represent individual employees who need AWS access.
+Example:
+deepak@company.com
+logashree@company.com
+admin@company.com
+Users can be created in the Identity Center directory or provisioned from an external identity provider.
+
+B. Groups
+Groups allow you to assign permissions to multiple users together.
+Example:
+DevOps-Team
+Developer-Team
+Security-Team
+ReadOnly-Team
+Instead of assigning permissions individually, assign them to groups.
+
+C. Permission Sets
+A permission set defines the permissions users receive when accessing an AWS account.
+Examples:
+- AdministratorAccess
+- ReadOnlyAccess
+- PowerUserAccess
+- Custom permission set
+Important: A permission set is not itself an IAM role.
+When assigned to an AWS account, IAM Identity Center provisions a corresponding IAM role in that account.
+
+D. AWS Accounts
+You can connect multiple AWS accounts through AWS Organizations and assign users or groups to them.
+E. Identity Provider (IdP)
+An identity provider authenticates users.
+Examples:
+- Microsoft Entra ID
+- Okta
+- Active Directory
+This allows employees to use their company credentials to access AWS.
+
+115. How IAM Identity Center Works
+Consider a DevOps engineer accessing the Production account.
+- User login
+  
+  The engineer signs in to the AWS access portal.
+- Authentication
+  
+  IAM Identity Center authenticates the user through its directory or connected identity provider.
+- Account selection
+  
+  The engineer selects the Production AWS account.
+- Permission set evaluation
+  
+  IAM Identity Center determines which permission set is assigned to that user or group.
+- IAM role provisioning
+  
+  AWS uses the corresponding IAM role in the target account.
+- Temporary credentials
+  
+  The engineer receives temporary credentials for accessing AWS resources.
+
+116. What is a Permission Set?
+This is one of the most important interview concepts.
+A permission set is a collection of permissions that IAM Identity Center uses to control access to an AWS account.
+Example:
+Your company wants developers to access EC2 and S3 but not IAM.
+You create a custom permission set.
+Example policy:
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": [
+        "ec2:Describe*",
+        "ec2:StartInstances",
+        "ec2:StopInstances",
+        "s3:ListAllMyBuckets"
+      ],
+      "Resource": "*"
+    }
+  ]
+}
+Assign this permission set to the Developer group in the Development account.
+IAM Identity Center provisions the corresponding IAM role in that account.
+Important distinction:
+Permission set	IAM role
+Created in Identity Center	Provisioned in target AWS account
+Defines access configuration	Provides AWS account access
+Centrally managed	Used for actual authorization
+
+117. IAM Identity Center vs IAM Users
+Feature	IAM Users	IAM Identity Center
+Management	Per AWS account	Centralized
+SSO	Not native across accounts	Yes
+Multiple AWS accounts	Separate user setup typically required	Centralized assignment
+Temporary credentials	Possible through role assumption	Standard access model
+User groups	IAM groups	Identity Center groups
+Enterprise integration	Possible	Designed for centralized IdP integration
+
+118. How DevOps Engineers Use IAM Identity Center
+Consider a company with Dev, QA and Production accounts.
+Team	Dev	QA	Production
+Developers	Power user	Read-only	No access
+DevOps	Admin	Admin	Limited operations
+Security	Read-only	Read-only	Security audit access
+IAM Identity Center helps implement this centralized access model.
+This is especially useful when employees join, change teams or leave the company.
+
+119. AWS CLI Access Using IAM Identity Center
+A DevOps engineer can configure the AWS CLI to use IAM Identity Center.
+First:
+aws configure sso
+You provide:
+- SSO session name.
+- Start URL or issuer URL, as requested by the CLI.
+- AWS Region for Identity Center.
+- Account and permission set selection.
+Then log in:
+aws sso login --profile devops-dev
+Verify the identity:
+aws sts get-caller-identity \
+  --profile devops-dev
+Use the profile:
+aws ec2 describe-instances \
+  --profile devops-dev \
+  --region ap-south-1
+Log out:
+aws sso logout
+Production note: The AWS CLI caches temporary credentials and refreshes them when possible. The user may need to authenticate again when the session expires.
+
+120. Real-Time Production Troubleshooting
+Scenario: A DevOps engineer cannot access the Production AWS account.
+The engineer can log in to the AWS access portal but cannot see the Production account.
+Check:
+1. Is the user present in IAM Identity Center?
+2. Is the user assigned to the correct group?
+3. Is the group assigned to the Production account?
+4. Is the correct permission set assigned?
+5. Has the permission set been provisioned successfully?
+
+Scenario 2: User sees the Production account but receives AccessDenied.
+Check:
+1. Permission set policies.
+2. Inline policies and managed policy attachments.
+3. Permission boundaries, if configured.
+4. SCP restrictions.
+5. Resource policies and explicit denies.
+6. KMS key policies, if accessing encrypted resources.
+
+Scenario 3: AWS CLI login fails.
+Check:
+aws configure list-profiles
+Then:
+aws sso login --profile devops-dev
+Verify:
+- Correct SSO URL.
+- Correct SSO Region.
+- Valid profile configuration.
+- Browser authentication.
+- Network connectivity.
+
+121. What is IAM Access Analyzer?
+AWS IAM Access Analyzer is a security service that helps identify resources in your AWS environment that are accessible from outside your AWS account or organization.
+It helps security and DevOps teams identify unintended access and validate IAM policies.
+
+Real-time production example
+Imagine your company has an S3 bucket containing customer reports.
+Your intention is to allow access only to your internal application.
+But someone accidentally adds this bucket policy:
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Principal": "*",
+      "Action": "s3:GetObject",
+      "Resource": "arn:aws:s3:::company-reports/*"
+    }
+  ]
+}
+This policy allows public read access to objects in the bucket.
+IAM Access Analyzer can identify this external access and generate a finding.
+How IAM Access Analyzer works
+AWS resources
+S3, IAM roles, KMS keys, SQS, Lambda and more
+IAM Access Analyzer
+Analyzes resource-based access policies
+Security finding
+Identifies resources accessible outside the intended trust boundary.
+DevOps / Security team
+Investigates and remediates unintended access
+
+122. Why do we need IAM Access Analyzer?
+Without Access Analyzer, administrators may need to manually inspect multiple resource policies.
+Access Analyzer helps to:
+- Detect publicly accessible resources.
+- Identify cross-account access.
+- Identify access outside an AWS Organization.
+- Validate IAM policies before deployment.
+- Identify unused access.
+- Support security audits.
+
+123. Types of IAM Access Analyzer
+There are several important capabilities.
+A. External Access Analyzer
+Detects resources shared with external principals.
+Example:
+Your organization has two AWS accounts:
+- Account A: Production.
+- Account B: Development.
+Someone accidentally grants Account B access to a production S3 bucket.
+An external access analyzer can identify this access.
+Example organization boundary
+Company AWS Organization
+Account A
+Production
+Account B
+Development
+Unexpected external access
+External AWS account
+Not part of your organization
+You can configure the analyzer to use an account or organization as its zone of trust.
+Important: Access inside the zone of trust is treated as trusted for this analysis. That does not mean every access within your organization is automatically safe.
+
+124. Unused Access Analyzer
+Helps identify unused IAM access.
+It can identify:
+- Unused IAM roles.
+- Unused IAM users.
+- Unused permissions.
+- Unused access keys and other supported access.
+Example:
+A developer was given access to EC2, S3, RDS and IAM.
+But the developer only uses EC2 and S3.
+Unused access analysis can help identify permissions that may be removed.
+This supports the principle of least privilege.
+
+125. Policy Validation
+Validates IAM policies for potential security issues.
+For example:
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": "*",
+      "Resource": "*"
+    }
+  ]
+}
+This policy grants unrestricted permissions.
+IAM Access Analyzer can identify security warnings and errors in the policy.
+
+126. Policy Generation
+Can generate an IAM policy based on CloudTrail activity.
+Example:
+An application performs these actions:
+s3:GetObject
+s3:PutObject
+s3:ListBucket
+Access Analyzer can use recorded activity to help generate a policy containing the permissions the application needs.
+Important: Generated policies are starting points. Review them before using them in production because CloudTrail only reflects the activity observed during the selected period.
+
+127. How to Configure IAM Access Analyzer
+In AWS Console:
+1. Open IAM.
+2. Select Access Analyzer.
+3. Select Create analyzer.
+4. Choose the analyzer type.
+5. Select the zone of trust.
+6. Provide an analyzer name.
+7. Create the analyzer.
+For external access analysis, choose the appropriate account or organization zone of trust.
+
+128. AWS CLI Commands
+List existing analyzers
+aws accessanalyzer list-analyzers \
+  --region ap-south-1
+
+Create an external access analyzer
+aws accessanalyzer create-analyzer \
+  --analyzer-name production-analyzer \
+  --type ACCOUNT \
+  --region ap-south-1
+
+For an organization-wide analyzer, use:
+aws accessanalyzer create-analyzer \
+  --analyzer-name organization-analyzer \
+  --type ORGANIZATION \
+  --region ap-south-1
+
+An organization analyzer requires the appropriate AWS Organizations setup and permissions.
+List findings
+aws accessanalyzer list-findings \
+  --analyzer-arn <analyzer-arn> \
+  --region ap-south-1
+
+Get finding details
+aws accessanalyzer get-finding \
+  --analyzer-arn <analyzer-arn> \
+  --id <finding-id> \
+  --region ap-south-1
+
+129. Real-Time Production Troubleshooting
+Scenario 1: Access Analyzer reports an S3 bucket as publicly accessible.
+Investigation:
+1. Open the finding.
+2. Identify the affected S3 bucket.
+3. Inspect the bucket policy.
+4. Check the S3 Block Public Access settings.
+5. Determine whether public access is intentional.
+6. Remove unintended public access.
+7. Verify the finding's status after remediation.
+Example corrected bucket policy:
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Principal": {
+        "AWS": "arn:aws:iam::123456789012:root"
+      },
+      "Action": "s3:GetObject",
+      "Resource": "arn:aws:s3:::company-reports/*"
+    }
+  ]
+}
+This example allows the specified AWS account principal, subject to the rest of the authorization evaluation. It is not a guarantee that every identity in that account can read the objects.
+
+Scenario 2: External account has unexpected access to a production resource.
+Investigation:
+1. Check the external principal identified in the finding.
+2. Inspect the resource-based policy.
+3. Confirm whether cross-account sharing was intentional.
+4. Remove unauthorized principal access.
+5. Check for other access paths.
+6. Review CloudTrail events to investigate changes.
+
+Scenario 3: Application has excessive IAM permissions.
+Investigation:
+1. Review unused access findings.
+2. Identify permissions not used during the analysis period.
+3. Check application dependencies and deployment workflows.
+4. Create a least-privilege policy.
+5. Test in a non-production environment.
+6. Deploy the revised policy.
+Never remove permissions solely because they were unused during a short observation window. Scheduled jobs and disaster recovery operations may use them infrequently.
+
+130. IAM Access Analyzer vs IAM Policy Simulator
+Feature	Access Analyzer	Policy Simulator
+Main purpose	Detect external access and analyze policies	Test authorization decisions
+External access findings	Yes	No
+Policy validation	Yes	Not its primary purpose
+Simulate permissions	No	Yes
+Unused access analysis	Yes	No
+Interview example:
+- You want to know whether an S3 bucket is publicly accessible: Access Analyzer.
+- You want to test whether a role can perform s3:GetObject: Policy Simulator.
+
+131. What is IAM Policy Simulator?
+AWS IAM Policy Simulator is a tool that allows you to test IAM permissions and understand whether a particular AWS action will be Allowed or Denied without actually performing that action against the resource.
+It helps DevOps engineers troubleshoot IAM permission issues before deploying policy changes.
+Real-time production scenario
+Your application is running on an EC2 instance.
+The EC2 instance has an IAM role attached.
+The application tries to upload a file to S3 but receives:
+AccessDenied: Access Denied
+You suspect the IAM role does not have s3:PutObject permission.
+Instead of modifying the production IAM policy immediately, you can use IAM Policy Simulator to test the permission.
+IAM permission testing
+EC2 Instance
+Attached IAM Role
+IAM Policy Simulator
+Test s3:PutObject
+Denied
+Permission missing
+Allowed
+Permission available
+
+132. Why do we need IAM Policy Simulator?
+It is useful for:
+1. Testing IAM policies before applying changes.
+2. Troubleshooting AccessDenied errors.
+3. Understanding permission evaluation.
+4. Testing different IAM actions.
+5. Checking the impact of policy changes.
+6. Identifying explicit Deny statements.
+
+133. How IAM Policy Simulator Works
+Consider this IAM policy attached to an EC2 role:
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject"
+      ],
+      "Resource": "arn:aws:s3:::company-data/*"
+    }
+  ]
+}
+You want to test two actions:
+Action	Expected result
+s3:GetObject	Allowed
+s3:PutObject	Denied
+Why?
+Because the policy explicitly allows s3:GetObject, but does not grant s3:PutObject.
+Remember: IAM uses implicit deny when no applicable Allow exists.
+
+134. How to Use IAM Policy Simulator in AWS Console
+aws.amazon.com
+Steps:
+1. Open AWS Management Console.
+2. Navigate to IAM.
+3. Select Policy Simulator.
+4. Choose the IAM user, group or role.
+5. Select the AWS service, such as S3.
+6. Select the action, such as PutObject.
+7. Specify the resource ARN.
+8. Run the simulation.
+9. Review the evaluation result.
+The simulator displays whether the request is allowed or denied and provides policy evaluation details.
+
+135. IAM Policy Simulator Using AWS CLI
+AWS provides the simulate-principal-policy API.
+Example 1: Test S3 GetObject
+aws iam simulate-principal-policy \
+  --policy-source-arn arn:aws:iam::123456789012:role/EC2-S3-Role \
+  --action-names s3:GetObject \
+  --resource-arns arn:aws:s3:::company-data/test.txt
+Expected result:
+{
+  "EvaluationResults": [
+    {
+      "EvalActionName": "s3:GetObject",
+      "EvalDecision": "allowed"
+    }
+  ]
+}
+
+Example 2: Test S3 PutObject
+aws iam simulate-principal-policy \
+  --policy-source-arn arn:aws:iam::123456789012:role/EC2-S3-Role \
+  --action-names s3:PutObject \
+  --resource-arns arn:aws:s3:::company-data/test.txt
+Expected result:
+{
+  "EvalDecision": "implicitDeny"
+}
+The exact response includes additional evaluation fields.
+
+Example 3: Test multiple actions
+aws iam simulate-principal-policy \
+  --policy-source-arn arn:aws:iam::123456789012:role/EC2-S3-Role \
+  --action-names s3:GetObject s3:PutObject s3:DeleteObject \
+  --resource-arns arn:aws:s3:::company-data/test.txt
+This helps test multiple permissions together.
+
+136. Explicit Deny vs Implicit Deny
+This is particularly important for interviews.
+Implicit Deny
+Policy:
+{
+  "Effect": "Allow",
+  "Action": "s3:GetObject",
+  "Resource": "*"
+}
+
+You try to perform:
+s3:PutObject
+
+Result:
+implicitDeny
+
+Reason: No applicable Allow permission exists.
+Explicit Deny
+Policy:
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": "s3:*",
+      "Resource": "*"
+    },
+    {
+      "Effect": "Deny",
+      "Action": "s3:DeleteObject",
+      "Resource": "*"
+    }
+  ]
+}
+
+You try:
+s3:DeleteObject
+
+Result:
+explicitDeny
+Even though s3:* allows all S3 actions, the explicit Deny takes precedence.
+
+137. Important Limitations of IAM Policy Simulator
+This is an important production-level concept.
+The simulator does not reproduce every aspect of live AWS authorization.
+Key limitations:
+- Resource-based policy simulation has limitations depending on the principal and resource.
+- Cross-account authorization may not be fully represented by a single simulation.
+- Some service-specific authorization behavior is not simulated.
+- Resource policies, SCPs, permission boundaries and session policies need careful consideration.
+- Conditions must be tested with the appropriate context values.
+- It does not execute the actual AWS API request.
+Interview point: A simulation result of Allowed does not guarantee that a real AWS request will succeed.
+For example, an S3 upload can still fail because of a KMS key policy, bucket policy, VPC endpoint policy or another authorization restriction.
+
+138. Real-Time Production Troubleshooting
+Scenario 1: EC2 application cannot upload to S3
+Error:
+AccessDenied: s3:PutObject
+Troubleshooting:
+1. Identify the EC2 instance role.
+2. Check the attached IAM policies.
+3. Run simulate-principal-policy.
+4. Test s3:PutObject against the exact object ARN.
+5. Check the bucket policy.
+6. Check S3 Block Public Access if relevant to the access configuration.
+7. Check KMS permissions if the bucket uses SSE-KMS.
+8. Test the actual upload after fixing the issue.
+
+Scenario 2: IAM policy allows access but application receives AccessDenied
+Example:
+Your role policy contains:
+{
+  "Effect": "Allow",
+  "Action": "ec2:DescribeInstances",
+  "Resource": "*"
+}
+But the API request fails.
+Investigate:
+- SCP restrictions.
+- Permission boundaries.
+- Session policies.
+- Explicit Deny statements.
+- Credentials belonging to a different role.
+- Incorrect AWS account or region.
+Use:
+aws sts get-caller-identity
+This verifies which IAM principal the application is actually using.
+
+Scenario 3: Developer cannot delete an S3 object
+Policy allows:
+s3:GetObject
+s3:PutObject
+But not:
+s3:DeleteObject
+The simulator identifies implicit Deny.
+The administrator can then decide whether to grant the missing permission.
+
+139. IAM Policy Simulator vs IAM Access Analyzer
+Feature	Policy Simulator	Access Analyzer
+Test permissions	Yes	No
+Identify external access	No	Yes
+Evaluate Allow/Deny	Yes	No
+Validate policies	Limited simulation role	Yes
+Identify unused access	No	Yes
+Troubleshoot authorization	Yes	Helps investigate access exposure
+
+140. What is an IAM Credential Report?
+An IAM Credential Report is a downloadable report that provides information about the credentials associated with IAM users in an AWS account.
+It helps administrators identify:
+- IAM users who have never logged in.
+- Passwords that have not been rotated.
+- Access keys that are old.
+- Inactive access keys.
+- Users without MFA enabled.
+- Users with unused credentials.
+Real-time production scenario
+Imagine your company has 50 IAM users.
+Some employees have left the organization, but their IAM users and access keys are still active.
+This creates a security risk.
+Instead of checking every IAM user manually, generate an IAM Credential Report and identify accounts that need investigation.
+
+141. What information does the Credential Report contain?
+Important report fields:
+Field	Purpose
+user	IAM username
+password_enabled	Whether console password exists
+password_last_used	Last console password usage
+password_last_changed	Last password change
+mfa_active	Whether MFA is enabled
+access_key_1_active	Status of first access key
+access_key_1_last_used_date	Last usage of first key
+access_key_1_last_rotated	Last rotation date
+access_key_2_active	Status of second access key
+access_key_2_last_used_date	Last usage of second key
+Important: The report covers IAM users, not every type of AWS identity. For example, it does not provide a complete inventory of temporary credentials issued to assumed roles.
+
+142. How to Generate an IAM Credential Report
+AWS Console
+1. Open AWS Management Console.
+2. Navigate to IAM.
+3. Select Credential report.
+4. Choose Download report.
+5. Open the downloaded CSV file.
+binarycipher.dev
+AWS CLI
+Step 1: Generate the report
+aws iam generate-credential-report
+
+Example response:
+{
+  "State": "STARTED"
+}
+The report may take some time to generate.
+
+Step 2: Check report status
+aws iam generate-credential-report
+When ready:
+{
+  "State": "COMPLETE"
+}
+
+Step 3: Download the report
+aws iam get-credential-report \
+  --query Content \
+  --output text
+The returned content is Base64-encoded. Decode it to obtain the CSV:
+aws iam get-credential-report \
+  --query Content \
+  --output text | base64 --decode > credential-report.csv
+
+143. Understanding IAM Access Keys
+An IAM access key is used to authenticate programmatic requests to AWS.
+It contains two components:
+1. Access Key ID
+2. Secret Access Key
+Example:
+Access Key ID:
+AKIAEXAMPLE123456
+Secret Access Key:
+ExampleSecretKeyValue
+The values above are illustrative, not valid credentials.
+Access keys are commonly used by:
+- AWS CLI.
+- SDK applications.
+- Automation scripts.
+- CI/CD pipelines.
+- Terraform configurations.
+Important: Never commit access keys to GitHub or store them directly in application source code.
+
+144. Access Key Status
+An IAM user can have a maximum of two access keys.
+Status	Meaning
+Active	Key can authenticate requests
+Inactive	Key cannot authenticate requests
+Deleted	Key no longer exists
+Why are two keys useful?
+They allow key rotation with reduced downtime.
+Example: Production key rotation
+Your application currently uses Access Key 1.
+You need to rotate it without interrupting production.
+1. Create Access Key 2
+   
+   Generate the replacement key.
+2. Update the application
+   
+   Store the new key in the approved secrets manager and update the application configuration.
+3. Validate
+   
+   Confirm the application can successfully access AWS using the new key.
+4. Deactivate Access Key 1
+   
+   Monitor application behavior after disabling the old key.
+5. Delete Access Key 1
+   
+   Delete the old key after confirming no workloads depend on it.
+6. AWS CLI Commands for Access Key Management
+List access keys
+aws iam list-access-keys \
+  --user-name developer-user
+
+Create an access key
+aws iam create-access-key \
+  --user-name developer-user
+
+The secret access key is displayed only when created. Store it securely.
+Check access key last usage
+aws iam get-access-key-last-used \
+  --access-key-id AKIAEXAMPLE123456
+
+Deactivate an access key
+aws iam update-access-key \
+  --user-name developer-user \
+  --access-key-id AKIAEXAMPLE123456 \
+  --status Inactive
+
+Reactivate an access key
+aws iam update-access-key \
+  --user-name developer-user \
+  --access-key-id AKIAEXAMPLE123456 \
+  --status Active
+
+Delete an access key
+aws iam delete-access-key \
+  --user-name developer-user \
+  --access-key-id AKIAEXAMPLE123456
+
+145. Best Practices for Access Key Management
+For production DevOps environments:
+1. Prefer IAM roles and temporary credentials over long-lived access keys.
+2. Use IAM Identity Center for human AWS access.
+3. Use EC2 instance roles for applications running on EC2.
+4. Use task roles for ECS workloads.
+5. Use OIDC federation for GitHub Actions.
+6. Store unavoidable secrets in AWS Secrets Manager or another approved secrets-management system.
+7. Monitor access key usage.
+8. Remove unused access keys.
+9. Never hardcode access keys in Terraform files.
+10. Never upload credentials to Git repositories.
+Important DevOps example: GitHub Actions
+Instead of storing permanent AWS access keys as GitHub secrets, configure GitHub Actions to authenticate through OIDC and assume an AWS IAM role.
+Recommended authentication flow
+GitHub Actions workflow
+GitHub OIDC token
+AWS STS AssumeRoleWithWebIdentity
+Temporary credentials
+AWS deployment role
+This eliminates the need for long-lived AWS access keys in the GitHub repository.
+
+146. Real-Time Production Troubleshooting
+Scenario 1: Application suddenly receives InvalidAccessKeyId
+Error:
+An error occurred:
+InvalidAccessKeyId
+Possible causes:
+- Access key was deleted.
+- Application is using an incorrect key.
+- Environment variable contains an outdated key.
+- Wrong AWS account credentials are configured.
+Troubleshooting:
+aws sts get-caller-identity
+Check which identity is being used.
+Then inspect the IAM user's access keys:
+aws iam list-access-keys \
+  --user-name developer-user
+
+Scenario 2: Application receives SignatureDoesNotMatch
+Possible causes:
+- Incorrect secret access key.
+- Incorrect request signing.
+- Incorrect system time.
+- Credentials were copied incorrectly.
+Check the application's credential configuration and system clock.
+
+Scenario 3: Old access keys are still active
+Security team identifies keys that have not been used for several months.
+Actions:
+1. Generate the credential report.
+2. Check last-used information.
+3. Identify the owner and dependent applications.
+4. Confirm whether the key is still required.
+5. Deactivate the key.
+6. Monitor for failures.
+7. Delete the key after verification.
+Do not delete keys solely because they appear old. Confirm their dependencies first.
+
+147. Credential Report vs Access Advisor
+These two are often confused.
+Feature	Credential Report	IAM Access Advisor
+Password information	Yes	No
+MFA status	Yes	No
+Access key status	Yes	No
+Last access information	Credential usage	Service permissions usage
+Unused permissions	No	Helps identify
+Main purpose	Credential auditing	Permission auditing
+Example:
+- Find users without MFA: Credential Report.
+- Find IAM permissions that are not being used: Access Advisor / unused access analysis.
+
+148. What is MFA?
+MFA stands for Multi-Factor Authentication.
+It adds an additional authentication layer when a user logs in to AWS.
+Normally, a user authenticates using:
+- Username
+- Password
+With MFA, the user must provide another authentication factor.
+For example:
+- Password + Authenticator app code.
+- Password + Security key.
+- Password + Hardware MFA device.
+Traditional authentication
+IAM username + password
+Single-factor authentication
+MFA authentication
+IAM username + password
+Authenticator code / Security key
+Multi-factor authentication
+
+149. Why do we need MFA?
+Consider this production scenario.
+A DevOps engineer has Administrator access to the AWS Production account.
+An attacker obtains the engineer's password through phishing.
+Without MFA, the attacker may be able to log in.
+With MFA enabled, the attacker also needs the additional authentication factor.
+MFA significantly reduces the risk of unauthorized access.
+
+150. Types of MFA in AWS
+AWS supports multiple MFA methods.
+1. Virtual MFA device
+Uses an authenticator application to generate time-based one-time passwords (TOTP).
+Examples: Google Authenticator, Microsoft Authenticator and Authy.
+
+151. Security key
+Physical FIDO-compatible security key used for phishing-resistant authentication.
+
+152. Hardware TOTP MFA device
+A physical device that generates one-time passwords.
+
+153. How to Enable MFA for an IAM User
+AWS Console:
+1. Open IAM.
+2. Select Users.
+3. Select the required IAM user.
+4. Open the Security credentials tab.
+5. Select Assign MFA device.
+6. Choose the MFA device type.
+7. Follow the setup instructions.
+8. Verify the device.
+Once configured, the user must provide the required MFA authentication when signing in.
+
+154. How to Enforce MFA Using IAM Policy
+A common production requirement:
+Developers should not perform sensitive AWS operations unless MFA is enabled.
+You can use the aws:MultiFactorAuthPresent condition key.
+Example policy:
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "DenySensitiveActionsWithoutMFA",
+      "Effect": "Deny",
+      "Action": [
+        "ec2:TerminateInstances",
+        "s3:DeleteBucket"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "BoolIfExists": {
+          "aws:MultiFactorAuthPresent": "false"
+        }
+      }
+    }
+  ]
+}
+What does this policy do?
+- Allows the actions if other policies grant them and MFA is present.
+- Explicitly denies these actions when MFA is absent.
+- Does not independently grant permissions.
+Important: aws:MultiFactorAuthPresent is not reliably present in every credential context. In particular, do not assume it will be true for every federated or role session. Design MFA enforcement around the actual authentication flow. For workforce access, IAM Identity Center and the identity provider are often the appropriate enforcement points.
+
+155. What is an IAM Password Policy?
+An IAM password policy defines password requirements for IAM users signing in to the AWS Management Console.
+It controls:
+- Minimum password length.
+- Uppercase character requirement.
+- Lowercase character requirement.
+- Number requirement.
+- Special character requirement.
+- Password expiration.
+- Password reuse prevention.
+- Whether users can change their own passwords.
+Example enterprise password policy
+Setting	Example
+Minimum length	14 characters
+Uppercase required	Yes
+Lowercase required	Yes
+Number required	Yes
+Special character required	Yes
+Password expiration	90 days
+Password reuse prevention	Last 10 passwords
+These are example settings, not universal AWS recommendations. Set expiration and complexity requirements according to your organization's security standard.
+
+156. Configure Password Policy in AWS Console
+1. Open IAM.
+2. Select Account settings.
+3. Find Password policy.
+4. Choose Edit.
+5. Configure the required password settings.
+6. Save changes.
+medium.com
+
+157. Configure Password Policy Using AWS CLI
+Set minimum password length
+aws iam update-account-password-policy \
+  --minimum-password-length 14
+
+Configure complexity requirements
+aws iam update-account-password-policy \
+  --require-uppercase-characters \
+  --require-lowercase-characters \
+  --require-numbers \
+  --require-symbols
+
+Configure password expiration
+aws iam update-account-password-policy \
+  --max-password-age 90 \
+  --password-reuse-prevention 10
+
+View current password policy
+aws iam get-account-password-policy
+
+Delete password policy
+aws iam delete-account-password-policy
+
+Note: IAM account password policy applies to IAM users in that account. It does not control passwords managed by external identity providers or IAM Identity Center directories.
+
+158. IAM MFA vs Password Policy
+Feature	MFA	Password Policy
+Purpose	Additional authentication	Password requirements
+Protects against	Password-only compromise	Weak password practices
+Configuration	Per identity/device and authentication flow	Account-level IAM password settings
+Applies to	Supported IAM authentication methods	IAM user console passwords
+Example	Password + security key	Minimum 14 characters
+
+159. Real-Time Production Troubleshooting
+Scenario 1: DevOps engineer cannot log in because MFA is unavailable
+Possible causes:
+- Lost phone.
+- Authenticator app removed.
+- MFA device replaced.
+- Hardware security key unavailable.
+Resolution:
+1. Verify the user's identity using the organization's process.
+2. An authorized administrator reviews the user's MFA configuration.
+3. Deactivate or replace the lost MFA device as appropriate.
+4. Register a new MFA device.
+5. Verify successful authentication.
+6. Review CloudTrail for suspicious account activity if compromise is suspected.
+Never bypass MFA casually for production administrators.
+
+Scenario 2: User gets AccessDenied even after enabling MFA
+Investigate:
+1. Is the user using the correct AWS credentials?
+2. Is the MFA condition supported in that credential context?
+3. Is the user assuming a role?
+4. Does the role trust policy require MFA?
+5. Is there an explicit Deny in an identity policy, SCP or permission boundary?
+For role assumption, a trust policy can require MFA using aws:MultiFactorAuthPresent, when the caller's credential context supports that condition.
+
+Scenario 3: User cannot change their password
+Check:
+- Account password policy.
+- Whether the user has permission to change their own password.
+- Whether the password meets the configured requirements.
+- Whether password reuse restrictions apply.
+
+160. DevOps Security Best Practices
+For production AWS environments:
+1. Require MFA for human users, especially administrators.
+2. Prefer phishing-resistant MFA where supported.
+3. Use IAM Identity Center for workforce access.
+4. Avoid creating long-lived IAM users for automation.
+5. Use OIDC federation for CI/CD pipelines.
+6. Restrict root user access and protect it with MFA.
+7. Monitor authentication events using CloudTrail.
+8. Review unused credentials regularly.
+9. Apply least-privilege IAM permissions.
+10. Maintain a secure MFA recovery process.
+
+161. What is IAM Federation?
+IAM Federation allows users to access AWS using identities managed by an external identity provider instead of creating separate IAM users in AWS.
+Examples of external identity providers:
+- Microsoft Entra ID (formerly Azure AD).
+- Okta.
+- Active Directory Federation Services (AD FS).
+- Google Workspace.
+Real-time production scenario
+Imagine your company has 500 employees.
+All employees already have corporate login credentials managed through Microsoft Entra ID.
+The company wants employees to access AWS using the same corporate credentials.
+Without federation:
+- Administrators may need to manage separate IAM users.
+- Employees maintain separate AWS passwords.
+- User onboarding and offboarding become more complicated.
+With federation:
+- Employees authenticate using corporate credentials.
+- The identity provider verifies their identity.
+- AWS provides temporary credentials.
+- Employees access AWS resources according to assigned permissions.
+
+162. How IAM Federation Works
+Employee
+Corporate username and password
+Identity Provider (IdP)
+Microsoft Entra ID / Okta
+Authentication assertion / token
+AWS IAM / STS / Identity Center
+Validates the federation flow
+Temporary credentials
+AWS resource access
+The exact flow depends on the federation protocol and whether IAM Identity Center or direct IAM federation is used.
+
+163. What is SAML?
+SAML stands for Security Assertion Markup Language.
+It is an XML-based standard used to exchange authentication and authorization information between an identity provider and a service provider.
+In AWS:
+- Identity Provider (IdP): Microsoft Entra ID or Okta.
+- Service Provider (SP): AWS.
+- Protocol: SAML 2.0.
+SAML is commonly used for enterprise Single Sign-On (SSO).
+Example
+An employee logs in to the company portal using corporate credentials.
+The identity provider authenticates the employee and sends a signed SAML assertion to AWS.
+AWS validates the assertion and establishes an AWS session.
+
+164. SAML Authentication Flow
+Understand this flow for interviews.
+1. User opens AWS access portal
+   
+   Employee requests access to AWS.
+2. AWS redirects authentication
+   
+   The user is redirected to the configured identity provider.
+3. IdP authenticates user
+   
+   The employee enters corporate credentials and completes any required MFA.
+4. IdP generates SAML assertion
+   
+   The identity provider creates a signed SAML response containing authentication and relevant role information.
+5. AWS validates SAML assertion
+   
+   AWS checks the assertion and its trust configuration.
+6. AWS STS issues temporary credentials
+   
+   AWS establishes an assumed-role session.
+7. User accesses AWS
+   
+   The user can perform actions permitted by the assumed IAM role.
+
+165. Important SAML Components in AWS
+Component	Purpose
+Identity Provider	Authenticates the user
+SAML Provider	Represents the external IdP configuration in IAM
+IAM Role	Defines AWS permissions
+Trust Policy	Allows the SAML provider to assume the role
+SAML Assertion	Carries authentication and role information
+AWS STS	Issues temporary credentials
+
+166. How to Configure SAML Federation in AWS
+Consider an organization using Microsoft Entra ID.
+Step 1: Create a SAML Identity Provider in AWS IAM
+Navigate to:
+AWS Console → IAM → Identity providers → Add provider.
+Select:
+Provider type: SAML
+Upload the identity provider's SAML metadata XML file.
+Example:
+Company-Identity-Provider.xml
+AWS creates a SAML provider ARN.
+arn:aws:iam::123456789012:saml-provider/CompanyIdP
+
+
+Step 2: Create an IAM Role
+Create a role that trusts the SAML provider.
+Example trust policy:
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Principal": {
+        "Federated": "arn:aws:iam::123456789012:saml-provider/CompanyIdP"
+      },
+      "Action": "sts:AssumeRoleWithSAML",
+      "Condition": {
+        "StringEquals": {
+          "SAML:aud": "https://signin.aws.amazon.com/saml"
+        }
+      }
+    }
+  ]
+}
+Important:
+- Federated identifies the SAML provider.
+- sts:AssumeRoleWithSAML allows SAML-based role assumption.
+- SAML:aud validates the intended audience.
+
+Step 3: Attach Permission Policy
+Example: Allow read-only access to EC2.
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": [
+        "ec2:Describe*"
+      ],
+      "Resource": "*"
+    }
+  ]
+}
+Step 4: Configure the Identity Provider
+In Microsoft Entra ID or Okta:
+- Configure AWS as the enterprise application.
+- Configure the AWS SAML endpoint and audience.
+- Configure the appropriate role and SAML provider ARN values.
+- Assign users or groups to the application.
+- Configure the required role attributes.
+Step 5: Test Authentication
+The employee signs in using the corporate identity provider.
+AWS validates the assertion and provides temporary credentials for the configured role.
+
+167. What is AWS STS AssumeRoleWithSAML?
+This API allows a federated user to obtain temporary AWS credentials using a SAML assertion.
+Example:
+aws sts assume-role-with-saml \
+  --role-arn arn:aws:iam::123456789012:role/DeveloperRole \
+  --principal-arn arn:aws:iam::123456789012:saml-provider/CompanyIdP \
+  --saml-assertion <BASE64_ENCODED_SAML_ASSERTION>
+AWS returns temporary credentials:
+{
+  "Credentials": {
+    "AccessKeyId": "ASIAEXAMPLE",
+    "SecretAccessKey": "EXAMPLE_SECRET",
+    "SessionToken": "EXAMPLE_SESSION_TOKEN"
+  }
+}
+These are illustrative values.
+Important: SAML assertions and temporary credentials are sensitive. Never print them in CI/CD logs or commit them to Git.
+
+168. IAM Federation vs IAM Identity Center
+This is an important distinction.
+Feature	Direct IAM SAML Federation	IAM Identity Center
+Authentication	External IdP	Identity Center or external IdP
+AWS account access	Assumed IAM role	Assigned permission set
+Role configuration	Manually configured	Roles provisioned from permission sets
+Centralized multi-account access	Requires additional setup	Core capability
+Common use	Direct federation integrations	Enterprise workforce SSO
+For modern enterprise multi-account workforce access, IAM Identity Center is generally the preferred centralized approach.
+
+169. SAML vs OIDC
+Both are used for federation, but they serve different common use cases.
+Feature	SAML 2.0	OIDC
+Format	XML-based assertions	JSON-based tokens
+Common use	Enterprise workforce SSO	Modern apps and CI/CD
+Authentication	Federated SSO	OAuth 2.0 / OpenID Connect
+AWS STS API	AssumeRoleWithSAML	AssumeRoleWithWebIdentity
+Example	Entra ID to AWS	GitHub Actions to AWS
+
+Real-time DevOps example
+Your GitHub Actions pipeline needs permission to deploy an application to AWS.
+Instead of storing permanent access keys:
+1. GitHub generates an OIDC token.
+2. AWS validates the token against its configured OIDC provider.
+3. AWS checks the IAM role trust policy.
+4. STS issues temporary credentials.
+5. GitHub Actions deploys the application.
+This is OIDC federation, not SAML federation.
+
+170. Production Troubleshooting Scenarios
+Scenario 1: Employee receives AccessDenied during SAML login
+Check:
+1. SAML provider exists in IAM.
+2. IAM role trust policy references the correct provider ARN.
+3. sts:AssumeRoleWithSAML is present.
+4. Audience condition matches the SAML assertion.
+5. SAML assertion is valid and signed by the configured IdP.
+6. User is assigned the correct role in the IdP.
+
+Scenario 2: User authenticates successfully but cannot access S3
+Authentication has succeeded, but authorization may be failing.
+Check:
+- IAM role permissions.
+- S3 bucket policy.
+- SCP restrictions.
+- Permission boundaries.
+- Explicit Deny statements.
+- KMS key policy if the objects use SSE-KMS.
+
+Scenario 3: SAML login suddenly stops working
+Possible causes:
+- IdP signing certificate expired or changed.
+- AWS SAML metadata is outdated.
+- IdP configuration changed.
+- Role mapping changed.
+- Incorrect audience or recipient configuration.
+Check the IdP certificate and metadata configuration, then verify the role trust relationship.
+
+171. What is ABAC?
+ABAC stands for Attribute-Based Access Control.
+It is an authorization model where access is granted or denied based on attributes associated with:
+- IAM users or roles.
+- AWS resources.
+- The request context.
+These attributes are commonly represented using tags.
+Simple example
+Imagine your company has three environments:
+- Development
+- Testing
+- Production
+Your company has multiple DevOps engineers.
+Instead of creating separate IAM policies for every employee, you can use tags to control access.
+
+Example:
+IAM role	Environment tag
+DevOps-Dev	Environment=Dev
+DevOps-Test	Environment=Test
+DevOps-Prod	Environment=Prod
+Resources also have environment tags.
+An IAM policy can compare the role's tag with the resource's tag.
+The user can access resources only when the attributes match.
+
+172. Why do we need ABAC?
+Consider a company with:
+- 100 developers.
+- 20 DevOps engineers.
+- 3 AWS environments.
+- Hundreds of EC2 instances and S3 buckets.
+With traditional RBAC, you may need multiple roles and policies to manage different combinations of access.
+With ABAC:
+- Access is controlled using attributes.
+- Policies can be reused.
+- New resources can inherit the intended access behavior through tags.
+- Permission management becomes easier at scale.
+
+173. RBAC vs ABAC
+This is a frequently asked interview question.
+Feature	RBAC	ABAC
+Full form	Role-Based Access Control	Attribute-Based Access Control
+Access based on	Role	Attributes
+Example	Developer role	Team=Dev
+Policy management	Role-specific policies	Reusable attribute conditions
+Scalability	Can require many roles	Can simplify large-scale access
+Example:
+RBAC:
+DeveloperRole → Access to development resources
+ABAC:
+Team=Dev → Access to resources tagged Team=Dev
+
+174. Important ABAC Components in AWS
+Component	Purpose
+IAM principal tags	Attributes assigned to IAM users or roles
+Resource tags	Attributes assigned to AWS resources
+Request tags	Tags supplied during resource creation
+PrincipalTag	Reads principal's tag value
+ResourceTag	Reads resource's tag value
+RequestTag	Reads requested tag value
+TagKeys	Checks which tag keys are included
+
+175. How ABAC Works in AWS
+Consider this scenario:
+Your IAM role has:
+Team = DevOps
+Environment = Development
+
+Your EC2 instance has:
+Team = DevOps
+Environment = Development
+
+The IAM policy compares the tags.
+IAM Role: DevOpsRole
+Team
+DevOps
+Environment
+Development
+Compare tags
+EC2 Instance
+Team
+DevOps
+Environment
+Development
+Access allowed
+Both tag values match.
+If the resource has Environment=Production, the comparison fails and the policy does not grant access.
+
+176. Implement ABAC Using IAM Policies
+This is the most important practical section.
+Scenario
+You want DevOps engineers to start and stop only EC2 instances belonging to their team.
+IAM role tag:
+Team = DevOps
+EC2 resource tag:
+Team = DevOps
+IAM policy
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": [
+        "ec2:StartInstances",
+        "ec2:StopInstances"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:ResourceTag/Team": "${aws:PrincipalTag/Team}"
+        }
+      }
+    }
+  ]
+}
+Explanation
+- aws:ResourceTag/Team reads the EC2 instance's Team tag.
+- aws:PrincipalTag/Team reads the IAM role's Team tag.
+- StringEquals compares both values.
+- Access is granted only when the values match and the rest of the authorization evaluation permits the request.
+Important: For production, verify that the selected EC2 actions support the relevant resource-level permissions and condition keys. Do not assume every EC2 API supports resource-tag authorization.
+
+177. How to Add Tags to an IAM Role
+AWS CLI:
+aws iam tag-role \
+  --role-name DevOpsRole \
+  --tags Key=Team,Value=DevOps
+
+Add an environment tag:
+aws iam tag-role \
+  --role-name DevOpsRole \
+  --tags Key=Environment,Value=Development
+
+View role tags:
+aws iam list-role-tags \
+  --role-name DevOpsRole
+
+178. How to Add Tags to EC2 Instances
+Example:
+aws ec2 create-tags \
+  --resources i-0123456789abcdef0 \
+  --tags Key=Team,Value=DevOps Key=Environment,Value=Development
+
+View instance tags:
+aws ec2 describe-tags \
+  --filters Name=resource-id,Values=i-0123456789abcdef0
+
+Now the role and EC2 instance have matching attributes.
+
+179. ABAC for Resource Creation
+Another important use case is controlling which resources users can create and which tags they must provide.
+Example:
+A developer should create EC2 instances only with their assigned team tag.
+Policy example:
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": "ec2:RunInstances",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestTag/Team": "${aws:PrincipalTag/Team}"
+        },
+        "ForAllValues:StringEquals": {
+          "aws:TagKeys": [
+            "Team",
+            "Environment"
+          ]
+        }
+      }
+    }
+  ]
+}
+This is an illustrative condition pattern. A complete production RunInstances policy must also authorize all required resource types involved in instance launch, and should enforce mandatory tags appropriately.
+
+180. Important condition keys:
+Condition key	Meaning
+aws:RequestTag/Team	Team tag in the creation request
+aws:ResourceTag/Team	Team tag on an existing resource
+aws:PrincipalTag/Team	Team tag on the IAM principal
+aws:TagKeys	Tag keys included in the request
+
+181. Real-Time Production Scenarios
+Scenario 1: Developers can access another team's EC2 instance
+Example:
+Developer role:
+Team = Dev
+EC2 instance:
+Team = Testing
+Expected result: The ABAC comparison does not grant access.
+Troubleshooting:
+1. Check IAM role tags.
+2. Check EC2 instance tags.
+3. Inspect the IAM policy conditions.
+4. Verify the EC2 action supports the condition key.
+5. Check for other policies that may grant access.
+
+Scenario 2: Developer creates an EC2 instance without tags
+Your company requires all EC2 instances to contain:
+Team
+Environment
+Owner
+If mandatory tags are missing, the request should be denied.
+Use aws:RequestTag and aws:TagKeys conditions to enforce the tagging requirements.
+Scenario 3: Someone changes a resource tag
+A developer changes:
+Team = Dev
+to:
+Team = Production
+This may change who can access the resource under ABAC policies.
+Therefore, restrict ec2:CreateTags and ec2:DeleteTags permissions. Also consider AWS Organizations tag policies and AWS Config for governance and compliance.
+
+182. ABAC in Terraform
+DevOps engineers frequently manage resource tags through Terraform.
+Example:
+resource "aws_instance" "dev_server" {
+  ami           = var.ami_id
+  instance_type = "t3.micro"
+
+  tags = {
+    Name        = "dev-server"
+    Team        = "DevOps"
+    Environment = "Development"
+  }
+}
+
+IAM role tags can also be managed using Terraform:
+resource "aws_iam_role" "devops_role" {
+  name = "DevOpsRole"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect = "Allow"
+      Principal = {
+        Service = "ec2.amazonaws.com"
+      }
+      Action = "sts:AssumeRole"
+    }]
+  })
+
+  tags = {
+    Team        = "DevOps"
+    Environment = "Development"
+  }
+}
+This example creates an EC2-trusted role. The role still needs an appropriate permission policy and instance profile association before an EC2 instance can use it.
+
+183. Important ABAC Limitations
+1. Not all AWS services and actions support resource-tag authorization.
+2. Resource tags must be managed securely.
+3. Users must not be allowed to modify authorization-related tags without proper controls.
+4. Missing tags can cause unexpected access denials.
+5. ABAC does not replace least-privilege policies.
+6. Other IAM authorization controls still apply, including explicit Deny statements and applicable SCPs.
+
+184. What is an IAM Role for AWS Services?
+An IAM role for an AWS service allows that service to access other AWS resources on your behalf.
+Instead of creating an IAM user and storing access keys inside an application, you attach or configure an IAM role with the required permissions.
+The AWS service assumes the role and receives temporary security credentials.
+
+Real-time example
+You have an application running on an EC2 instance.
+The application needs to download configuration files from S3.
+How does EC2 access S3?
+You create an IAM role with S3 read permissions and attach it to the EC2 instance.
+The application uses the role's temporary credentials.
+EC2 Instance
+Application running
+Assumes IAM role
+IAM Role
+EC2-S3-Access-Role
+Temporary credentialsAmazon S3
+Read configuration files
+
+
+185. Why do we need IAM Roles for AWS Services?
+Without IAM roles:
+- Developers may hardcode AWS access keys.
+- Credentials may accidentally get committed to GitHub.
+- Key rotation becomes difficult.
+- Credential leakage creates security risks.
+With IAM roles:
+- No permanent access keys are required.
+- AWS provides temporary credentials.
+- Permissions can be controlled centrally.
+- Credentials can be rotated automatically.
+- Least-privilege access can be implemented.
+
+186. Important AWS Services That Use IAM Roles
+AWS service	IAM role usage
+EC2	Access S3, CloudWatch and other AWS services
+Lambda	Access DynamoDB, S3 and other services
+ECS	Application task permissions and execution permissions
+EKS	IRSA or EKS Pod Identity for pod permissions
+CodeBuild	Access S3, ECR and CloudWatch
+Glue	Access S3 and data sources
+Step Functions	Invoke other AWS services
+The exact role type and configuration differ by service.
+
+187. How IAM Roles Work with AWS Services
+An IAM role has two important components:
+1. Trust policy.
+2. Permission policy.
+A. Trust Policy
+Defines which entity can assume the role.
+
+Example: Allow EC2 to assume a role.
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Principal": {
+        "Service": "ec2.amazonaws.com"
+      },
+      "Action": "sts:AssumeRole"
+    }
+  ]
+}
+Here:
+ec2.amazonaws.com
+is the trusted service principal.
+
+188. Permission Policy
+Defines what the assumed role can do.
+Example: Allow reading objects from S3.
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:ListBucket"
+      ],
+      "Resource": [
+        "arn:aws:s3:::company-config",
+        "arn:aws:s3:::company-config/*"
+      ]
+    }
+  ]
+}
+Interview point:
+- Trust policy: Who can assume the role?
+- Permission policy: What can the role do?
+
+189. IAM Role for EC2
+Production scenario
+Your EC2 instance runs a Python application.
+The application needs to upload log files to S3.
+Create a role:
+EC2-S3-Access-Role
+Trust relationship:
+ec2.amazonaws.com
+Permissions:
+s3:PutObject
+s3:GetObject
+Then create an instance profile and associate it with EC2.
+cloudofthings.net
+CLI example:
+aws iam create-role \
+  --role-name EC2-S3-Access-Role \
+  --assume-role-policy-document file://trust-policy.json
+Attach a permission policy:
+aws iam put-role-policy \
+  --role-name EC2-S3-Access-Role \
+  --policy-name S3AccessPolicy \
+  --policy-document file://s3-policy.json
+Create an instance profile:
+aws iam create-instance-profile \
+  --instance-profile-name EC2-S3-Access-Profile
+Add the role:
+aws iam add-role-to-instance-profile \
+  --instance-profile-name EC2-S3-Access-Profile \
+  --role-name EC2-S3-Access-Role
+Associate it with an EC2 instance:
+aws ec2 associate-iam-instance-profile \
+  --instance-id i-0123456789abcdef0 \
+  --iam-instance-profile Name=EC2-S3-Access-Profile
+
+190. IAM Role for Lambda
+Production scenario
+You have a Lambda function that processes uploaded images.
+Whenever an image is uploaded to S3:
+1. S3 triggers Lambda.
+2. Lambda processes the image.
+3. Lambda stores the processed image in another S3 location.
+Lambda requires an execution role.
+Trust policy:
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Principal": {
+        "Service": "lambda.amazonaws.com"
+      },
+      "Action": "sts:AssumeRole"
+    }
+  ]
+}
+
+Permission policy:
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:PutObject"
+      ],
+      "Resource": "arn:aws:s3:::image-processing-bucket/*"
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogGroup",
+        "logs:CreateLogStream",
+        "logs:PutLogEvents"
+      ],
+      "Resource": "*"
+    }
+  ]
+}
+The Lambda execution role is configured when creating or updating the function.
+
+191. IAM Roles in ECS
+This is especially important for DevOps interviews.
+ECS has three different role concepts.
+Role	Purpose
+ECS task execution role	Used by ECS infrastructure to pull container images and send logs
+ECS task role	Used by application code inside the container
+ECS service-linked role	Used by ECS for service-level operations
+Real-time example
+Your ECS application runs inside a container.
+The application needs to read customer data from DynamoDB.
+Use an ECS task role.
+If the container needs to pull an image from private ECR and send logs to CloudWatch, configure the task execution role.
+ECS task architecture
+ECS infrastructure
+Task execution role
+- Pull image from ECR
+- Send logs to CloudWatch
+Application container
+Task role
+- Read from DynamoDB
+- Access permitted S3 objects
+
+192. IAM Roles for EKS
+In Kubernetes running on EKS, applications inside pods may need AWS permissions.
+Two important approaches are:
+- IAM Roles for Service Accounts (IRSA).
+- EKS Pod Identity.
+These allow Kubernetes workloads to receive AWS permissions without distributing static access keys to containers.
+
+Example:
+An application pod needs access to S3.
+Instead of attaching broad permissions to the worker node role, assign a dedicated IAM role to the Kubernetes service account or configure EKS Pod Identity.
+This provides workload-level permissions.
+
+193. IAM Role for CodeBuild
+Production scenario
+Your CI/CD pipeline uses AWS CodeBuild.
+CodeBuild needs to:
+- Pull source code.
+- Download dependencies.
+- Push Docker images to ECR.
+- Upload build artifacts to S3.
+- Send logs to CloudWatch.
+Create a CodeBuild service role.
+
+Trust policy:
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Principal": {
+        "Service": "codebuild.amazonaws.com"
+      },
+      "Action": "sts:AssumeRole"
+    }
+  ]
+}
+Attach only the required ECR, S3 and CloudWatch permissions.
+
+194. Important Difference: Service Role vs Service-Linked Role
+You already studied service-linked roles in Topic 14. Understand the distinction here.
+Service role	Service-linked role
+Created for a service to assume	Linked to a specific AWS service
+Permissions configured by administrator	Permissions managed by AWS
+Example: Lambda execution role	Example: AWSServiceRoleForAutoScaling
+Used for service operations you configure	Used for service-integrated AWS operations
+An ECS task role is also different: it provides permissions to application code, not general ECS infrastructure operations.
+
+195. Production Troubleshooting Scenarios
+Scenario 1: EC2 cannot access S3
+Error:
+AccessDenied: Access Denied
+Troubleshooting:
+1. Verify the IAM role is attached to the EC2 instance.
+2. Verify the instance profile association.
+3. Check the role's trust policy.
+4. Check the role permission policy.
+5. Verify the S3 bucket policy.
+6. Check SCP and permission boundaries.
+7. Check KMS permissions if encryption is enabled.
+Verify the active identity:
+aws sts get-caller-identity
+
+Scenario 2: Lambda function cannot write to CloudWatch Logs
+Check:
+1. Lambda execution role.
+2. Trust relationship with lambda.amazonaws.com.
+3. CloudWatch Logs permissions.
+4. Applicable permission boundaries or SCPs.
+
+Scenario 3: ECS container cannot access DynamoDB
+Check:
+1. Is the DynamoDB permission attached to the ECS task role?
+2. Is the correct task role configured in the task definition?
+3. Is the application using the container credential provider?
+4. Are there restrictive resource policies or SCPs?
+5. Is the application using the correct AWS Region?
+
+Scenario 4: CodeBuild cannot push Docker image to ECR
+Check:
+- CodeBuild service role.
+- ECR repository permissions.
+- ecr:GetAuthorizationToken.
+- ecr:BatchCheckLayerAvailability.
+- ecr:InitiateLayerUpload.
+- ecr:UploadLayerPart.
+- ecr:CompleteLayerUpload.
+- ecr:PutImage.
+
+196. Best Practices
+1. Always use IAM roles for AWS workloads.
+2. Avoid hardcoding AWS access keys.
+3. Follow least-privilege permissions.
+4. Use separate roles for separate workloads.
+5. Restrict role trust policies.
+6. Avoid attaching broad managed policies unnecessarily.
+7. Use CloudTrail to audit role assumptions.
+8. Review unused roles and permissions.
+9. Use workload identity mechanisms for EKS.
+10. Prefer OIDC for external CI/CD platforms.
+
+197. What is the Principle of Least Privilege?
+The Principle of Least Privilege (PoLP) means giving users, applications and services only the permissions required to perform their tasks.
+Do not provide unnecessary permissions.
+Real-time production example
+Your company has a developer who needs to upload files to S3.
+There are two approaches.
+Bad practice
+AdministratorAccess
+s3:*
+ec2:*
+iam:*
+rds:*
+lambda:*
+The developer gets unnecessary access to many AWS services.
+Recommended
+Limited S3 permissions
+s3:PutObject
+s3:GetObject
+Access is restricted to the required S3 bucket.
+The second approach follows least privilege.
+
+198. Why is Least Privilege Important?
+Without least privilege:
+- Developers may accidentally delete production resources.
+- Compromised credentials can cause extensive damage.
+- Applications may access sensitive data unnecessarily.
+- Security auditing becomes difficult.
+- Compliance requirements may be violated.
+With least privilege:
+- Reduced attack surface.
+- Better access control.
+- Reduced impact of compromised credentials.
+- Easier auditing.
+- Better production security.
+
+199. Important IAM Security Best Practices
+1. Avoid using the Root User
+The AWS root user has unrestricted access to the AWS account.
+Best practices:
+- Do not use root for daily operations.
+- Enable MFA.
+- Protect root credentials.
+- Avoid creating root access keys.
+- Use an administrative role or IAM Identity Center for normal administration.
+2. Enable MFA
+Enable MFA for human users, particularly administrators.
+Prefer phishing-resistant security keys where supported.
+3. Use IAM Roles Instead of Access Keys
+Avoid permanent credentials for applications.
+Examples:
+Workload	Recommended identity
+EC2	EC2 instance role
+Lambda	Lambda execution role
+ECS	Task role
+EKS	Pod identity or IRSA
+GitHub Actions	OIDC federation
+4. Follow Least Privilege
+Avoid granting:
+{
+  "Effect": "Allow",
+  "Action": "*",
+  "Resource": "*"
+}
+Instead, grant only required actions and resources.
+5. Avoid Long-Lived Access Keys
+Use temporary credentials through AWS STS wherever possible.
+6. Use IAM Identity Center
+For enterprise environments, centrally manage workforce access using IAM Identity Center.
+7. Enable CloudTrail
+Track AWS API activity and investigate suspicious operations.
+8. Review Unused Permissions
+Use IAM Access Analyzer and IAM Access Advisor to identify unused permissions and credentials.
+9. Use Permission Boundaries
+Set maximum permissions for IAM users and roles when delegating IAM administration.
+10. Use Service Control Policies
+Apply organization-level permission guardrails through AWS Organizations.
+
+200. Secure IAM Architecture for a Production Environment
+Consider a company with Dev, QA and Production AWS accounts.
+AWS IAM Identity Center
+Centralized workforce access
+Dev
+Developer
+Limited access
+QA
+Tester
+Testing access
+Production
+DevOps
+Restricted access
+Security guardrails
+SCP + MFA + Permission Boundaries + CloudTrail
+This architecture separates environments and centralizes access management.
+
+201. How to Implement Least Privilege in IAM
+Scenario
+A DevOps engineer needs to restart EC2 instances but should not terminate them.
+Create a custom policy:
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "AllowInstanceRestart",
+      "Effect": "Allow",
+      "Action": [
+        "ec2:StartInstances",
+        "ec2:StopInstances",
+        "ec2:RebootInstances",
+        "ec2:DescribeInstances"
+      ],
+      "Resource": "*"
+    }
+  ]
+}
+This policy does not grant ec2:TerminateInstances.
+For production, further restrict instance actions to the required instance ARNs and applicable tag conditions where supported. DescribeInstances generally requires Resource: "*".
+Verify the policy
+Use IAM Policy Simulator:
+aws iam simulate-principal-policy \
+  --policy-source-arn arn:aws:iam::123456789012:role/DevOpsRole \
+  --action-names ec2:StartInstances ec2:TerminateInstances \
+  --resource-arns arn:aws:ec2:ap-south-1:123456789012:instance/i-0123456789abcdef0
+Expected outcome, assuming no other applicable policies grant or deny these actions:
+Action	Result
+StartInstances	Allowed
+TerminateInstances	Implicit Deny
+
+202. IAM Security Best Practices for CI/CD
+This is particularly important for DevOps interviews.
+Consider a GitHub Actions pipeline deploying an application to AWS.
+Avoid this:
+env:
+  AWS_ACCESS_KEY_ID: hardcoded-access-key
+  AWS_SECRET_ACCESS_KEY: hardcoded-secret-key
+Recommended approach:
+Use GitHub OIDC to assume an AWS IAM role.
+GitHub Actions
+OIDC authentication
+
+AWS STS
+AssumeRoleWithWebIdentity
+
+Temporary credentials
+Deployment IAM role
+
+Example trust policy conditions:
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Principal": {
+        "Federated": "arn:aws:iam::123456789012:oidc-provider/token.actions.githubusercontent.com"
+      },
+      "Action": "sts:AssumeRoleWithWebIdentity",
+      "Condition": {
+        "StringEquals": {
+          "token.actions.githubusercontent.com:aud": "sts.amazonaws.com"
+        },
+        "StringLike": {
+          "token.actions.githubusercontent.com:sub": "repo:mycompany/myapp:ref:refs/heads/main"
+        }
+      }
+    }
+  ]
+}
+This restricts role assumption to the specified repository and branch subject.
+The role's permission policy should separately contain only the deployment permissions required.
+
+203. IAM Security Monitoring Tools
+Know the purpose of each service.
+AWS service/tool	Purpose
+CloudTrail	Records AWS API activity
+IAM Access Analyzer	Identifies external access and unused access
+IAM Credential Report	Audits IAM user credentials
+IAM Policy Simulator	Tests authorization decisions
+AWS Config	Evaluates resource configuration compliance
+GuardDuty	Detects potential security threats
+Security Hub	Centralizes security findings
+CloudWatch	Monitoring, metrics and alarms
+
+204. Real-Time Production Security Scenarios
+Scenario 1: Developer accidentally deletes production EC2 instances
+Problem: Developer has broad EC2 permissions.
+Solution:
+1. Remove unnecessary permissions.
+2. Create separate Dev and Production roles.
+3. Restrict production access.
+4. Apply appropriate SCP guardrails.
+5. Monitor destructive API calls using CloudTrail.
+6. Use approval-controlled deployment workflows where appropriate.
+
+Scenario 2: AWS access key leaked on GitHub
+Problem: An employee accidentally commits an AWS secret key.
+Immediate response:
+1. Disable the compromised access key.
+2. Investigate CloudTrail for suspicious API activity.
+3. Identify affected resources and actions.
+4. Rotate any other exposed credentials.
+5. Remove the secret from the repository and history as appropriate.
+6. Investigate the source of the leak.
+7. Replace long-lived credentials with role-based authentication.
+Important: Deleting the key from GitHub alone is not sufficient. Treat it as compromised.
+
+Scenario 3: Application has excessive IAM permissions
+Problem: Application has AdministratorAccess.
+Solution:
+1. Identify the actual AWS API calls made by the application.
+2. Review CloudTrail activity.
+3. Generate a starting policy using IAM Access Analyzer.
+4. Remove unnecessary permissions.
+5. Test in Development.
+6. Deploy the revised role.
+7. Monitor for denied operations.
+Scenario 4: Unauthorized user accesses an S3 bucket
+Problem: An S3 bucket policy accidentally allows public access.
+
+Solution:
+1. Inspect the bucket policy.
+2. Check Block Public Access settings.
+3. Use IAM Access Analyzer to identify external access.
+4. Remove unintended public permissions.
+5. Review CloudTrail for access activity.
+6. Validate the corrected configuration.
+
+205. What is AWS CloudTrail?
+AWS CloudTrail is an AWS service that records account activity and API calls made by users, roles and AWS services.
+
+It helps you answer:
+- Who performed an AWS operation?
+- What action was performed?
+- Which resource was affected?
+- When did the action happen?
+- From which IP address did the request originate?
+- Was the operation successful or denied?
+
+Real-time production scenario
+Imagine an EC2 instance in your Production account was terminated unexpectedly.
+Your manager asks:
+Who terminated the instance?
+Using CloudTrail, you can investigate the API event and identify:
+- IAM user or assumed role.
+- API operation.
+- Event timestamp.
+- Source IP address.
+- Instance ID.
+- Whether the request succeeded.
+This is why CloudTrail is essential for production auditing.
+2. How CloudTrail Works
+AWS identities
+
+IAM users, roles, services and federated users
+
+AWS API activity
+
+AWS CloudTrail
+
+Records API events
+
+S3
+
+Long-term storage
+
+CloudWatch Logs
+
+Monitoring and alerts
+
+Security / DevOps team
+
+Audit and investigate activity
+
+206. Types of CloudTrail Events
+Understand these three event categories.
+A. Management Events
+Management events record operations performed on AWS resources and account configurations.
+Examples:
+CreateRole
+DeleteRole
+AttachRolePolicy
+CreateBucket
+TerminateInstances
+CreateSecurityGroup
+They include:
+- Read events.
+- Write events.
+Read events: Operations that retrieve information.
+Example:
+DescribeInstances
+GetRole
+ListBuckets
+Write events: Operations that modify resources.
+Example:
+CreateRole
+DeleteBucket
+TerminateInstances
+Management events are logged by default in CloudTrail Event History, with a 90-day retention period for the selected Region.
+
+207. Data Events
+Data events record operations performed on or within resources.
+Examples:
+Service	Data event
+S3	GetObject, PutObject, DeleteObject
+Lambda	Invoke function
+DynamoDB	PutItem, GetItem, DeleteItem
+Important: Data events are not logged by default in Event History. You must configure a trail or event data store to capture the relevant data events.
+
+208. Network Activity Events
+These record selected AWS network-related API activity, such as calls made through VPC endpoints.
+They can help identify unusual API access patterns through network paths.
+
+209. Management Events vs Data Events
+Feature	Management events	Data events
+Purpose	Resource configuration and account operations	Resource-level operations
+Example	CreateRole	S3 GetObject
+Default Event History	Yes	No
+Configuration	Available by default in Event History	Must be explicitly configured
+Volume	Generally lower	Can be high
+Interview example:
+- Someone deletes an IAM role: Management event.
+- Someone downloads an S3 object: Data event.
+
+210. What is CloudTrail Event History?
+CloudTrail Event History provides a searchable record of management events from the previous 90 days in a Region.
+You can filter events by:
+- Event name.
+- Username.
+- Event source.
+- Resource name.
+- Date and time.
+Example:
+You want to find who deleted an IAM role.
+Search for:
+Event name: DeleteRole
+Then inspect the event details.
+community.cloudbank.org
+
+211. CloudTrail Event Structure
+This is very important for production troubleshooting.
+Example CloudTrail event:
+{
+  "eventVersion": "1.08",
+  "eventSource": "ec2.amazonaws.com",
+  "eventName": "TerminateInstances",
+  "awsRegion": "ap-south-1",
+  "sourceIPAddress": "203.0.113.10",
+  "userIdentity": {
+    "type": "AssumedRole",
+    "arn": "arn:aws:sts::123456789012:assumed-role/DevOpsRole/session"
+  },
+  "requestParameters": {
+    "instancesSet": {
+      "items": [
+        {
+          "instanceId": "i-0123456789abcdef0"
+        }
+      ]
+    }
+  },
+  "responseElements": {
+    "instancesSet": {
+      "items": []
+    }
+  }
+}
+Important fields:
+Field	Meaning
+eventSource	AWS service that received the API call
+eventName	API operation performed
+eventTime	Time of the event
+userIdentity	Identity that performed the operation
+sourceIPAddress	Request source IP
+requestParameters	Request details
+responseElements	Response details
+errorCode	Error code, if request failed
+errorMessage	Error details, if available
+
+212. How to Search CloudTrail Using AWS CLI
+A. Find who deleted an IAM role
+aws cloudtrail lookup-events \
+  --lookup-attributes AttributeKey=EventName,AttributeValue=DeleteRole \
+  --region ap-south-1
+
+B. Find EC2 termination events
+aws cloudtrail lookup-events \
+  --lookup-attributes AttributeKey=EventName,AttributeValue=TerminateInstances \
+  --region ap-south-1
+
+C. Find events performed by a specific IAM user
+aws cloudtrail lookup-events \
+  --lookup-attributes AttributeKey=Username,AttributeValue=developer-user \
+  --region ap-south-1
+
+D. Search events from a particular AWS service
+aws cloudtrail lookup-events \
+  --lookup-attributes AttributeKey=EventSource,AttributeValue=iam.amazonaws.com \
+  --region ap-south-1
+
+E. Extract event details using jq
+aws cloudtrail lookup-events \
+  --lookup-attributes AttributeKey=EventName,AttributeValue=DeleteRole \
+  --region ap-south-1 \
+  --query 'Events[].CloudTrailEvent' \
+  --output text | jq .
+Note: lookup-events searches management events in the Event History. It is not a substitute for querying all configured data events.
+
+213. What is a CloudTrail Trail?
+A trail allows you to deliver CloudTrail events to an S3 bucket and optionally CloudWatch Logs.
+Why do we need a trail?
+Event History only provides 90 days of management event history.
+For long-term auditing, companies create trails and store events in S3.
+Create a trail
+aws cloudtrail create-trail \
+  --name production-trail \
+  --s3-bucket-name company-cloudtrail-logs \
+  --is-multi-region-trail \
+  --enable-log-file-validation
+
+Start logging:
+aws cloudtrail start-logging \
+  --name production-trail
+
+Check trail status:
+aws cloudtrail get-trail-status \
+  --name production-trail
+
+Important:
+- Multi-region trail captures supported events across enabled Regions.
+- Log file validation helps detect modifications to delivered log files.
+- Protect the destination S3 bucket with appropriate access controls, encryption and retention policies.
+
+214. CloudTrail Integration with CloudWatch
+This is particularly important for production monitoring.
+Imagine someone disables CloudTrail or deletes an IAM role.
+You want an immediate alert.
+You can integrate CloudTrail with CloudWatch Logs and create metric filters and alarms.
+Example flow:
+CloudTrail event
+DeleteRole
+CloudWatch Logs
+Event matching
+CloudWatch Metric Filter
+Counts matching events
+Alarm
+SNS notification to security team
+Example CloudWatch metric filter pattern for role deletion:
+{ $.eventName = "DeleteRole" }
+This filter matches events where the API event name is DeleteRole.
+
+215. CloudTrail and IAM Security Monitoring
+Important IAM activities to monitor:
+Event	Security concern
+CreateAccessKey	New credentials created
+DeleteAccessKey	Credentials deleted
+CreateLoginProfile	Console password created
+AttachUserPolicy	Permissions changed
+AttachRolePolicy	Role permissions changed
+PutRolePolicy	Inline role policy changed
+UpdateAssumeRolePolicy	Trust relationship changed
+CreatePolicyVersion	Managed policy changed
+DeleteTrail	Audit logging disabled
+Monitoring these operations helps identify suspicious IAM changes.
+
+216. Real-Time Production Troubleshooting
+Scenario 1: Someone deleted a production IAM role
+Problem:
+Your application suddenly cannot access S3.
+Investigation:
+1. Open CloudTrail.
+2. Search for DeleteRole.
+3. Identify the user or assumed role.
+4. Check the event timestamp.
+5. Identify the deleted role.
+6. Review surrounding events for context.
+7. Restore the role with the correct trust and permission policies if authorized.
+
+Scenario 2: Unknown user is terminating EC2 instances
+Investigation:
+1. Search for TerminateInstances.
+2. Identify userIdentity.
+3. Check the source IP address.
+4. Inspect request parameters.
+5. Determine whether the action came from a human or automation role.
+6. Investigate the credentials and related activity.
+7. Disable compromised credentials if compromise is confirmed.
+
+Scenario 3: S3 objects are being deleted unexpectedly
+Search for:
+Event name: DeleteObject
+But remember: DeleteObject is an S3 data event.
+You must have configured S3 data event logging in advance to capture it.
+If data events were not enabled, CloudTrail Event History will not reconstruct those missing events.
+
+Scenario 4: CloudTrail logging suddenly stops
+Check:
+aws cloudtrail get-trail-status \
+  --name production-trail
+Investigate:
+- Whether logging is enabled.
+- S3 bucket permissions.
+- KMS key permissions, if SSE-KMS is used.
+- Trail configuration changes.
+- CloudTrail delivery errors.
+- Relevant CloudTrail events showing who modified the trail.
+
+217. CloudTrail vs CloudWatch vs AWS Config
+Frequently asked interview comparison.
+Service	Primary responsibility
+CloudTrail	Who performed an API operation?
+CloudWatch	What is happening with metrics, logs and alarms?
+AWS Config	How is a resource configured, and how did its configuration change?
+Example:
+- Who terminated EC2? CloudTrail.
+- Is EC2 CPU utilization high? CloudWatch.
+- Was the security group changed from the approved configuration? AWS Config.
+
+218. DevOps Best Practices
+1. Enable a multi-region CloudTrail trail.
+2. Enable log file validation.
+3. Store audit logs in a protected S3 bucket.
+4. Configure appropriate retention policies.
+5. Enable relevant S3 and Lambda data events.
+6. Integrate important events with CloudWatch Logs.
+7. Create alarms for sensitive IAM operations.
+8. Restrict access to audit logs.
+9. Use encryption for stored logs.
+10. Monitor changes to CloudTrail itself.
+
+219. How AWS evaluates IAM permissions
+AWS evaluates multiple policy types before authorizing an API request.
+Core rules:
+1. Explicit Deny always overrides Allow.
+2. If no applicable Allow exists, the request is implicitly denied.
+3. An Allow in one policy does not automatically override a restriction in another policy.
+4. Trust policies control role assumption; permission policies control actions after assumption.
+Simplified authorization flow
+Application makes AWS API request
+Identify principal, action and resource
+Evaluate applicable policies and restrictions
+Identity policy · Resource policy · Boundary · Session policy · SCP/RCP · Endpoint policy · Service-specific controls
+Explicit Deny
+Denied
+Applicable Allow
+Potentially allowed
+An applicable Allow must survive all relevant authorization restrictions. The exact evaluation depends on the principal type and service.
+
+220. Understand the important policy layers
+Policy type	Purpose
+Identity-based policy	Permissions attached to user, group or role
+Resource-based policy	Permissions attached to S3 bucket, SQS queue, etc.
+Permissions boundary	Maximum permissions an IAM identity can receive
+Session policy	Restricts permissions for an assumed-role session
+SCP	Maximum permissions available in an Organizations member account
+RCP	Restricts access to supported resources in an Organizations environment
+VPC endpoint policy	Controls requests passing through a VPC endpoint
+KMS key policy	Controls access to a KMS key
+Trust policy	Controls who can assume a role
+Important distinction: These policies do not all work in the same way. Identity and resource policies can provide grants, while boundaries, session policies and organization policies impose restrictions. Endpoint policies add another access-control check for requests using that endpoint.
+
+221. Advanced production scenarios
+Scenario 1: Identity policy allows, but SCP denies
+A developer has an IAM policy allowing S3 deletion.
+
+Identity policy:
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": "s3:DeleteObject",
+      "Resource": "arn:aws:s3:::production-bucket/*"
+    }
+  ]
+}
+But the AWS Organization has an SCP:
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Deny",
+      "Action": "s3:DeleteObject",
+      "Resource": "*"
+    }
+  ]
+}
+
+Access denied
+Why? The SCP explicitly denies deletion. The IAM Allow cannot override it.
+Production use case: Prevent developers from deleting production data even if their IAM policies grant deletion permissions.
+
+Scenario 2: Identity policy allows, but permissions boundary blocks
+IAM role policy:
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": [
+        "ec2:*",
+        "s3:*"
+      ],
+      "Resource": "*"
+    }
+  ]
+}
+Permissions boundary:
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:PutObject"
+      ],
+      "Resource": "*"
+    }
+  ]
+}
+Result:
+Action	Result
+s3:GetObject	Allowed, assuming other checks pass
+s3:PutObject	Allowed, assuming other checks pass
+ec2:RunInstances	Denied
+s3:DeleteObject	Denied
+Why? The boundary does not include these additional permissions.
+Production use case: Allow developers to access S3 but prevent them from launching EC2 instances or deleting objects.
+
+Scenario 3: Role assumption succeeds, but S3 access fails
+Consider two separate checks:
+Step 1 – Trust policy
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Principal": {
+        "AWS": "arn:aws:iam::111111111111:root"
+      },
+      "Action": "sts:AssumeRole"
+    }
+  ]
+}
+This allows the trusted account's principal to assume the role, subject to the caller's own permissions.
+
+Step 2 – Role permission policy
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": "s3:GetObject",
+      "Resource": "arn:aws:s3:::app-data/*"
+    }
+  ]
+}
+The role can read objects in app-data, but cannot delete them.
+Key interview point: Successful AssumeRole does not mean the assumed role has permission to perform every AWS action.
+
+Scenario 4: S3 allows access, but KMS denies decryption
+An application has permission to read an encrypted S3 object.
+S3 policy allows:
+{
+  "Effect": "Allow",
+  "Action": "s3:GetObject",
+  "Resource": "arn:aws:s3:::secure-bucket/*"
+}
+But the object is encrypted with SSE-KMS.
+The application also needs permission to decrypt using the relevant KMS key, and the KMS key policy must permit the access path.
+Typical required permission:
+{
+  "Effect": "Allow",
+  "Action": "kms:Decrypt",
+  "Resource": "arn:aws:kms:ap-south-1:123456789012:key/KEY-ID"
+}
+S3 GetObject can still fail
+Why? S3 authorization and KMS authorization are separate checks.
+Production use case: Application gets AccessDenied while downloading encrypted objects even though its S3 policy looks correct.
+
+Scenario 5: VPC endpoint policy blocks S3 access
+An EC2 instance accesses S3 through a VPC endpoint.
+Its IAM role permits s3:GetObject, but the endpoint policy only permits access to another bucket.
+Example endpoint policy:
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Principal": "*",
+      "Action": "s3:GetObject",
+      "Resource": "arn:aws:s3:::approved-bucket/*"
+    }
+  ]
+}
+The application requests:
+s3://production-bucket/config.json
+Access denied
+Why? The request passes through an endpoint whose policy does not allow that bucket.
+
+Scenario 6: Session policy restricts an assumed role
+Suppose an IAM role has permission to access:
+s3:GetObject
+s3:PutObject
+s3:DeleteObject
+But the role is assumed with this session policy:
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:PutObject"
+      ],
+      "Resource": "*"
+    }
+  ]
+}
+The resulting session cannot delete objects.
+Why? The session policy restricts the permissions available to that session. It does not grant permissions the role does not already have.
+
+222. Important resource-based policy nuance
+This is a common advanced interview question.
+A resource-based policy can grant permissions directly to different types of principals.
+For example:
+- IAM role ARN: arn:aws:iam::123456789012:role/AppRole
+- Assumed-role session ARN: arn:aws:sts::123456789012:assumed-role/AppRole/session1
+In certain same-account cases, granting directly to an IAM role ARN and granting directly to a role session ARN have different interactions with implicit denies from permissions boundaries and session policies.
+A direct grant to a role session principal can provide permissions that are not blocked by those implicit denies in the same way as a grant to the role ARN.
+However:
+- Explicit denies still override.
+- SCPs and other applicable controls still matter.
+- Cross-account access requires the relevant account-side authorization checks.
+- Do not assume every resource policy bypasses a permissions boundary.
+Interview takeaway: Always identify the exact principal named in the resource policy before reasoning about policy evaluation.
+
+223. How to troubleshoot IAM AccessDenied in production
+Use this debugging sequence.
+Step 1: Identify the active AWS identity
+aws sts get-caller-identity
+Check:
+- Account ID
+- ARN
+- Whether the request is from an IAM user or assumed role
+
+Step 2: Identify the exact failed action and resource
+Example:
+Action: s3:PutObject
+Resource: arn:aws:s3:::production-bucket/app/file.txt
+Region: ap-south-1
+
+Step 3: Inspect identity permissions
+aws iam list-attached-role-policies \
+  --role-name AppRole
+
+aws iam list-role-policies \
+  --role-name AppRole
+
+Step 4: Check the permissions boundary
+aws iam get-role \
+  --role-name AppRole
+Look for PermissionsBoundary.
+
+Step 5: Check the resource policy
+For S3:
+aws s3api get-bucket-policy \
+  --bucket production-bucket
+
+Step 6: Check organization restrictions
+Review:
+- SCPs attached to the account, OU and root.
+- Applicable RCPs.
+- Explicit deny statements.
+
+Step 7: Check the session policy
+If using AssumeRole, inspect the parameters used when the session was created. The session policy may have narrowed permissions.
+
+Step 8: Check service-specific controls
+For S3/KMS, inspect:
+- KMS key policy
+- KMS grants
+- Encryption configuration
+- Bucket policy
+- VPC endpoint policy
+Step 9: Check CloudTrail
+aws cloudtrail lookup-events \
+  --lookup-attributes \
+  AttributeKey=EventName,AttributeValue=PutObject \
+  --max-results 20
+CloudTrail can help identify the principal, event, resource and error details. S3 object operations may require CloudTrail data events to be enabled; they are not automatically included in Event History.
+
+224. Common AWS authorization error messages
+Error message	What to investigate
+no identity-based policy allows	Missing identity Allow
+explicit deny in an identity-based policy	Explicit Deny in IAM policy
+explicit deny in a service control policy	SCP restriction
+not authorized to perform sts:AssumeRole	Caller permission or target trust policy
+because no resource-based policy allows	Resource policy grant missing
+AccessDenied on encrypted S3 object	KMS permissions and key policy
+not authorized through VPC endpoint	Endpoint policy
+
+225. IAM Policy Simulator – limitations
+The IAM Policy Simulator is useful for testing identity and resource policy scenarios, but it does not fully reproduce every live AWS authorization decision.
+Limitations include:
+- Some service-specific resource policies and conditions are not fully simulated.
+- It does not guarantee that an actual request will succeed.
+- Organization policies and service-specific controls may require separate inspection.
+- Runtime context, resource configuration and KMS behavior can affect actual access.
+Example CLI:
+aws iam simulate-principal-policy \
+  --policy-source-arn arn:aws:iam::123456789012:role/AppRole \
+  --action-names s3:GetObject \
+  --resource-arns arn:aws:s3:::production-bucket/file.txt
+Use the simulator as one debugging tool, not as final proof of authorization.
+
+1. Scenario: EC2 application cannot access S3
+Production incident
+Problem:
+An application running on EC2 needs to download configuration files from S3.
+Application logs:
+AccessDenied: Access Denied
+Possible root causes:
+1. EC2 instance has no IAM role.
+2. Instance profile is missing or incorrect.
+3. IAM role lacks s3:GetObject.
+4. S3 bucket policy denies access.
+5. SCP blocks S3 access.
+6. KMS permissions are missing for encrypted objects.
+
+Step 1 – Check the active identity
+Connect to EC2 and run:
+aws sts get-caller-identity
+Expected output should identify the EC2 assumed role.
+
+Step 2 – Check instance profile
+aws ec2 describe-instances \
+  --instance-ids i-1234567890abcdef0 \
+  --query "Reservations[].Instances[].IamInstanceProfile"
+
+Step 3 – Check IAM role policy
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": "s3:GetObject",
+      "Resource": "arn:aws:s3:::app-config-bucket/*"
+    }
+  ]
+}
+
+Step 4 – Test access
+aws s3 cp \
+  s3://app-config-bucket/config.json \
+  /tmp/config.json
+
+Resolution: Attach the correct least-privilege role to the EC2 instance and resolve any bucket, organization or KMS restrictions.
+Interview answer: I first verify the EC2 identity using STS, then check its instance profile, IAM role permissions, S3 bucket policy, SCP and KMS permissions.
+
+226. Scenario: GitHub Actions pipeline cannot deploy to AWS
+CI/CD deployment failure
+Problem:
+
+A GitHub Actions pipeline deploys a Docker image to Amazon ECR.
+
+Error:
+AccessDenied: User is not authorized to perform
+ecr:GetAuthorizationToken
+
+
+Possible root causes:
+- Missing ECR permissions.
+- Incorrect GitHub OIDC trust policy.
+- Incorrect AWS account or role ARN.
+- Incorrect repository or branch condition.
+- Wrong AWS region.
+Step 1 – Configure OIDC trust policy
+
+Example trust policy:
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Principal": {
+        "Federated": "arn:aws:iam::123456789012:oidc-provider/token.actions.githubusercontent.com"
+      },
+      "Action": "sts:AssumeRoleWithWebIdentity",
+      "Condition": {
+        "StringEquals": {
+          "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+          "token.actions.githubusercontent.com:sub": "repo:company/myapp:ref:refs/heads/main"
+        }
+      }
+    }
+  ]
+}
+
+
+Step 2 – Attach ECR permissions
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": [
+        "ecr:GetAuthorizationToken"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "ecr:BatchCheckLayerAvailability",
+        "ecr:InitiateLayerUpload",
+        "ecr:UploadLayerPart",
+        "ecr:CompleteLayerUpload",
+        "ecr:PutImage"
+      ],
+      "Resource": "arn:aws:ecr:ap-south-1:123456789012:repository/myapp"
+    }
+  ]
+}
+
+
+Step 3 – Configure GitHub Actions
+name: Deploy to ECR
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::123456789012:role/GitHubDeployRole
+          aws-region: ap-south-1
+
+      - name: Verify identity
+        run: aws sts get-caller-identity
+
+
+Resolution: Verify OIDC provider, trust policy subject, audience, role permissions and repository ARN.
+
+Interview answer: I prefer OIDC federation over static AWS access keys. I verify the GitHub token claims, role trust policy and ECR permissions.
+3. Scenario: Cross-account AssumeRole failure
+Problem:
+
+Account A needs to access resources in Account B.
+Account A: 111111111111
+Account B: 222222222222
+Role: CrossAccountDeploymentRole
+
+
+Error:
+AccessDenied: Not authorized to perform sts:AssumeRole
+
+
+Two sides must be configured correctly.
+
+Account A – Identity policy:
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": "sts:AssumeRole",
+      "Resource": "arn:aws:iam::222222222222:role/CrossAccountDeploymentRole"
+    }
+  ]
+}
+
+
+Account B – Trust policy:
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Principal": {
+        "AWS": "arn:aws:iam::111111111111:root"
+      },
+      "Action": "sts:AssumeRole"
+    }
+  ]
+}
+
+
+Test:
+aws sts assume-role \
+  --role-arn arn:aws:iam::222222222222:role/CrossAccountDeploymentRole \
+  --role-session-name deployment-session
+
+
+Troubleshooting checklist:
+- Source identity policy.
+- Target role trust policy.
+- ExternalId, if required.
+- MFA conditions, if configured.
+- SCP restrictions.
+- Role ARN and account ID.
+- Role session duration.
+Resolution: Correct both the source-side permission and target-side trust relationship.
+4. Scenario: ECS task cannot access DynamoDB
+Problem:
+
+An application running inside an ECS container needs to read DynamoDB records.
+
+Error:
+AccessDeniedException:
+User is not authorized to perform dynamodb:GetItem
+
+
+Common mistake: Adding permissions to the ECS task execution role instead of the task role.
+
+Understand the difference:
+Role	Responsibility
+Task execution role	Pull images from ECR, send logs to CloudWatch
+Task role	Permissions used by application code
+ECS service-linked role	ECS service-level operations
+Correct task role policy:
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:GetItem",
+        "dynamodb:Query"
+      ],
+      "Resource": "arn:aws:dynamodb:ap-south-1:123456789012:table/Orders"
+    }
+  ]
+}
+
+
+Check task definition:
+{
+  "taskRoleArn": "arn:aws:iam::123456789012:role/ECSTaskRole",
+  "executionRoleArn": "arn:aws:iam::123456789012:role/ECSTaskExecutionRole"
+}
+
+
+Resolution: Attach application permissions to the task role and verify that the running task uses the updated task definition.
+5. Scenario: Lambda function cannot write to CloudWatch Logs
+Problem:
+
+Lambda function executes but logs are not appearing.
+
+Possible root causes:
+- Missing CloudWatch Logs permissions.
+- Incorrect Lambda execution role.
+- Explicit Deny in another policy layer.
+- Log group configuration or service-side failure.
+Required permissions:
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogGroup",
+        "logs:CreateLogStream",
+        "logs:PutLogEvents"
+      ],
+      "Resource": "*"
+    }
+  ]
+}
+
+
+AWS-managed policy commonly used:
+AWSLambdaBasicExecutionRole
+
+
+Check execution role:
+aws lambda get-function-configuration \
+  --function-name my-function \
+  --query "Role"
+
+
+Resolution: Attach the required permissions to the Lambda execution role and verify the function's configured role.
+6. Scenario: S3 access denied despite correct IAM policy
+Problem:
+
+The IAM role has:
+{
+  "Effect": "Allow",
+  "Action": "s3:*",
+  "Resource": "*"
+}
+
+
+But the application cannot upload files.
+
+Investigate these layers:
+Layer	What to check
+IAM role	Identity permissions
+Bucket policy	Explicit Deny or missing grant
+SCP	Organization restrictions
+VPC endpoint	Endpoint policy
+KMS	Encryption permissions
+Object ownership	Ownership and ACL configuration
+Conditions	IP, VPC, TLS or principal-tag conditions
+For SSE-KMS uploads, check whether the caller is allowed to use the KMS key, including kms:GenerateDataKey where required.
+
+Useful commands:
+aws s3api get-bucket-policy \
+  --bucket production-bucket
+
+
+aws s3api get-bucket-encryption \
+  --bucket production-bucket
+
+
+Resolution: Identify the actual denying layer rather than broadening the IAM role unnecessarily.
+7. Scenario: EC2 cannot retrieve IAM role credentials
+Problem:
+
+Application error:
+Unable to locate credentials
+
+
+Or:
+Failed to retrieve credentials from EC2 Instance Metadata Service
+
+
+Possible causes:
+- No instance profile attached.
+- Incorrect instance profile.
+- IMDS disabled.
+- Network access to metadata endpoint blocked.
+- Application credential provider configuration is incorrect.
+- IMDSv2 token handling failure.
+Step 1 – Check metadata endpoint
+curl -i http://169.254.169.254/
+
+
+Step 2 – Retrieve IMDSv2 token
+TOKEN=$(curl -X PUT \
+  "http://169.254.169.254/latest/api/token" \
+  -H "X-aws-ec2-metadata-token-ttl-seconds: 21600")
+
+
+Step 3 – Retrieve IAM role name
+curl -H "X-aws-ec2-metadata-token: $TOKEN" \
+  http://169.254.169.254/latest/meta-data/iam/security-credentials/
+
+
+Step 4 – Check role identity
+aws sts get-caller-identity
+
+
+Resolution: Correct the instance profile and IMDS configuration. Prefer the AWS SDK default credential provider chain rather than hardcoding credentials.
+8. Scenario: IAM user access key is compromised
+Security incident
+Problem:
+
+Security team detects unusual AWS API activity using an IAM user's access key.
+
+Immediate response:
+1. Identify the compromised key.
+2. Disable the access key.
+3. Review CloudTrail activity.
+4. Identify resources affected.
+5. Rotate exposed credentials and secrets.
+6. Investigate persistence mechanisms, such as unauthorized users, keys and role trust policies.
+7. Restore resources if modified.
+8. Review permissions and prevent recurrence.
+Disable key:
+aws iam update-access-key \
+  --user-name developer \
+  --access-key-id AKIAEXAMPLE \
+  --status Inactive
+
+
+List keys:
+aws iam list-access-keys \
+  --user-name developer
+
+
+Delete key after investigation and replacement:
+aws iam delete-access-key \
+  --user-name developer \
+  --access-key-id AKIAEXAMPLE
+
+
+Important: Do not simply delete the key before preserving evidence and identifying the affected resources. Follow the incident-response process.
+9. Scenario: IAM policy changes but application still gets AccessDenied
+Problem:
+
+You attached a new policy to an IAM role, but the application continues to receive:
+AccessDenied
+
+
+Possible reasons:
+- Application is using a different role.
+- Old assumed-role session is still in use.
+- Permissions boundary blocks access.
+- SCP denies access.
+- Resource policy blocks access.
+- Policy conditions do not match request context.
+- Service-specific restrictions apply.
+Troubleshooting:
+aws sts get-caller-identity
+
+
+Check the role:
+aws iam get-role \
+  --role-name AppRole
+
+
+Check attached policies:
+aws iam list-attached-role-policies \
+  --role-name AppRole
+
+
+For assumed-role sessions, obtain fresh credentials after policy changes when necessary. Temporary credentials already issued do not automatically change their session policy.
+
+Resolution: Verify the actual identity and all applicable restrictions before changing permissions.
+10. Scenario: IAM policy works in development but fails in production
+Problem:
+
+The same application works in the development AWS account but fails in production.
+
+Common differences:
+Area	Development	Production
+IAM role	Broad permissions	Restricted permissions
+SCP	Less restrictive	Strict SCP
+KMS	Default key	Customer-managed key
+S3 policy	Simple	Conditional restrictions
+VPC endpoint	No restrictive policy	Endpoint policy enabled
+Resource ARN	Dev bucket	Production bucket
+Correct troubleshooting approach:
+
+Compare the following between both accounts:
+1. Active identity.
+2. IAM policies.
+3. Trust policies.
+4. Permissions boundaries.
+5. SCPs and applicable RCPs.
+6. Resource policies.
+7. KMS key policies.
+8. Region and resource ARN.
+9. CloudTrail denied events.
+Do not copy development's broad permissions into production as a quick fix.
+11. Production IAM troubleshooting command reference
+Purpose	Command
+Identify active identity	aws sts get-caller-identity
+Get role configuration	aws iam get-role
+List attached role policies	aws iam list-attached-role-policies
+List inline role policies	aws iam list-role-policies
+Read role policy	aws iam get-role-policy
+List user access keys	aws iam list-access-keys
+Get credential report	aws iam generate-credential-report
+Check S3 bucket policy	aws s3api get-bucket-policy
+Check S3 encryption	aws s3api get-bucket-encryption
+Simulate permissions	aws iam simulate-principal-policy
+Review CloudTrail events	aws cloudtrail lookup-events
+12. Interview questions – Production troubleshooting
+Q1. Your EC2 application gets AccessDenied when accessing S3. What do you check?
+
+I verify the active identity using STS, then check the instance profile, role permissions, bucket policy, SCP, endpoint policy and KMS permissions.
+
+Q2. GitHub Actions cannot assume an AWS role. What could be wrong?
+
+The OIDC provider may be missing, the trust policy may have an incorrect audience or subject condition, or the workflow may lack id-token: write.
+
+Q3. ECS application cannot access DynamoDB. What is the common mistake?
+
+Attaching application permissions to the task execution role instead of the task role.
+
+Q4. An IAM user reports unexpected AccessDenied after a policy update. What do you check?
+
+The actual caller identity, policy attachment, explicit denies, permissions boundary, session policy, organization policies and resource policies.
+
+Q5. How do you respond to compromised AWS access keys?
+
+Disable the compromised key, preserve and investigate CloudTrail evidence, rotate exposed credentials, inspect affected resources and remove unauthorized access.
+
+Q6. Why should you avoid attaching AdministratorAccess to resolve AccessDenied?
+
+It creates excessive privileges, hides the actual root cause and increases the security impact of credential compromise.
+
+

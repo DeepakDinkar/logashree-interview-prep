@@ -1,5 +1,7 @@
 1. What is AWS RDS?
-Amazon RDS (Relational Database Service) is a managed database service provided by AWS that allows us to create, operate and scale relational databases without manually managing the underlying database infrastructure.
+Amazon RDS (Relational Database Service) is a managed database service provided by 
+AWS that allows us to create, operate and scale relational databases 
+without manually managing the underlying database infrastructure.
 In traditional database hosting, we install and manage the database software ourselves.
 With RDS, AWS manages many administrative tasks, including:
 - Database infrastructure provisioning.
@@ -44,7 +46,8 @@ DevOps engineer responsibilities:
 - Troubleshoot database connectivity and performance.
 
 4. Why do we use AWS RDS?
-AWS RDS is used to simplify database management, improve availability, provide automated backups and support database scalability.
+AWS RDS is used to simplify database management, improve availability, provide automated 
+backups and support database scalability.
 1. Major advantages of AWS RDS
 Feature	Explanation
 Managed service	AWS manages underlying infrastructure
@@ -66,7 +69,8 @@ If the company installs MySQL on EC2, its DevOps team needs to manage:
 - Database server recovery.
 - Database monitoring.
 With AWS RDS, AWS handles much of the underlying infrastructure administration.
-The DevOps team can concentrate on database availability, security, performance and application connectivity.
+The DevOps team can concentrate on database availability, security, performance and a
+pplication connectivity.
 
 6. Real-time production example
 Imagine an e-commerce application experiences increased traffic during a festival sale.
@@ -85,7 +89,8 @@ As a DevOps engineer, you can:
 4. Introduce read replicas if read traffic is the bottleneck.
 5. Configure RDS Proxy to manage database connections.
 6. Review slow queries and optimize database performance.
-Important: Read replicas help distribute read traffic. They do not directly solve write-heavy workloads.
+Important: Read replicas help distribute read traffic. 
+They do not directly solve write-heavy workloads.
 
 7. AWS RDS Supported Database Engines
 1. MySQL
@@ -141,7 +146,9 @@ For example, when creating an RDS MySQL database, we configure:
 - Database name: employee_db
 The DB instance runs the selected database engine and processes database queries.
 Interview question: What is a DB instance?
-A DB instance is an isolated database environment in Amazon RDS that runs a selected database engine and provides compute and storage resources for database operations.
+A DB instance is an isolated database environment in Amazon RDS that runs a 
+selected database engine and provides compute and storage resources for 
+database operations.
 
 10. DB instance class
 DB instance class determines the compute resources available to the database.
@@ -159,7 +166,8 @@ Instance families:
 - T family: Burstable general-purpose workloads.
 - M family: Balanced CPU and memory.
 - R family: Memory-optimized workloads.
-If database CPU consistently reaches 90%, we might need to investigate queries and consider scaling the instance class.
+If database CPU consistently reaches 90%, we might need to investigate queries 
+and consider scaling the instance class.
 
 11. DB storage
 RDS uses storage to store:
@@ -175,19 +183,24 @@ Magnetic	Legacy storage option; unavailable for many current configurations
 Example:
 Suppose a company creates an RDS database with 100 GB of gp3 storage.
 As the application grows, storage consumption increases.
-The DevOps team monitors FreeStorageSpace through CloudWatch and can increase allocated storage or configure storage autoscaling where supported.
+The DevOps team monitors FreeStorageSpace through CloudWatch and can increase 
+allocated storage or configure storage autoscaling where supported.
 
 12. DB subnet group
-A DB subnet group is a collection of subnets in a VPC where RDS can place database resources.
-For production environments, companies generally use private subnets across multiple Availability Zones.
+A DB subnet group is a collection of subnets in a VPC where RDS can place database 
+resources.
+For production environments, companies generally use private subnets across multiple 
+Availability Zones.
 dev.to
 Example:
 Availability Zone	Subnet
 ap-south-1a	Private subnet A
 ap-south-1b	Private subnet B
-The DB subnet group allows RDS to use suitable subnets across Availability Zones, including for Multi-AZ deployments.
+The DB subnet group allows RDS to use suitable subnets across Availability Zones,
+including for Multi-AZ deployments.
 Interview question: Why do we use a DB subnet group?
-It defines which VPC subnets RDS can use to place database instances and supports deployment across multiple Availability Zones.
+It defines which VPC subnets RDS can use to place database instances and supports 
+deployment across multiple Availability Zones.
 
 13. Security group
 A security group controls inbound and outbound traffic for the RDS database.
@@ -205,7 +218,8 @@ Best practice
  Do not expose production databases to the entire internet.
 
 14. DB endpoint
-An RDS endpoint is the DNS address used by applications and database clients to connect to the database.
+An RDS endpoint is the DNS address used by applications and database clients to 
+connect to the database.
 Example:
 prod-mysql-db.abc123.ap-south-1.rds.amazonaws.com
 Application connection example:
@@ -218,7 +232,8 @@ The application connects using:
 - Database name
 - Username
 - Password
-Never hardcode production passwords in application source code. Use AWS Secrets Manager or another secure secrets-management solution.
+Never hardcode production passwords in application source code. 
+Use AWS Secrets Manager or another secure secrets-management solution.
 
 15. How all components work together
 docs.aws.amazon.com
@@ -233,7 +248,8 @@ Real-time request flow:
 8. RDS returns the result to the application.
 9. Real-time DevOps interview scenario
 
-16. Question: Your EC2 application cannot connect to the RDS database. How will you troubleshoot?
+16. Question: Your EC2 application cannot connect to the RDS database. 
+How will you troubleshoot?
 I would troubleshoot in this order:
 1. Verify that the RDS instance is in the Available state.
 2. Check whether the RDS endpoint is correct.
@@ -258,7 +274,8 @@ It mainly determines:
 - Memory (RAM)
 - Network performance
 - Processing capability
-For example, if a database is experiencing high CPU utilization and memory pressure, we may need to upgrade its instance class.
+For example, if a database is experiencing high CPU utilization and memory 
+pressure, we may need to upgrade its instance class.
 
 18. Types of RDS instance families
 AWS provides different instance families.
@@ -301,10 +318,12 @@ As a DevOps engineer, you should:
 4. Check slow queries and database wait events.
 5. Identify whether the bottleneck is CPU, memory or query performance.
 6. Consider upgrading the DB instance class if compute capacity is insufficient.
-Important: Increasing instance size is not always the solution. Poor SQL queries and missing indexes can also cause high CPU utilization.
+Important: Increasing instance size is not always the solution. Poor SQL queries 
+and missing indexes can also cause high CPU utilization.
 
 19. AWS RDS storage types
-RDS storage determines how database data is stored and how quickly it can be read or written.
+RDS storage determines how database data is stored and how quickly it can be 
+read or written.
 There are two important current SSD storage categories.
 A. General Purpose SSD (gp3)
 Common choice
@@ -319,7 +338,8 @@ B. Provisioned IOPS SSD (io1 / io2)
 - Suitable for workloads requiring consistent, high storage performance.
 - Generally more expensive than general-purpose storage.
 Example: Enterprise transaction processing databases.
-Note: Older RDS documentation may mention magnetic storage. It is a legacy option and is unavailable for many current configurations.
+Note: Older RDS documentation may mention magnetic storage. It is a legacy option 
+and is unavailable for many current configurations.
 
 20. What is IOPS?
 IOPS means Input/Output Operations Per Second.
@@ -334,10 +354,12 @@ IOPS = 500 + 300 = 800
 \]
 A database with high transaction volume may require higher IOPS.
 Interview question: What happens if RDS storage IOPS is insufficient?
-Database operations may experience increased latency, slow query execution and application response delays.
+Database operations may experience increased latency, slow query execution and 
+application response delays.
 
 21. What is storage autoscaling?
-RDS storage autoscaling automatically increases allocated storage when database storage usage approaches its configured threshold.
+RDS storage autoscaling automatically increases allocated storage when database storage 
+usage approaches its configured threshold.
 Example:
 Production database storage growth
 Initial allocated storage
@@ -358,19 +380,27 @@ Important points:
 22. Real-time interview scenarios
 Scenario 1: RDS CPU utilization reaches 95%. What will you do?
 Answer:
-I will check CloudWatch CPU metrics, identify high-consuming queries, examine database performance and determine whether the workload requires a larger instance class. I will scale vertically if the existing compute capacity is insufficient.
+I will check CloudWatch CPU metrics, identify high-consuming queries, examine database 
+performance and determine whether the workload requires a larger instance class. 
+I will scale vertically if the existing compute capacity is insufficient.
 Scenario 2: RDS FreeStorageSpace is continuously decreasing. What will you do?
 Answer:
-I will investigate database growth, large tables, indexes, transaction logs and temporary files. I will configure storage autoscaling if appropriate and increase allocated storage if necessary.
-Scenario 3: Database queries are slow even though CPU utilization is low. What will you check?
+I will investigate database growth, large tables, indexes, transaction logs and temporary
+ files. I will configure storage autoscaling if appropriate and increase allocated 
+ storage if necessary.
+Scenario 3: Database queries are slow even though CPU utilization is low. 
+What will you check?
 Answer:
-I will investigate storage IOPS, read/write latency, database locks, connection waits, query execution plans and indexing.
+I will investigate storage IOPS, read/write latency, database locks, connection waits, 
+query execution plans and indexing.
 Scenario 4: When would you choose io2 over gp3?
 Answer:
-I would consider io2 when the database workload requires higher and more consistent provisioned I/O performance, and the application justifies the additional storage cost.
+I would consider io2 when the database workload requires higher and more consistent 
+provisioned I/O performance, and the application justifies the additional storage cost.
 
 23. What is VPC in RDS?
-A VPC (Virtual Private Cloud) is a logically isolated network in AWS where we launch resources such as EC2 instances and RDS databases.
+A VPC (Virtual Private Cloud) is a logically isolated network in AWS where we launch 
+resources such as EC2 instances and RDS databases.
 When creating an RDS database, we select the VPC in which the database should reside.
 Example:
 - VPC: 10.0.0.0/16
@@ -395,18 +425,22 @@ Has a route to an Internet Gateway	No direct route to an Internet Gateway
 Can host internet-facing resources	Commonly hosts backend resources
 Used for public ALB	Used for application and database resources
 Can contain public IP-enabled resources	Usually no public IP assignment
-Important: A subnet is considered public because its route table has a route to an Internet Gateway, not simply because it has a public IP address.
+Important: A subnet is considered public because its route table has a route to an 
+Internet Gateway, not simply because it has a public IP address.
 For production RDS, private subnets are generally recommended.
 
 26. What is DB subnet group?
-A DB subnet group is a collection of subnets within a VPC that RDS can use to deploy database resources.
+A DB subnet group is a collection of subnets within a VPC that RDS can use to deploy 
+database resources.
 Example:
 Availability Zone	Subnet
 ap-south-1a	Private subnet A
 ap-south-1b	Private subnet B
-For Multi-AZ deployments, the DB subnet group must have subnets in at least two Availability Zones.
+For Multi-AZ deployments, the DB subnet group must have subnets in at least two 
+Availability Zones.
 Interview question: Why do we need a DB subnet group?
-Answer: It allows RDS to select appropriate subnets in the VPC for database deployment and supports database placement across multiple Availability Zones.
+Answer: It allows RDS to select appropriate subnets in the VPC for database deployment 
+sand supports database placement across multiple Availability Zones.
 
 27. Public accessibility vs Private accessibility
 When creating an RDS database, AWS provides a setting called Public access.
@@ -419,7 +453,8 @@ A. Publicly accessible – Yes
 B. Publicly accessible – No
 - RDS is not publicly accessible.
 - It is accessed through private network connectivity.
-- EC2 instances inside the VPC or connected networks can access it if networking rules allow.
+- EC2 instances inside the VPC or connected networks can access it if networking rules 
+allow.
 Production recommendation
 Public accessibility: No
 Keep production databases in private subnets and allow access only from authorized application servers and administrative networks.
@@ -483,7 +518,8 @@ If TCP connectivity succeeds, investigate username, password and database permis
 
 32. AWS RDS Security
 High priority – DevOps interviews
-RDS security is responsible for protecting database data, controlling access and preventing unauthorized connections.
+RDS security is responsible for protecting database data, controlling access and 
+preventing unauthorized connections.
 As a DevOps engineer, you should understand five important areas:
 1. Encryption at rest
 2. Encryption in transit
@@ -499,7 +535,8 @@ For example, suppose a company stores customer information in RDS:
 - Email addresses
 - Phone numbers
 - Payment-related information
-If someone gains unauthorized access to the underlying storage, encryption helps prevent them from reading the stored data.
+If someone gains unauthorized access to the underlying storage, encryption helps 
+prevent them from reading the stored data.
 AWS RDS supports encryption at rest using AWS KMS keys.
 aws.amazon.com
 How does it work?
@@ -509,7 +546,10 @@ How does it work?
 4. Automated backups and snapshots of the encrypted database are also encrypted.
 5. AWS handles encryption and decryption transparently for authorized database operations.
 Important interview point:
-Encryption at rest must generally be enabled when creating the RDS instance. You cannot simply toggle encryption on an existing unencrypted RDS instance. A common migration approach is to create an encrypted snapshot copy and restore it as a new encrypted instance.
+Encryption at rest must generally be enabled when creating the RDS instance. 
+You cannot simply toggle encryption on an existing unencrypted RDS instance. 
+A common migration approach is to create an encrypted snapshot copy and restore it as a 
+new encrypted instance.
 
 35. Encryption in Transit
 What is encryption in transit?
@@ -563,7 +603,8 @@ Important: Disabling or deleting a KMS key can make encrypted database resources
 
 38. IAM Database Authentication
 What is IAM database authentication?
-IAM database authentication allows supported RDS database engines to authenticate users using AWS IAM credentials instead of using a permanent database password.
+IAM database authentication allows supported RDS database engines to authenticate users 
+using AWS IAM credentials instead of using a permanent database password.
 It uses temporary authentication tokens.
 Supported RDS engines include:
 - MySQL
@@ -601,7 +642,8 @@ Note: IAM authentication does not replace database-level privileges. The databas
 
 39. AWS Secrets Manager
 What is AWS Secrets Manager?
-AWS Secrets Manager is an AWS service used to securely store, manage and retrieve sensitive information such as:
+AWS Secrets Manager is an AWS service used to securely store, manage and retrieve 
+sensitive information such as:
 - Database usernames
 - Database passwords
 - API keys
@@ -659,13 +701,16 @@ As a DevOps engineer, I would:
 Removing a password from the latest Git commit is not sufficient. Previously committed secrets may remain in repository history.
 
 42. 1. What is Multi-AZ in AWS RDS?
-Multi-AZ (Multiple Availability Zones) is an AWS RDS deployment configuration that improves database availability by maintaining database infrastructure across multiple Availability Zones.
-If the primary database experiences an infrastructure failure, RDS can automatically fail over to a standby database in another Availability Zone.
+Multi-AZ (Multiple Availability Zones) is an AWS RDS deployment configuration that 
+improves database availability by maintaining database infrastructure across multiple Availability Zones.
+If the primary database experiences an infrastructure failure, RDS can automatically 
+fail over to a standby database in another Availability Zone.
 Single-AZ architecture
 slideshare.net
 - Database runs in one Availability Zone.
 - No standby database instance.
-- If the underlying infrastructure fails, database availability is affected until recovery.
+- If the underlying infrastructure fails, database availability is affected until 
+recovery.
 Multi-AZ architecture
 docs.aws.amazon.com
 - Primary DB instance runs in one Availability Zone.
@@ -719,23 +764,28 @@ New Primary
 Illustration of a traditional Multi-AZ DB instance deployment.
 
 42. 3. What is automatic failover?
-Failover means switching database operations from the failed primary database to a standby database.
-In Multi-AZ, AWS handles the failover process automatically when an eligible failure occurs.
+Failover means switching database operations from the failed primary database to a 
+standby database.
+In Multi-AZ, AWS handles the failover process automatically when an eligible failure 
+occurs.
 Common failover triggers include:
 - Primary database instance failure.
 - Availability Zone failure.
 - Underlying hardware failure.
 - Certain operating system or database maintenance events.
-Important: Not every database issue triggers automatic failover. For example, a slow SQL query or high CPU utilization does not necessarily cause failover.
+Important: Not every database issue triggers automatic failover. For example, 
+a slow SQL query or high CPU utilization does not necessarily cause failover.
 
 43. What happens to the RDS endpoint during failover?
 This is a very common interview question.
 Suppose your application connects using:
 prod-db.abc123.ap-south-1.rds.amazonaws.com
-After failover, the endpoint remains the same, but its DNS resolution is updated to point to the new primary instance.
+After failover, the endpoint remains the same, but its DNS resolution is updated to 
+point to the new primary instance.
 Therefore, the application should reconnect using the same RDS endpoint.
 You do not normally need to manually change the database hostname.
-Important: Existing connections may be interrupted during failover. Applications must implement connection retry and reconnection logic.
+Important: Existing connections may be interrupted during failover. 
+Applications must implement connection retry and reconnection logic.
 
 44. 5. Multi-AZ vs Read Replica
 This is one of the most frequently asked RDS interview comparisons.
@@ -804,10 +854,12 @@ To improve database availability, provide standby infrastructure across Availabi
 
 48. AWS RDS Read Replicas
 Very high priority – DevOps interviews
-Read Replicas are used to improve database read performance by distributing read queries across multiple database instances.
+Read Replicas are used to improve database read performance by distributing read 
+queries across multiple database instances.
 This is particularly important for applications that receive thousands of read requests.
 1. What is an RDS Read Replica?
-An RDS Read Replica is a copy of a primary database that receives replicated data and serves read-only database queries.
+An RDS Read Replica is a copy of a primary database that receives replicated data 
+and serves read-only database queries.
 The primary database handles:
 - INSERT
 - UPDATE
@@ -864,7 +916,8 @@ samyouaret.com
 Important interview point: Because replication is asynchronous, a recent database update might not immediately appear on a Read Replica.
 
 51. What is Read Replica Lag?
-Read Replica Lag is the delay between changes being committed on the primary database and those changes becoming available on the replica.
+Read Replica Lag is the delay between changes being committed on the primary database 
+and those changes becoming available on the replica.
 Example:
 Event	Time
 Customer updates profile on primary	10:00:00
@@ -955,7 +1008,8 @@ This topic builds on Multi-AZ deployment. In production environments, database f
 As a DevOps engineer, you must understand how RDS detects failures, performs failover and restores database availability.
 
 58. What is RDS automatic failover?
-Automatic failover is the process of switching database operations from a failed primary DB instance to a standby DB instance.
+Automatic failover is the process of switching database operations from a failed primary 
+DB instance to a standby DB instance.
 This functionality is available in supported Multi-AZ deployments.
 Example:
 - Primary RDS: ap-south-1a
@@ -1000,10 +1054,13 @@ Before failover:
 After failover:
 - Endpoint resolves to the new primary in AZ-b.
 The DNS endpoint remains the same.
-Important: Existing database connections may be disconnected. Applications must establish new connections.
+Important: Existing database connections may be disconnected. Applications must establish 
+new connections.
 
 62. How long does RDS failover take?
-For traditional Multi-AZ DB instance deployments, failover commonly takes approximately 60–120 seconds, although actual duration varies depending on the engine, workload and failure conditions.
+For traditional Multi-AZ DB instance deployments, failover commonly takes 
+approximately 60–120 seconds, although actual duration varies depending on the engine, 
+workload and failure conditions.
 For production applications, implement:
 - Connection retry logic.
 - Connection pooling.
@@ -1052,12 +1109,16 @@ Example: Point-in-time recovery
 Suppose a developer accidentally deletes customer records at 10:30 AM.
 Your company has automated backups enabled.
 You can restore the database to a point before the accidental deletion.
-AWS creates a new DB instance during point-in-time recovery. You then validate it and plan the application cutover.
+AWS creates a new DB instance during point-in-time recovery. You then validate it and 
+plan the application cutover.
 
 65. Real-time production scenarios
 Scenario 1: RDS primary instance suddenly becomes unavailable.
 Interview answer:
-I would first check the RDS instance status and recent RDS events. If Multi-AZ is configured, I would verify whether automatic failover completed. Then I would check DNS resolution, application connectivity and database health. Finally, I would confirm transactions are working and monitor CloudWatch metrics.
+I would first check the RDS instance status and recent RDS events. If Multi-AZ is 
+configured, I would verify whether automatic failover completed. Then I would check 
+DNS resolution, application connectivity and database health. Finally, I would confirm 
+transactions are working and monitor CloudWatch metrics.
 Scenario 2: Application is still unable to connect after failover.
 Possible reasons:
 - Application connection pool contains stale connections.
@@ -1092,7 +1153,8 @@ AWS RDS provides three important backup and recovery mechanisms:
 3. Point-in-Time Recovery (PITR)
 
 67. What are automated backups?
-Automated backups are backups that AWS RDS creates automatically based on the configured backup retention period and backup window.
+Automated backups are backups that AWS RDS creates automatically based on the 
+configured backup retention period and backup window.
 They help recover databases after accidental data loss or failures.
 How automated backups work:
 1. Enable automated backups during RDS creation.
@@ -1144,7 +1206,8 @@ Deletion	Managed by retention policy	Manually deleted
 Use case	Daily database protection	Before major changes
 
 69. What is Point-in-Time Recovery (PITR)?
-PITR allows you to restore an RDS database to a specific time within its automated backup retention period.
+PITR allows you to restore an RDS database to a specific time within its automated backup 
+retention period.
 This is extremely useful when someone accidentally modifies or deletes database records.
 Real-time production scenario
 Imagine your company has an employee database.
@@ -1191,15 +1254,18 @@ Important: PITR creates a new DB instance. It does not simply rewind the existin
 You will get a new database instance with the restored data.
 
 71. What is RDS backup window?
-The backup window is the preferred daily time period during which RDS performs automated backup operations.
+The backup window is the preferred daily time period during which RDS performs 
+automated backup operations.
 Example:
 Backup window: 02:00 AM – 02:30 AM UTC
 During this period, RDS performs backup activities.
 Interview question: Does an automated backup window mean the database is unavailable?
-No. Automated backups are designed to minimize disruption. However, depending on the engine and deployment, backup activities can have performance implications.
+No. Automated backups are designed to minimize disruption. However, depending on the 
+engine and deployment, backup activities can have performance implications.
 
 72. What is RDS maintenance window?
-A maintenance window is the preferred time period during which AWS can apply scheduled maintenance activities.
+A maintenance window is the preferred time period during which AWS can apply scheduled 
+maintenance activities.
 Examples:
 - Database engine updates.
 - Operating system maintenance.
@@ -1218,7 +1284,8 @@ Supports recovery	Supports updates and maintenance
 73. Cross-Region backup and recovery
 Suppose a company runs its primary RDS database in Mumbai.
 For disaster recovery, the company wants backup protection in Singapore.
-It can use supported cross-Region snapshot-copy or automated backup replication capabilities.
+It can use supported cross-Region snapshot-copy or automated backup replication \
+capabilities.
 aws.amazon.com
 Example:
 - Primary Region: ap-south-1 (Mumbai)
@@ -1269,14 +1336,16 @@ Answer:
 A manual snapshot supports restoration to the state captured by that snapshot. PITR relies on automated backups and transaction log history
 
 76. What is RDS monitoring?
-RDS monitoring helps identify database performance issues before they affect application users.
+RDS monitoring helps identify database performance issues before they affect 
+application users.
 For example, imagine your company runs a production MySQL database.
 Suddenly:
 - CPU utilization reaches 95%.
 - Free storage drops to 5%.
 - Database connections increase to 500.
 - Application response time increases.
-As a DevOps engineer, you should identify these issues using CloudWatch and take corrective action.
+As a DevOps engineer, you should identify these issues using CloudWatch and take 
+corrective action.
 site24x7.jp
 
 77. Important RDS CloudWatch metrics
@@ -1371,7 +1440,8 @@ How to troubleshoot?
 5. Review database connection limits.
 6. Consider RDS Proxy.
 7. ReadLatency and WriteLatency
-These metrics measure the average time taken to complete database storage read and write operations.
+These metrics measure the average time taken to complete database storage read and 
+write operations.
 Metric	Meaning
 ReadLatency	Average time for read I/O
 WriteLatency	Average time for write I/O
@@ -1418,7 +1488,8 @@ Usually 1-minute default granularity	Configurable 1–60 second granularity
 Enhanced Monitoring uses an IAM role that allows RDS to publish operating-system metrics to CloudWatch Logs.
 
 84. What is Performance Insights / Database Insights?
-Performance monitoring helps identify database bottlenecks and understand why queries are slow.
+Performance monitoring helps identify database bottlenecks and understand why queries 
+are slow.
 AWS provides Database Insights, including the advanced monitoring capabilities that build on Performance Insights.
 You can investigate:
 - Database load.
@@ -1666,7 +1737,8 @@ In production, retrieve credentials from AWS Secrets Manager using an IAM role r
 
 97. How does GitHub Actions connect to private RDS?
 This is an important interview question.
-A private RDS instance cannot normally be reached directly by a GitHub-hosted runner over the public internet.
+A private RDS instance cannot normally be reached directly by a GitHub-hosted 
+runner over the public internet.
 Common solutions:
 Method	Explanation
 Self-hosted runner	Run GitHub Actions runner inside the AWS VPC

@@ -1,5 +1,6 @@
 1. What is AWS Elastic Load Balancing?
-Elastic Load Balancing (ELB) is an AWS service that automatically distributes incoming application traffic across multiple targets, such as:
+Elastic Load Balancing (ELB) is an AWS service that automatically distributes 
+incoming application traffic across multiple targets, such as:
 - EC2 instances
 - Containers
 - IP addresses
@@ -132,7 +133,8 @@ It handles network connections using:
 - TLS
 Unlike ALB, NLB does not inspect HTTP URL paths or hostnames for routing.
 Real-time production example
-Imagine you are hosting a high-traffic application that handles millions of TCP connections.
+Imagine you are hosting a high-traffic application that handles millions of TCP 
+connections.
 Your application requires:
 - Very low latency.
 - High throughput.
@@ -168,9 +170,11 @@ Examples:
 - Deep packet inspection appliances
 It uses the GENEVE protocol on UDP port 6081 to transport traffic to and from appliances.
 Real-time production example
-Imagine your company hosts applications in AWS and wants to inspect incoming and outgoing network traffic using third-party firewalls.
+Imagine your company hosts applications in AWS and wants to inspect incoming and 
+outgoing network traffic using third-party firewalls.
 
-Instead of manually configuring traffic to individual firewall instances, GWLB distributes traffic across registered security appliances.
+Instead of manually configuring traffic to individual firewall instances, 
+GWLB distributes traffic across registered security appliances.
 
 9. Classic Load Balancer (CLB)
 Classic Load Balancer is the older generation of AWS load balancing.
@@ -187,7 +191,8 @@ For new deployments, AWS recommends choosing ALB, NLB or GWLB based on the appli
 10. Real-time interview scenarios
 Scenario 1:
 
-Your company hosts multiple microservices, and each service needs to receive traffic based on URL paths.
+Your company hosts multiple microservices, and each service needs to receive traffic 
+based on URL paths.
 
 Which load balancer will you choose?
 
@@ -211,14 +216,17 @@ Answer: GWLB, because it distributes traffic across virtual security appliances 
 
 Scenario 4:
 
-An old application is already running behind Classic Load Balancer. Your company wants to modernize the infrastructure.
+An old application is already running behind Classic Load Balancer. Your company wants 
+to modernize the infrastructure.
 
 What would you consider?
 
-Answer: Evaluate migrating to ALB or NLB depending on the application's traffic protocols, routing requirements and architecture.
+Answer: Evaluate migrating to ALB or NLB depending on the application's traffic 
+protocols, routing requirements and architecture.
 
 11. What is Application Load Balancer?
-Application Load Balancer is a Layer 7 load balancer that distributes incoming HTTP and HTTPS requests across multiple backend targets.
+Application Load Balancer is a Layer 7 load balancer that distributes incoming HTTP 
+and HTTPS requests across multiple backend targets.
 
 It makes routing decisions based on application-level information.
 
@@ -321,7 +329,8 @@ Routes requests based on the client's source IP address or CIDR range.
 Useful for restricting or separating traffic from specific networks.
 
 19. What is a Target Group?
-A target group is a logical collection of backend destinations where ALB forwards requests.
+A target group is a logical collection of backend destinations where ALB forwards 
+requests.
 
 Supported target types include:
 Target type	Description
@@ -379,7 +388,8 @@ With least outstanding requests, ALB prefers the target with the fewest outstand
 With weighted random, targets are selected using a weighted random distribution.
 
 21. Sticky Sessions (Session Affinity)
-Sticky sessions ensure that requests from the same client are directed to the same target for the duration of the configured stickiness.
+Sticky sessions ensure that requests from the same client are directed to the same 
+target for the duration of the configured stickiness.
 Example:
 A user logs into your shopping application.
 Their session information is stored locally on EC2-1.
@@ -389,21 +399,25 @@ ALB supports duration-based and application-based cookie stickiness.
 Production recommendation: Prefer external session storage such as Redis or a shared session store when designing scalable applications. Do not depend unnecessarily on one EC2 instance's local session.
 
 22. SSL/TLS Termination in ALB
-SSL termination means ALB decrypts incoming HTTPS traffic before forwarding the request to the backend.
+SSL termination means ALB decrypts incoming HTTPS traffic before forwarding the request 
+to the backend.
 cloudtechpro.com.hk
 Example:
 1. User sends HTTPS request to ALB on port 443.
 2. ALB uses an ACM certificate to establish TLS.
 3. ALB decrypts the request.
 4. ALB forwards it to EC2 over HTTP port 8080.
-Alternatively, you can configure HTTPS between ALB and backend targets for encryption in transit.
+Alternatively, you can configure HTTPS between ALB and backend targets for encryption 
+in transit.
 Interview question: Why do we use SSL termination?
-It centralizes certificate management and reduces the TLS processing burden on backend servers.
+It centralizes certificate management and reduces the TLS processing burden on backend 
+servers.
 
 23. Deregistration Delay (Connection Draining)
 What is deregistration delay?
 
-Deregistration delay allows existing requests and connections to complete before a target is fully removed from a target group.
+Deregistration delay allows existing requests and connections to complete before a 
+target is fully removed from a target group.
 
 This is important during application deployments and EC2 instance replacement.
 Real-time production scenario
@@ -425,7 +439,8 @@ With deregistration delay:
 
 Slow start gradually increases the amount of traffic sent to a newly registered target.
 
-It prevents a newly launched application instance from immediately receiving its full traffic share before it has warmed up.
+It prevents a newly launched application instance from immediately receiving its f
+ull traffic share before it has warmed up.
 Real-time production scenario
 You have three EC2 instances:
 - EC2-1: Running for several days.
@@ -463,7 +478,8 @@ You can configure these attributes at the target group level according to the ap
 
 26. What is cross-zone load balancing?
 
-Cross-zone load balancing allows a load balancer node in one Availability Zone to distribute traffic across targets in other enabled Availability Zones.
+Cross-zone load balancing allows a load balancer node in one Availability Zone to 
+distribute traffic across targets in other enabled Availability Zones.
 Example
 Your application has two Availability Zones.
 Availability Zone	EC2 instances
@@ -520,7 +536,8 @@ Example:
 A user opens a chat application. Instead of repeatedly polling the server, a WebSocket connection allows the server and client to exchange messages over an established connection.
 
 29. Desync Mitigation Mode
-ALB uses desync mitigation to protect applications against HTTP request parsing inconsistencies.
+ALB uses desync mitigation to protect applications against HTTP request parsing 
+inconsistencies.
 
 These inconsistencies can potentially lead to HTTP request smuggling vulnerabilities.
 
@@ -563,7 +580,8 @@ Traffic flow:
 31. AWS Certificate Manager (ACM)
 What is ACM?
 
-AWS Certificate Manager (ACM) is an AWS service used to provision, manage and deploy SSL/TLS certificates.
+AWS Certificate Manager (ACM) is an AWS service used to provision, manage and 
+deploy SSL/TLS certificates.
 
 It simplifies certificate management for AWS services such as ALB.
 Real-time example
@@ -595,18 +613,23 @@ Disadvantage:
 Traffic between ALB and EC2 is not encrypted.
 
 33. End-to-End Encryption
-ALB terminates the client TLS connection and establishes another TLS connection to the backend.
+ALB terminates the client TLS connection and establishes another TLS connection to 
+the backend.
 Advantages:
 - Encrypted communication between ALB and backend.
 - Better security for sensitive workloads.
 - Useful for compliance requirements.
-Important distinction: ALB does not simply pass the original TLS session through to the backend. It terminates the client connection and establishes a separate backend connection.
+Important distinction: ALB does not simply pass the original TLS session through to 
+the backend. It terminates the client connection and establishes a separate backend 
+connection.
 
-For backend HTTPS, configure the target group protocol as HTTPS and ensure the backend is configured correctly.
+For backend HTTPS, configure the target group protocol as HTTPS and ensure the 
+backend is configured correctly.
 
 34. What is AWS WAF?
 
-AWS Web Application Firewall (WAF) protects web applications against common web exploits and malicious HTTP requests.
+AWS Web Application Firewall (WAF) protects web applications against common web 
+exploits and malicious HTTP requests.
 
 It can help protect against:
 - SQL injection.
@@ -645,7 +668,8 @@ Rate-based rule	Detects and limits excessive requests
 Interview question: Does WAF replace Security Groups?
 No.
 
-Security Groups operate at the network level, whereas WAF inspects HTTP/HTTPS requests at the application layer.
+Security Groups operate at the network level, whereas WAF inspects HTTP/HTTPS requests 
+at the application layer.
 
 They provide complementary security.
 
@@ -686,11 +710,13 @@ Scenario:
 
 Your EC2 instance is accessible directly through its public IP, bypassing ALB.
 
-This is a security risk because users can bypass certain protections and routing policies implemented at ALB.
+This is a security risk because users can bypass certain protections and 
+routing policies implemented at ALB.
 How to solve it?
 1. Place backend EC2 instances in private subnets where appropriate.
 2. Remove unnecessary public IP addresses.
-3. Configure EC2 security group inbound rules to allow application traffic only from the ALB security group.
+3. Configure EC2 security group inbound rules to allow application traffic only from 
+the ALB security group.
 4. Ensure the ALB security group allows traffic to the backend port.
 5. Configure network ACLs and routing appropriately.
 Example:
@@ -919,7 +945,9 @@ The sequence is:
 7. Once healthy, the instance becomes eligible to receive traffic.
 medium.com
 Interview answer:
-"When we attach an ALB target group to an Auto Scaling Group, newly launched instances are automatically registered with the target group. ALB performs health checks, and once the instances become healthy, it starts routing traffic to them."
+"When we attach an ALB target group to an Auto Scaling Group, newly launched 
+instances are automatically registered with the target group. ALB performs health 
+checks, and once the instances become healthy, it starts routing traffic to them."
 
 48. What happens when an EC2 instance becomes unhealthy?
 Consider this production environment:
@@ -949,7 +977,8 @@ Sequence:
 aws.amazon.com
 Important interview distinction:
 
-ALB does not independently terminate or replace EC2 instances. ASG performs instance replacement when configured to use ELB health checks.
+ALB does not independently terminate or replace EC2 instances. ASG performs instance 
+replacement when configured to use ELB health checks.
 
 49. EC2 health checks vs ELB health checks in ASG
 When configuring ASG, you can use different health check types.
@@ -1034,7 +1063,8 @@ Sequence:
 Important: Configure lifecycle hooks when additional application shutdown or cleanup tasks are required.
 
 53. What is Amazon ECS?
-Amazon Elastic Container Service (ECS) is a container orchestration service used to deploy, manage and scale Docker containers.
+Amazon Elastic Container Service (ECS) is a container orchestration service used to 
+deploy, manage and scale Docker containers.
 
 ECS helps you:
 - Deploy Docker containers.
@@ -1070,7 +1100,8 @@ Spring Boot
 Task 3
 Spring Boot
 ALB distributes incoming requests across healthy ECS tasks.
-If a task becomes unhealthy, ECS can replace it and ALB stops routing new requests to the unhealthy target.
+If a task becomes unhealthy, ECS can replace it and ALB stops routing new requests to 
+the unhealthy target.
 
 55. ECS Launch Types
 ECS supports two commonly used launch types.
@@ -1126,7 +1157,8 @@ For ECS:
 - Fargate requires IP target type.
 Why does Fargate require IP target type?
 
-Because Fargate tasks use their own elastic network interfaces and private IP addresses. They are not registered as EC2 container instances in the target group.
+Because Fargate tasks use their own elastic network interfaces and private IP addresses. 
+They are not registered as EC2 container instances in the target group.
 Example configuration
 Parameter	Value
 Target group	ecs-production-tg
@@ -1141,7 +1173,8 @@ You generally should not manually register ECS service tasks in the target group
 
 57. What is Dynamic Port Mapping?
 Important interview question
-Dynamic port mapping is especially useful with ECS using the EC2 launch type and bridge networking mode.
+Dynamic port mapping is especially useful with ECS using the EC2 launch type and 
+bridge networking mode.
 Imagine you have one EC2 instance running multiple containers.
 Each container listens on port 8080 internally.
 You cannot bind all containers to the same host port 8080.
@@ -1154,7 +1187,9 @@ Container 3	8080	32770
 ALB uses the registered instance and host port to route traffic to the correct container.
 viblo.asia
 Interview question: Is dynamic port mapping required for Fargate?
-No. Fargate uses awsvpc networking, where each task gets its own network interface and private IP. You normally configure the target group with IP targets and the task's container port.
+No. Fargate uses awsvpc networking, where each task gets its own network interface and 
+private IP. You normally configure the target group with IP targets and the task's 
+container port.
 
 58. ECS Health Checks with ALB
 Health checks help ALB identify healthy ECS tasks.
@@ -1210,7 +1245,8 @@ ECS gradually replaces old tasks with new tasks.
 Example:
 You have three running tasks.
 You deploy a new application version.
-ECS starts new tasks and gradually replaces the old ones while respecting deployment configuration.
+ECS starts new tasks and gradually replaces the old ones while respecting deployment 
+configuration.
 aws.amazon.com
 Advantages:
 - Simple deployment.
