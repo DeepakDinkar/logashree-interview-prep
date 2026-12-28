@@ -1,0 +1,5 @@
+Hi [Recruiter/Hiring Manager Name],
+I’m applying for the [Job Title] role at [Company]. I have 3.8+ years of professional experience in DevOps and cloud operations, primarily with AWS, Terraform, GitHub Actions, Docker, Linux, and CloudWatch. My experience includes automating infrastructure provisioning and CI/CD workflows, supporting deployments, and monitoring production workloads.
+I’m based in Chennai and interested in opportunities aligned with my experience. I’ve attached my resume for your consideration and would welcome the opportunity to discuss how I could contribute to your team.
+Regards,
+ Logashree
